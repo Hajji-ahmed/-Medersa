@@ -1050,7 +1050,9 @@ window.TALIB = window.TALIB || {};
           escalier: { p: [6.35, 1.3, -2.0], r: 2.6, box: [0.6, 2.4, 1.4] },
           nour: { npc: 'nour' }, maalem: { npc: 'maalem' }, nadhir: { npc: 'nadhir' },
         },
-        huntPos: { zellige: [3.85, 1.5, -1], stuc: [-3.95, 3.3, 0], cedre: [0, 5.1, 2.95], vasque: [0, 0.8, 0] },
+        // les quatre arts, tous visibles depuis le centre de la cour, face au nord
+        huntPos: { zellige: [2.7, 0.9, -2.8], stuc: [-2.7, 2.7, -2.8], cedre: [-1.6, 5.0, -2.9], vasque: [0, 1.3, 0] },
+        huntView: [0, 2.3, 0, 0.12],
         tick: function (t) { water.bumpMap.offset.set(t * 0.03, t * 0.02); },
         sound: 'fontaine',
       };
@@ -1463,6 +1465,7 @@ window.TALIB = window.TALIB || {};
       var hits = raycaster.intersectObjects(objectsOnly ? [proxies] : [proxies, world], true);
       for (var i = 0; i < hits.length; i++) {
         var h = hits[i], o = h.object;
+        if (o.userData.huntProxy) { if (objectsOnly) continue; return { hunt: o.userData.huntProxy, point: h.point }; }
         if (o.userData.obj) { if (o.userData.obj.on) return { obj: o.userData.obj, point: h.point }; continue; }
         if (objectsOnly) continue;
         if (o.isSprite || o.userData.skip) continue;
@@ -1560,10 +1563,17 @@ window.TALIB = window.TALIB || {};
     /* ---------- chasse aux quatre arts ---------- */
 
     function setHunt(h) {
-      huntMarks.forEach(function (m) { world.remove(m); m.material.dispose(); });
+      huntMarks.forEach(function (m) { (m.parent || world).remove(m); if (m.material) m.material.dispose(); if (m.geometry) m.geometry.dispose(); });
       huntMarks = [];
       hunt = h && h.left ? h : null;
       if (!h || !lay || !lay.huntPos) return;
+      // une étincelle dorée (cliquable) sur chaque art encore à trouver
+      (h.left || []).forEach(function (id) {
+        var p = lay.huntPos[id]; if (!p) return;
+        var sp = sparkSprite(0.55); sp.position.set(p[0], p[1], p[2]); sp.userData.huntSpark = true; world.add(sp); huntMarks.push(sp);
+        var px = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshBasicMaterial());
+        px.visible = false; px.userData.huntProxy = id; px.position.copy(sp.position); proxies.add(px); huntMarks.push(px);
+      });
       (h.found || []).forEach(function (id) {
         var p = lay.huntPos[id]; if (!p) return;
         var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: txCheck(), transparent: true, depthTest: false }));
@@ -1639,6 +1649,7 @@ window.TALIB = window.TALIB || {};
         n.fig.scale.y = 1 + Math.sin(t * 1.9 + n.phase) * 0.006;
       });
       objs.forEach(function (o) { if (o.marker.visible) o.marker.position.y = o.top + Math.sin(t * 2.4) * 0.06; });
+      huntMarks.forEach(function (m) { if (m.userData.huntSpark) { var k = 0.5 + Math.sin(t * 4) * 0.08; m.scale.set(k, k, 1); } });
       if (hintS && hintS.visible) { hintT -= dt; var sc = 0.7 + Math.sin(t * 8) * 0.2; hintS.scale.set(sc, sc, 1); if (hintT <= 0) hintS.visible = false; }
       if (ring && ring.visible) { ringT -= dt * 1.5; ring.material.opacity = Math.max(0, ringT); if (ringT <= 0) ring.visible = false; }
       if (candle) { var fl = 0.9 + Math.random() * 0.18; candle.intensity = 1.6 * fl; flame.scale.set(0.085 * fl, 0.13 * fl, 1); }
@@ -1666,7 +1677,8 @@ window.TALIB = window.TALIB || {};
 
     return {
       load: load, spawn: spawn, refresh: refresh, frame: frame, key: key, stop: stop, act: act,
-      setHunt: setHunt, hint: hint, portrait: portrait, showcase: showcase, resize: resize,
+      setHunt: setHunt, hint: hint,
+      huntView: function () { if (lay && lay.huntView) { var v = lay.huntView; P.x = v[0]; P.z = v[1]; P.yaw = v[2]; P.pitch = v[3]; walkTo = approachO = null; } }, portrait: portrait, showcase: showcase, resize: resize,
       get id() { return curId; },
       pos: function () { return { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3) }; },
       setPos: function (p) { if (p && isFinite(p.x) && isFinite(p.z) && insideWalk(p.x, p.z, 0.2)) { P.x = p.x; P.z = p.z; P.yaw = p.yaw || 0; } },

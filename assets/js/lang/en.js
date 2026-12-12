@@ -671,6 +671,8 @@ TALIB.I18N.en = {
   "Le Livre des Étoiles se referme… et le temps file jusqu’à aujourd’hui. Voici ce que la médersa a traversé après ta quête :": "The Book of Stars closes… and time races on to the present day. Here is what the madrasa went through after your quest:",
   "Ces pages rejoignent ta chronique (touche J).": "These pages are added to your chronicle (J key).",
   "Chronique : {n}/{m}": "Chronicle: {n}/{m}",
+  "Suis les étincelles dorées : une colonne de zellige, le plâtre sculpté au-dessus des arcs, la galerie de cèdre tout en haut et le bassin au centre.": "Follow the golden sparkles: a zellige column, the carved plaster above the arches, the cedar gallery high up and the basin in the middle.",
+  "Clique sur les étincelles dorées": "Click the golden sparkles",
 };
 
 TALIB.TR.en = {

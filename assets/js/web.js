@@ -728,6 +728,7 @@
         { who: 'nour', t: N_('Écoute… le bruit de la rue a disparu.') },
         { who: 'nour', t: N_('Ici se rencontrent quatre arts : le zellige, le plâtre ciselé, le bois de cèdre… et l’eau.') },
         { who: 'nour', t: N_('Trouve-les dans la cour : clique sur chacun d’eux. Le deuxième feuillet t’attend !') },
+        { who: 'nour', t: N_('Suis les étincelles dorées : une colonne de zellige, le plâtre sculpté au-dessus des arcs, la galerie de cèdre tout en haut et le bassin au centre.') },
         { fn: function () { startHunt(); } },
       ]);
     }
@@ -1008,7 +1009,7 @@
   /* ---------------- 2. Cherche & trouve dans la cour ---------------- */
 
   var huntEls = [];
-  function startHunt() { S.flags.hunt = true; save(); huntSync(); updateHUD(); track('attempted', 'mission:cour'); }
+  function startHunt() { S.flags.hunt = true; save(); if (W3) W3.huntView(); huntSync(); updateHUD(); track('attempted', 'mission:cour'); }
   // Met à jour la chasse selon la scène : boutons en 2D, objets cliquables en 3D.
   function huntSync() {
     var on = !!(cur && cur.id === 'cour' && S.flags.hunt && !done('cour'));
@@ -1068,7 +1069,12 @@
     if (!on) return;
     var n = HUNT.filter(function (x) { return S.flags.huntFound && S.flags.huntFound[x.id]; }).length;
     var next = HUNT.filter(function (x) { return !(S.flags.huntFound && S.flags.huntFound[x.id]); })[0];
-    $('#hunt-txt').textContent = _('Les quatre arts : {n}/4', { n: n }) + (next ? ' · ' + _('Énigme : « {r} »', { r: _(next.riddle) }) : '');
+    // les quatre arts nommés, cochés quand ils sont trouvés ; un clic oriente le regard (compte comme indice)
+    $('#hunt-txt').innerHTML = '<b>' + esc(_('Les quatre arts : {n}/4', { n: n })) + '</b> <span class="hunt-tip">' + esc(_('Clique sur les étincelles dorées')) + '</span><span class="hunt-chips">' +
+      HUNT.map(function (x) { var got = S.flags.huntFound && S.flags.huntFound[x.id]; return '<button type="button" data-hunt="' + x.id + '" class="' + (got ? 'got' : '') + '"' + (got ? ' disabled' : '') + '>' + (got ? icon('check') : '') + esc(fact(x.id)[0]) + '</button>'; }).join('') + '</span>';
+    $('#hunt-txt').querySelectorAll('[data-hunt]:not([disabled])').forEach(function (b) {
+      b.onclick = function () { var id = b.getAttribute('data-hunt'); S.flags.huntHints = (S.flags.huntHints || 0) + 1; save(); track('requested', 'hint:cour'); if (W3) W3.hint(id); else { var hx = HUNT.filter(function (x) { return x.id === id; })[0]; target = Math.max(cur.min, Math.min(cur.max, hx.x)); pending = null; } };
+    });
     $('#hunt-hint-label').textContent = _('Indice');
   }
   $('#hunt-hint').onclick = function () {

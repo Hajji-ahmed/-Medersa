@@ -671,6 +671,8 @@ TALIB.I18N.ar = {
   "Le Livre des Étoiles se referme… et le temps file jusqu’à aujourd’hui. Voici ce que la médersa a traversé après ta quête :": "يُغلق كتاب النجوم… ويمضي الزمن إلى يومنا هذا. هذا ما عاشته المدرسة بعد رحلتك:",
   "Ces pages rejoignent ta chronique (touche J).": "تنضم هذه الصفحات إلى حولياتك (المفتاح J).",
   "Chronique : {n}/{m}": "الحوليات: {n}/{m}",
+  "Suis les étincelles dorées : une colonne de zellige, le plâtre sculpté au-dessus des arcs, la galerie de cèdre tout en haut et le bassin au centre.": "اتبع الشرارات الذهبية: عمود من الزليج، والجبص المنقوش فوق الأقواس، ورواق الأرز في الأعلى، والحوض في الوسط.",
+  "Clique sur les étincelles dorées": "انقر على الشرارات الذهبية",
 };
 
 TALIB.TR.ar = {

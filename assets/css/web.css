@@ -390,3 +390,13 @@ body.on-title .hud, body.on-title .controls-hint, body.on-title .prompt { visibi
 @keyframes epIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes rise2 { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .chrono-list .yr, .ep-list b, .chrono-toast b { font-variant-numeric: lining-nums; }
+
+/* Chasse aux quatre arts : liste cliquable */
+#hunt-txt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.hunt-tip { font-weight: 600; opacity: .85; font-size: .82rem; }
+.hunt-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.hud-hunt .hunt-chips button { padding: 5px 10px; font-size: .8rem; background: rgba(255, 255, 255, .16); }
+.hud-hunt .hunt-chips button.got { background: rgba(255, 255, 255, .92); color: var(--green-deep); opacity: 1; }
+.hud-hunt .hunt-chips button svg { width: 14px; height: 14px; }
+.hud-hunt { max-width: min(760px, 94vw); }
+body.mode-3d .hud-hunt { top: auto; bottom: 58px; }
