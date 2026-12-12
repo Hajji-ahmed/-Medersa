@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Console du site · Talib 1341 · Médersa Mérinide de Salé</title>
+  <meta name="description" content="Tableau de bord gestionnaire (maquette, données simulées) : fréquentation, parcours, apprentissages et questions posées à l'agent IA.">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+</head>
+<body class="dash viz-root">
+  <header class="dash-top">
+    <div class="in">
+      <img src="assets/img/icon.svg" alt="">
+      <div class="t"><b>Console du site · Talib 1341</b><small>Médersa Mérinide de Salé — espace gestionnaire</small></div>
+      <span class="sim-badge">DONNÉES SIMULÉES · DÉMONSTRATION</span>
+      <a href="index.html">← Présentation</a>
+    </div>
+  </header>
+
+  <main class="dash-main">
+    <div class="dash-title">
+      <div>
+        <h1>Pilotage de l’expérience</h1>
+        <p id="range"></p>
+      </div>
+    </div>
+
+    <div class="filters" role="group" aria-label="Filtres">
+      <div class="seg" role="group" aria-label="Période">
+        <button data-period="7" aria-pressed="false">7 derniers jours</button>
+        <button data-period="30" aria-pressed="true">30 jours</button>
+        <button data-period="90" aria-pressed="false">90 jours</button>
+      </div>
+      <label class="sr-only" for="profile">Profil de visiteurs</label>
+      <select id="profile">
+        <option value="all">Tous les profils</option>
+        <option value="explorateur">Explorateurs</option>
+        <option value="famille">Familles</option>
+        <option value="classe">Classes</option>
+      </select>
+      <span class="spacer"></span>
+      <span class="api-chip"><i></i>Flux xAPI → Touraty Morocco</span>
+      <button class="btn btn-ghost" id="export" type="button">Exporter (CSV)</button>
+    </div>
+
+    <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
+
+    <div class="grid">
+      <section class="card-v">
+        <h2>Quêtes démarrées par jour</h2>
+        <p class="sub">Une quête = un visiteur ou un groupe qui lance le parcours</p>
+        <div id="daily"></div>
+        <details><summary>Voir les données</summary><div class="table-scroll"><table id="daily-table"></table></div></details>
+      </section>
+      <section class="card-v">
+        <h2>Qui vient ?</h2>
+        <p class="sub">Répartition des quêtes par profil choisi à l’accueil</p>
+        <div class="segbar" id="profiles" aria-label="Répartition par profil"></div>
+        <div class="legend" id="profiles-legend"></div>
+        <details><summary>Voir les données</summary><table id="profiles-table"></table></details>
+        <h2 style="margin-top:18px">Réussite au défi du maître</h2>
+        <p class="sub">Part de bonnes réponses par question — repère les notions à mieux expliquer</p>
+        <div class="meters" id="quiz"></div>
+      </section>
+      <section class="card-v">
+        <h2>Progression dans le parcours</h2>
+        <p class="sub">Part des quêtes ayant terminé chaque étape</p>
+        <div class="hbars" id="funnel"></div>
+        <p class="sub" id="funnel-insight" style="margin-top:10px"></p>
+        <details><summary>Voir les données</summary><table id="funnel-table"></table></details>
+      </section>
+      <section class="card-v">
+        <h2>Affluence</h2>
+        <p class="sub">Quêtes démarrées par jour de la semaine et par heure</p>
+        <div id="heat"></div>
+        <div class="heat-legend"><span>Moins</span><span class="ramp"><i style="background:var(--seq-1)"></i><i style="background:var(--seq-2)"></i><i style="background:var(--seq-3)"></i><i style="background:var(--seq-4)"></i><i style="background:var(--seq-5)"></i><i style="background:var(--seq-6)"></i><i style="background:var(--seq-7)"></i><i style="background:var(--seq-8)"></i></span><span>Plus</span></div>
+        <details><summary>Voir les données</summary><div class="table-scroll"><table id="heat-table"></table></div></details>
+      </section>
+      <section class="card-v" style="grid-column:1 / -1">
+        <h2>Ce que les visiteurs demandent à Nour</h2>
+        <p class="sub" id="nour-total"></p>
+        <div class="hbars" id="topics"></div>
+        <p class="sub" style="margin-top:10px">Les questions « hors corpus » ne reçoivent jamais de réponse inventée : elles alimentent la liste des fiches à rédiger avec le comité scientifique.</p>
+        <details><summary>Voir les données</summary><table id="topics-table"></table></details>
+      </section>
+    </div>
+
+    <div class="dash-foot">
+      <div class="note"><b>Données anonymes</b>Événements xAPI sans identité, ni position précise, ni texte libre. Agrégation par tranches de 10 quêtes minimum avant affichage.</div>
+      <div class="note"><b>Impact sur la fréquentation</b>Croisement avec la billetterie du site (entrées totales) pour suivre la part de visiteurs équipés et l’évolution annuelle.</div>
+      <div class="note"><b>Amélioration continue</b>Revue mensuelle : étapes qui perdent des joueurs, questions mal réussies, thèmes demandés à Nour → nouvelles fiches et réglages.</div>
+    </div>
+  </main>
+  <script src="assets/js/dashboard.js"></script>
+</body>
+</html>

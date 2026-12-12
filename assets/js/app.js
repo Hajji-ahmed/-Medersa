@@ -1,0 +1,1235 @@
+/*
+ * Talib 1341 — application (maquette interactive, JavaScript sans dépendance).
+ * Routage par ancre (#/...), état local (localStorage), événements anonymisés
+ * de type xAPI prêts à être transmis à la plateforme Touraty Morocco.
+ */
+(function () {
+  'use strict';
+
+  var T = window.TALIB;
+  var icon = T.icon;
+  var KEY = 'talib1341.v1';
+  var view = document.getElementById('view');
+  var tabbar = document.getElementById('tabbar');
+  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  var cleanups = [];
+
+  /* ------------------------------------------------------------------ */
+  /* État                                                                */
+  /* ------------------------------------------------------------------ */
+
+  function defaults() {
+    return {
+      v: 1,
+      onboarded: false,
+      profile: 'explorateur',
+      lang: 'fr',
+      name: '',
+      xp: 0,
+      pages: [],
+      badges: [],
+      done: {},
+      chatAsked: 0,
+      located: true,
+      unlockAll: false,
+      startedAt: null,
+      settings: { largeText: false, reduceMotion: false, audio: false, analytics: true, location: true, camera: true },
+    };
+  }
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && s.v === 1) {
+        var d = defaults();
+        for (var k in s) d[k] = s[k];
+        d.settings = Object.assign(defaults().settings, s.settings || {});
+        return d;
+      }
+    } catch (e) { /* stockage indisponible : on continue en mémoire */ }
+    return defaults();
+  }
+
+  var S = load();
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* mode privé */ }
+  }
+
+  function applySettings() {
+    document.documentElement.classList.toggle('large-text', !!S.settings.largeText);
+    document.documentElement.classList.toggle('reduce-motion', !!S.settings.reduceMotion);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Événements d'usage (anonymes, format proche xAPI)                   */
+  /* ------------------------------------------------------------------ */
+
+  var session = Math.random().toString(36).slice(2, 10);
+  var events = [];
+
+  function track(verb, object, extra) {
+    if (!S.settings.analytics) return;
+    var e = { ts: new Date().toISOString(), session: session, site: T.site.id, verb: verb, object: object };
+    if (extra) for (var k in extra) e[k] = extra[k];
+    events.push(e);
+    if (events.length > 60) events.shift();
+    if (window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'talib:event', event: e }, '*'); } catch (err) { /* ignore */ }
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Utilitaires                                                         */
+  /* ------------------------------------------------------------------ */
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function byId(id) {
+    for (var i = 0; i < T.stations.length; i++) if (T.stations[i].id === id) return T.stations[i];
+    return null;
+  }
+
+  function levelOf(xp) {
+    var L = T.levels, cur = L[0], next = null;
+    for (var i = 0; i < L.length; i++) {
+      if (xp >= L[i].min) { cur = L[i]; next = L[i + 1] || null; }
+    }
+    var pct = next ? Math.round(((xp - cur.min) / (next.min - cur.min)) * 100) : 100;
+    return { cur: cur, next: next, pct: Math.max(0, Math.min(100, pct)) };
+  }
+
+  function stateOf(st) {
+    var idx = T.stations.indexOf(st);
+    var done = !!S.done[st.id];
+    var unlocked = S.unlockAll || idx === 0 || !!S.done[T.stations[idx - 1].id] || done;
+    return { done: done, unlocked: unlocked, current: unlocked && !done };
+  }
+
+  function nextStation() {
+    for (var i = 0; i < T.stations.length; i++) if (!S.done[T.stations[i].id]) return T.stations[i];
+    return null;
+  }
+
+  function award(id) {
+    if (S.badges.indexOf(id) !== -1) return false;
+    S.badges.push(id);
+    track('earned', 'badge:' + id);
+    return true;
+  }
+
+  function badgeById(id) {
+    for (var i = 0; i < T.badges.length; i++) if (T.badges[i].id === id) return T.badges[i];
+    return null;
+  }
+
+  function toast(msg, ic) {
+    var old = document.querySelector('.toast');
+    if (old) old.remove();
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.setAttribute('role', 'status');
+    t.innerHTML = icon(ic || 'sparkle') + '<span>' + esc(msg) + '</span>';
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3300);
+  }
+
+  function vibrate(p) { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) { /* ignore */ } }
+
+  function typeIcon(type) {
+    return { ar: 'lens', hunt: 'search', zellige: 'puzzle', chrono: 'timeline', quiz: 'question', chat: 'chat', panorama: 'panorama' }[type] || 'sparkle';
+  }
+
+  function onCleanup(fn) { cleanups.push(fn); }
+
+  /* ------------------------------------------------------------------ */
+  /* Routage                                                             */
+  /* ------------------------------------------------------------------ */
+
+  var routes = [
+    [/^#\/?$/, function () { return S.onboarded ? home() : splash(); }],
+    [/^#\/bienvenue$/, splash],
+    [/^#\/profil$/, onbProfile],
+    [/^#\/confidentialite$/, onbPrivacy],
+    [/^#\/accueil$/, home],
+    [/^#\/parcours$/, parcours],
+    [/^#\/etape\/([\w-]+)$/, station],
+    [/^#\/mission\/([\w-]+)$/, mission],
+    [/^#\/lentille$/, lensFree],
+    [/^#\/nour$/, function () { return nour(null); }],
+    [/^#\/passeport$/, passport],
+    [/^#\/ijaza$/, ijaza],
+    [/^#\/apropos$/, about],
+  ];
+
+  function render() {
+    while (cleanups.length) { try { cleanups.pop()(); } catch (e) { /* ignore */ } }
+    var modal = document.querySelector('.modal');
+    if (modal) modal.remove();
+    var h = location.hash || '#/';
+    var out = null;
+    for (var i = 0; i < routes.length; i++) {
+      var m = h.match(routes[i][0]);
+      if (m) { out = routes[i][1].apply(null, m.slice(1)); break; }
+    }
+    if (!out) out = S.onboarded ? home() : splash();
+    view.innerHTML = out.html;
+    view.className = 'view' + (out.full ? ' full' : '');
+    tabbar.hidden = !out.tab;
+    var tabs = tabbar.querySelectorAll('.tab');
+    for (var j = 0; j < tabs.length; j++) {
+      if (tabs[j].getAttribute('data-tab') === out.tab) tabs[j].setAttribute('aria-current', 'page');
+      else tabs[j].removeAttribute('aria-current');
+    }
+    if (view.firstElementChild) view.firstElementChild.classList.add('screen-enter');
+    window.scrollTo(0, 0);
+    if (out.title) document.title = out.title + ' · Talib 1341';
+    if (out.mount) out.mount(view);
+  }
+
+  window.addEventListener('hashchange', render);
+
+  /* ------------------------------------------------------------------ */
+  /* Onboarding                                                          */
+  /* ------------------------------------------------------------------ */
+
+  function splash() {
+    return {
+      title: 'Bienvenue',
+      full: true,
+      html:
+        '<div class="splash"><div class="splash-body">' +
+        '<p class="ar-title" lang="ar">' + T.site.nameAr + '</p>' +
+        '<h1>Talib <span>1341</span></h1>' +
+        '<p class="tagline">Les sept feuillets de la médersa</p>' +
+        '<p>Une quête immersive au cœur de la Médersa Mérinide de Salé : réalité augmentée, énigmes, récit interactif et compagnon IA.</p>' +
+        '<a class="btn btn-gold btn-block" href="#/profil">Commencer l’aventure ' + icon('chev') + '</a>' +
+        '<button class="btn btn-light btn-block" data-act="touraty">' + icon('cloud') + 'Se connecter avec Touraty</button>' +
+        '<div class="partner-line">Module conçu pour <b>Touraty Morocco</b> · Gamification Lab</div>' +
+        '</div></div>',
+      mount: function (el) {
+        el.querySelector('[data-act="touraty"]').onclick = function () {
+          toast('Connexion unique (SSO) Touraty : prévue à l’intégration. Le compte reste facultatif.', 'cloud');
+        };
+        track('launched', 'app');
+      },
+    };
+  }
+
+  function onbProfile() {
+    var profiles = T.profiles.map(function (p) {
+      return '<button class="choice" data-profile="' + p.id + '" aria-pressed="' + (S.profile === p.id) + '">' +
+        '<span class="ic">' + icon(p.icon) + '</span><span><b>' + p.label + '</b><small>' + p.hint + '</small></span></button>';
+    }).join('');
+    var langs = T.languages.map(function (l) {
+      return '<button class="lang" ' + (l.ready ? '' : 'disabled') + ' data-lang="' + l.id + '" aria-pressed="' + (S.lang === l.id) + '"' +
+        (l.id === 'ar' ? ' lang="ar"' : '') + '>' + l.label + (l.ready ? '' : '<small>Phase 2</small>') + '</button>';
+    }).join('');
+    return {
+      title: 'Profil',
+      full: true,
+      html:
+        '<div class="onb"><div class="steps" aria-hidden="true"><i class="on"></i><i></i></div>' +
+        '<p class="eyebrow">Étape 1 sur 2</p><h1 class="h-display h1">Qui part en quête ?</h1>' +
+        '<p class="muted small">Le récit, la durée et la difficulté des énigmes s’adaptent au profil.</p>' +
+        '<div class="choice-list" role="group" aria-label="Profil de visite">' + profiles + '</div>' +
+        '<h2 class="h-display h3" style="margin-top:14px">Langue de visite</h2>' +
+        '<div class="lang-grid" role="group" aria-label="Langue">' + langs + '</div>' +
+        '<div class="onb-actions"><a class="btn btn-primary btn-block" href="#/confidentialite">Continuer</a>' +
+        '<a class="btn btn-ghost btn-block" href="#/bienvenue">Retour</a></div></div>',
+      mount: function (el) {
+        el.querySelectorAll('[data-profile]').forEach(function (b) {
+          b.onclick = function () {
+            S.profile = b.getAttribute('data-profile'); save();
+            el.querySelectorAll('[data-profile]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+          };
+        });
+      },
+    };
+  }
+
+  function switchRow(key, ic, label, hint) {
+    return '<div class="toggle-row"><span class="ic">' + icon(ic) + '</span><span class="txt"><b id="lbl-' + key + '">' + label + '</b><small>' + hint + '</small></span>' +
+      '<label class="switch"><input type="checkbox" data-setting="' + key + '" aria-labelledby="lbl-' + key + '"' + (S.settings[key] ? ' checked' : '') + '><span></span></label></div>';
+  }
+
+  function bindSwitches(el) {
+    el.querySelectorAll('[data-setting]').forEach(function (inp) {
+      inp.onchange = function () {
+        S.settings[inp.getAttribute('data-setting')] = inp.checked;
+        save(); applySettings();
+      };
+    });
+  }
+
+  function onbPrivacy() {
+    return {
+      title: 'Confidentialité',
+      full: true,
+      html:
+        '<div class="onb"><div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i></div>' +
+        '<p class="eyebrow">Étape 2 sur 2</p><h1 class="h-display h1">Ta visite, tes choix</h1>' +
+        '<p class="muted small">Chaque autorisation est facultative : la quête reste jouable sans caméra ni localisation.</p>' +
+        '<div class="card" style="padding:2px 16px;margin-top:12px">' +
+        switchRow('location', 'pin', 'Localisation', 'Déclenche les étapes quand tu t’en approches. Jamais enregistrée.') +
+        switchRow('camera', 'camera', 'Caméra', 'Pour la Lentille du temps (RA). Sinon : mode illustré.') +
+        switchRow('analytics', 'shield', 'Statistiques anonymes', 'Aide le site à améliorer la visite. Aucune donnée personnelle.') +
+        switchRow('largeText', 'text', 'Texte agrandi', 'Confort de lecture.') +
+        '</div>' +
+        '<div class="privacy-note">' + icon('shield') + '<span>Aucun compte requis : ta progression reste sur ton téléphone. Traitement conforme à la loi 09-08 (CNDP).</span></div>' +
+        '<div class="onb-actions"><button class="btn btn-primary btn-block" data-act="go">Entrer dans la médersa ' + icon('door') + '</button>' +
+        '<a class="btn btn-ghost btn-block" href="#/profil">Retour</a></div></div>',
+      mount: function (el) {
+        bindSwitches(el);
+        el.querySelector('[data-act="go"]').onclick = function () {
+          S.onboarded = true;
+          S.startedAt = S.startedAt || Date.now();
+          var fresh = award('premier-pas');
+          save();
+          track('initialized', 'quest', { profile: S.profile, lang: S.lang });
+          location.hash = '#/accueil';
+          if (fresh) setTimeout(function () { toast('Badge « Premier pas » obtenu !', 'door'); }, 400);
+        };
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Accueil                                                             */
+  /* ------------------------------------------------------------------ */
+
+  function topbar() {
+    return '<header class="topbar"><a class="brand" href="#/accueil"><img src="assets/img/icon.svg" alt=""><b>Talib 1341</b></a>' +
+      '<a class="xp-pill" href="#/passeport" aria-label="' + S.xp + ' points, voir mon passeport">' + icon('star') + S.xp + ' XP</a></header>';
+  }
+
+  function home() {
+    var nx = nextStation();
+    var lv = levelOf(S.xp);
+    var n = S.pages.length;
+    var fact = T.facts[new Date().getDate() % T.facts.length];
+    var hero = nx
+      ? '<section class="hero" aria-label="Prochaine étape"><span class="chip dark">' + icon('pin') + 'Étape ' + nx.num + ' / 7</span>' +
+        '<p class="eyebrow">' + (n ? 'Prochain feuillet' : 'Ta quête commence ici') + '</p>' +
+        '<h2>' + nx.title + '</h2><p>' + nx.place + ' · ' + nx.typeLabel + ' · ' + nx.duration + '</p>' +
+        '<a class="btn btn-gold" href="#/etape/' + nx.id + '">' + (n ? 'Reprendre la quête' : 'Commencer la quête') + ' ' + icon('chev') + '</a></section>'
+      : '<section class="hero" aria-label="Quête accomplie"><span class="chip dark">' + icon('seal') + 'Quête accomplie</span>' +
+        '<p class="eyebrow">Le Livre des Étoiles est complet</p><h2>Ton Ijaza t’attend</h2><p>Tu as retrouvé les sept feuillets.</p>' +
+        '<a class="btn btn-gold" href="#/ijaza">Voir mon Ijaza ' + icon('chev') + '</a></section>';
+    var greet = S.name ? 'Salam, ' + esc(S.name) + ' !' : 'Salam, jeune talib !';
+    return {
+      title: 'Accueil',
+      tab: 'home',
+      html:
+        '<div>' + topbar() +
+        '<div class="page-head"><p class="eyebrow">Médersa Mérinide · Salé</p><h1 class="h-display h1">' + greet + '</h1></div>' +
+        hero +
+        '<div class="progress-strip"><div class="ring" style="--p:' + Math.round((n / 7) * 100) + '"><span>' + n + '/7</span></div>' +
+        '<div><b>Feuillets retrouvés</b><small>Rang : ' + lv.cur.name + (lv.next ? ' · encore ' + (lv.next.min - S.xp) + ' XP pour « ' + lv.next.name + ' »' : '') + '</small></div></div>' +
+        '<div class="section"><div class="section-title"><h2>Explorer</h2></div><div class="quick-grid">' +
+        '<a class="quick" href="#/parcours"><span class="ic green">' + icon('map') + '</span><b>Le parcours</b><small>7 étapes géolocalisées · 45 min</small></a>' +
+        '<a class="quick" href="#/lentille"><span class="ic gold">' + icon('lens') + '</span><b>Lentille du temps</b><small>Voir le portail tel qu’en 1341</small></a>' +
+        '<a class="quick" href="#/nour"><span class="ic terra">' + icon('chat') + '</span><b>Demander à Nour</b><small>Ton compagnon IA, sources vérifiées</small></a>' +
+        '<a class="quick" href="#/passeport"><span class="ic teal">' + icon('seal') + '</span><b>Mon passeport</b><small>Badges, feuillets et Ijaza</small></a>' +
+        '</div></div>' +
+        '<div class="section"><div class="fact-card"><span class="ic">' + icon('sparkle') + '</span><p class="eyebrow">Le saviez-vous ?</p><p>' + fact + '</p></div></div>' +
+        '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">' + 'Réglages, accessibilité & confidentialité' + '</a></div>' +
+        '</div>',
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Parcours (plan + liste)                                             */
+  /* ------------------------------------------------------------------ */
+
+  var PIN_POS = {
+    portail: [217, 272], cour: [217, 150], colonnes: [160, 205], plaque: [150, 98],
+    oratoire: [217, 56], cellules: [310, 236], terrasse: [310, 188],
+  };
+
+  function planSVG() {
+    var path = T.stations.map(function (s) { return PIN_POS[s.id].join(','); }).join(' ');
+    var cols = '';
+    for (var x = 150; x <= 285; x += 22.5) cols += '<rect x="' + (x - 3) + '" y="97" width="6" height="6" fill="#1F6E54"/><rect x="' + (x - 3) + '" y="202" width="6" height="6" fill="#1F6E54"/>';
+    for (var y = 120; y <= 185; y += 21.6) cols += '<rect x="147" y="' + (y - 3) + '" width="6" height="6" fill="#1F6E54"/><rect x="282" y="' + (y - 3) + '" width="6" height="6" fill="#1F6E54"/>';
+    var pins = T.stations.map(function (s) {
+      var st = stateOf(s), p = PIN_POS[s.id];
+      var fill = st.done ? '#C99A3B' : st.current ? '#1F6E54' : '#CDBFA5';
+      var txt = st.done ? '#2A1D14' : '#fff';
+      var pulse = st.current ? '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="none" stroke="#1F6E54" stroke-width="2"><animate attributeName="r" values="13;24" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="1.6s" repeatCount="indefinite"/></circle>' : '';
+      return '<a class="pin" href="#/etape/' + s.id + '" aria-label="Étape ' + s.num + ' : ' + esc(s.title) + (st.done ? ' (terminée)' : st.unlocked ? '' : ' (verrouillée)') + '">' + pulse +
+        '<circle class="bg" cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="' + fill + '" stroke="#fff" stroke-width="2.5"/>' +
+        '<text x="' + p[0] + '" y="' + (p[1] + 4.5) + '" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="800" font-size="12.5" fill="' + txt + '">' + s.num + '</text></a>';
+    }).join('');
+    return '<svg viewBox="0 0 340 300" role="img" aria-labelledby="plan-t"><title id="plan-t">Plan schématique de la médersa et des 7 étapes</title>' +
+      '<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="#CDB98F" stroke-width="2"/></pattern></defs>' +
+      '<rect x="8" y="14" width="88" height="238" rx="4" fill="url(#hatch)" stroke="#CDB98F"/>' +
+      '<text x="52" y="136" text-anchor="middle" font-family="Manrope, sans-serif" font-size="10" font-weight="700" fill="#76644F" transform="rotate(-90 52 136)">GRANDE MOSQUÉE</text>' +
+      '<rect x="104" y="14" width="228" height="238" rx="4" fill="#F8F1E2" stroke="#3B2A1E" stroke-width="3"/>' +
+      '<rect x="124" y="28" width="188" height="52" fill="#EADCC2" stroke="#B79A72"/>' +
+      '<text x="218" y="43" text-anchor="middle" font-family="Manrope, sans-serif" font-size="8.5" font-weight="700" fill="#76644F">SALLE DE PRIÈRE</text>' +
+      '<rect x="140" y="90" width="155" height="125" fill="none" stroke="#B79A72" stroke-dasharray="4 3"/>' +
+      '<rect x="160" y="108" width="115" height="88" fill="#DDEBE2" stroke="#1F6E54"/>' +
+      '<text x="250" y="190" text-anchor="middle" font-family="Manrope, sans-serif" font-size="8.5" font-weight="700" fill="#154D3B">COUR</text>' + cols +
+      '<rect x="296" y="206" width="30" height="42" fill="url(#hatch)" stroke="#B79A72"/>' +
+      '<text x="311" y="262" text-anchor="middle" font-family="Manrope, sans-serif" font-size="7.5" font-weight="700" fill="#76644F">ESCALIER</text>' +
+      '<rect x="196" y="218" width="44" height="34" fill="#EFE4CF" stroke="#B79A72"/>' +
+      '<rect x="205" y="249" width="26" height="6" fill="#F8F1E2"/>' +
+      '<text x="120" y="286" font-family="Manrope, sans-serif" font-size="8.5" font-weight="700" fill="#76644F">PARVIS</text>' +
+      '<polyline points="' + path + '" fill="none" stroke="#C99A3B" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round"/>' +
+      pins + '</svg>';
+  }
+
+  function stationRow(s) {
+    var st = stateOf(s);
+    var cls = st.done ? 'done' : st.current ? 'current' : st.unlocked ? '' : 'locked';
+    var stateIc = st.done ? 'check' : st.unlocked ? 'chev' : 'lock';
+    return '<li><a class="station-item ' + cls + '" href="#/etape/' + s.id + '"><span class="num">' + s.num + '</span>' +
+      '<span class="txt"><b>' + s.title + '</b><small>' + s.place + ' · ' + s.typeLabel + ' · ' + s.duration + '</small></span>' +
+      '<span class="state" aria-label="' + (st.done ? 'Terminée' : st.unlocked ? 'Disponible' : 'Verrouillée') + '">' + icon(stateIc) + '</span></a></li>';
+  }
+
+  function parcours() {
+    var geo = S.located
+      ? '<div class="geo-banner">' + icon('locate') + '<div class="txt"><b>Tu es à la médersa</b>Position simulée pour la démonstration</div>' +
+        '<label class="switch"><input type="checkbox" data-geo checked aria-label="Simuler la présence sur site"><span></span></label></div>'
+      : '<div class="geo-banner off">' + icon('locate') + '<div class="txt"><b>Hors du site</b>Mode à distance : missions en version illustrée</div>' +
+        '<label class="switch"><input type="checkbox" data-geo aria-label="Simuler la présence sur site"><span></span></label></div>';
+    return {
+      title: 'Parcours',
+      tab: 'map',
+      html:
+        '<div>' + topbar() +
+        '<div class="page-head"><p class="eyebrow">Parcours gamifié</p><h1 class="h-display h1">Les sept feuillets</h1>' +
+        '<p class="muted small" style="margin:6px 0 12px">Chaque étape cache un feuillet du Livre des Étoiles. Réunis-les pour obtenir ton Ijaza.</p></div>' +
+        geo +
+        '<div class="plan-card">' + planSVG() + '<div class="plan-legend"><span>Plan schématique, non contractuel</span><span>' + S.pages.length + '/7 feuillets</span></div></div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>Étapes</h2></div>' +
+        '<ul class="station-list">' + T.stations.map(stationRow).join('') + '</ul>' +
+        '</div>',
+      mount: function (el) {
+        var g = el.querySelector('[data-geo]');
+        g.onchange = function () { S.located = g.checked; save(); track(g.checked ? 'arrived' : 'left', 'site'); render(); };
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Étape (récit + mission)                                             */
+  /* ------------------------------------------------------------------ */
+
+  function speak(text, btn) {
+    var synth = window.speechSynthesis;
+    if (btn.classList.contains('playing')) {
+      if (synth) synth.cancel();
+      btn.classList.remove('playing');
+      btn.querySelector('.play').innerHTML = icon('play');
+      return;
+    }
+    btn.classList.add('playing');
+    btn.querySelector('.play').innerHTML = icon('pause');
+    var stop = function () { btn.classList.remove('playing'); btn.querySelector('.play').innerHTML = icon('play'); };
+    if (synth && window.SpeechSynthesisUtterance) {
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'fr-FR';
+      u.rate = 0.95;
+      u.onend = stop;
+      synth.cancel();
+      synth.speak(u);
+    } else {
+      setTimeout(stop, 22000);
+    }
+    track('played', 'audio');
+  }
+
+  function station(id) {
+    var s = byId(id);
+    if (!s) return home();
+    var st = stateOf(s);
+    track('viewed', 'station:' + s.id);
+    var story = s.story.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+    var cta;
+    if (!st.unlocked) {
+      cta = '<button class="btn btn-primary btn-block" disabled>' + icon('lock') + 'Étape verrouillée</button>' +
+        '<p class="lock-note">' + icon('info') + 'Termine d’abord l’étape ' + (s.num - 1) + '.</p>';
+    } else if (st.done) {
+      cta = '<a class="btn btn-ghost btn-block" href="#/mission/' + s.id + '">' + icon('refresh') + 'Rejouer la mission</a>';
+    } else {
+      cta = '<a class="btn btn-primary btn-block" href="#/mission/' + s.id + '">' + icon(typeIcon(s.type)) + 'Commencer la mission</a>' +
+        (S.located ? '' : '<p class="lock-note">' + icon('info') + 'Mode à distance : version illustrée de la mission.</p>');
+    }
+    return {
+      title: s.title,
+      tab: 'map',
+      html:
+        '<div><div class="st-hero" style="background-image:url(assets/img/' + s.art + ');background-position:' + s.focus + '">' +
+        '<a class="icon-btn" href="#/parcours" aria-label="Retour au parcours">' + icon('back') + '</a>' +
+        '<span class="chip ' + (st.done ? 'gold' : 'green') + '">' + (st.done ? icon('check') + 'Feuillet ' + ROMAN[s.num - 1] + ' trouvé' : 'Étape ' + s.num + ' / 7') + '</span></div>' +
+        '<div class="st-body"><p class="eyebrow">' + s.place + '</p><h1 class="h-display h1">' + s.title + '</h1>' +
+        '<div class="st-meta"><span class="chip green">' + icon(typeIcon(s.type)) + s.typeLabel + '</span><span class="chip">' + s.duration + '</span><span class="chip gold">+' + s.xp + ' XP</span></div>' +
+        '<button class="audio" data-act="audio" aria-label="Écouter le récit">' + '<span class="play">' + icon('play') + '</span><span class="bar"><i></i></span><small>Écouter le récit</small></button>' +
+        '<div class="story">' + story + '</div>' +
+        '<div class="mission-card"><span class="ic">' + icon(typeIcon(s.type)) + '</span><div><b>Ta mission</b><p>' + s.mission + '</p></div></div>' +
+        (st.done ? '<div class="page-quote"><p class="eyebrow">' + s.page.title + '</p><q>' + s.page.quote + '</q></div>' : '') +
+        '<div class="st-cta">' + cta + '</div></div></div>',
+      mount: function (el) {
+        var b = el.querySelector('[data-act="audio"]');
+        b.onclick = function () { speak(s.story.join(' '), b); };
+        onCleanup(function () { if (window.speechSynthesis) window.speechSynthesis.cancel(); });
+      },
+    };
+  }
+
+  function mission(id) {
+    var s = byId(id);
+    if (!s) return home();
+    if (!stateOf(s).unlocked) { setTimeout(function () { location.hash = '#/etape/' + s.id; }, 0); return station(id); }
+    track('attempted', 'mission:' + s.id);
+    if (s.type === 'ar' || s.type === 'hunt' || s.type === 'panorama') return hotspotMission(s, false);
+    if (s.type === 'zellige') return zelligeMission(s);
+    if (s.type === 'chrono') return chronoMission(s);
+    if (s.type === 'quiz') return quizMission(s);
+    if (s.type === 'chat') return nour(s);
+    return home();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Récompense                                                          */
+  /* ------------------------------------------------------------------ */
+
+  function complete(s, opts) {
+    opts = opts || {};
+    var first = !S.done[s.id];
+    var before = levelOf(S.xp).cur.name;
+    var gained = 0;
+    var newBadges = [];
+    if (first) {
+      S.done[s.id] = Date.now();
+      if (S.pages.indexOf(s.id) === -1) S.pages.push(s.id);
+      gained = s.xp + (opts.bonus || 0);
+      S.xp += gained;
+    }
+    (opts.badges || []).forEach(function (b) { if (award(b)) newBadges.push(b); });
+    if (S.pages.length === T.stations.length && award('ijaza')) newBadges.push('ijaza');
+    save();
+    track('completed', 'mission:' + s.id, { result: { xp: gained, bonus: opts.bonus || 0 } });
+    var after = levelOf(S.xp).cur.name;
+    showReward(s, gained, newBadges, before !== after ? after : null, first);
+  }
+
+  function showReward(s, gained, newBadges, newLevel, first) {
+    var all = S.pages.length === T.stations.length;
+    var nx = nextStation();
+    var gains = '';
+    if (gained) gains += '<span class="gain">' + icon('star') + '+' + gained + ' XP</span>';
+    if (newLevel) gains += '<span class="gain">' + icon('sparkle') + 'Rang : ' + newLevel + '</span>';
+    newBadges.forEach(function (b) { var bd = badgeById(b); if (bd) gains += '<span class="gain badge-gain">' + icon(bd.icon) + bd.name + '</span>'; });
+    if (!first) gains += '<span class="gain">' + icon('refresh') + 'Mission rejouée</span>';
+    var actions = all
+      ? '<a class="btn btn-gold btn-block" href="#/ijaza">' + icon('seal') + 'Recevoir mon Ijaza</a>'
+      : nx
+        ? '<a class="btn btn-primary btn-block" href="#/etape/' + nx.id + '">Étape suivante ' + icon('chev') + '</a><a class="btn btn-ghost btn-block" href="#/parcours" style="margin-top:8px">Voir le parcours</a>'
+        : '<a class="btn btn-primary btn-block" href="#/parcours">Voir le parcours</a>';
+    var m = document.createElement('div');
+    m.className = 'modal';
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    m.setAttribute('aria-labelledby', 'reward-title');
+    m.innerHTML =
+      '<div class="modal-card"><div class="reward-top"><div class="rays"></div>' +
+      '<p class="eyebrow" style="position:relative;color:var(--gold)">Feuillet retrouvé · ' + S.pages.length + '/7</p>' +
+      '<div class="leaf-big"><small>Feuillet</small><span class="n">' + ROMAN[s.num - 1] + '</span>' + icon('star') + '</div></div>' +
+      '<div class="reward-body"><h2 id="reward-title">' + s.page.title + '</h2><q>' + s.page.quote + '</q>' +
+      '<p class="fiction">Livre des Étoiles — récit fictif de la quête</p>' +
+      '<div class="gains">' + gains + '</div>' + actions + '</div></div>';
+    document.body.appendChild(m);
+    vibrate([30, 60, 30]);
+    var firstBtn = m.querySelector('.btn');
+    if (firstBtn) firstBtn.focus();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Missions à repérage : Lentille du temps, Cherche & trouve, Panorama */
+  /* ------------------------------------------------------------------ */
+
+  function sheetCard(ic, title, text, actions) {
+    return '<div class="sheet-card"><span class="ic">' + icon(ic) + '</span><div style="flex:1"><b>' + title + '</b><p>' + text + '</p>' +
+      (actions ? '<div class="sheet-actions">' + actions + '</div>' : '') + '</div></div>';
+  }
+
+  function hotspotMission(s, free) {
+    var isAR = s.type === 'ar';
+    var total = s.hotspots.length;
+    var sceneName = { ar: 'Portail reconnu', hunt: 'Cour reconnue', panorama: 'Panorama calé' }[s.type];
+    var spots = s.hotspots.map(function (h, i) {
+      return '<button class="hotspot" data-spot="' + i + '" style="left:' + h.x + '%;top:' + h.y + '%" aria-label="Zone à explorer ' + (i + 1) + '"></button>';
+    }).join('');
+    var slider = isAR
+      ? '<div class="time-slider"><div class="labels"><span>Aujourd’hui</span><b>' + icon('sparkle', 'style="width:14px;height:14px;display:inline;vertical-align:-2px"') + ' 1341</b></div>' +
+        '<input type="range" min="0" max="100" value="0" data-time aria-label="Remonter le temps : aujourd’hui vers 1341"></div>'
+      : '';
+    var intro = free
+      ? sheetCard('lens', 'Lentille du temps', 'Fais glisser le curseur pour voir le portail tel qu’en 1341, et touche ses détails pour les découvrir.', s.id === 'portail' && !S.done.portail ? '<a class="btn btn-gold" href="#/mission/portail">Lancer la mission</a>' : '')
+      : sheetCard(typeIcon(s.type), 'Mission', s.mission + (isAR ? ' Astuce : fais glisser le curseur pour remonter le temps.' : ''),
+        '<button class="btn btn-light" data-act="hint">' + icon('bulb') + 'Indice</button>');
+    return {
+      title: s.typeLabel,
+      full: true,
+      html:
+        '<div class="lens"><div class="lens-top">' +
+        '<a class="icon-btn dark" href="' + (free ? '#/accueil' : '#/etape/' + s.id) + '" aria-label="Quitter">' + icon('close') + '</a>' +
+        '<div class="ttl"><b>' + (free ? 'Lentille du temps' : s.typeLabel) + '</b><small>' + (free ? 'Mode libre · Portail' : s.title) + '</small></div>' +
+        (free ? '<span class="counter">RA</span>' : '<span class="counter" data-count>0/' + total + '</span>') + '</div>' +
+        '<div class="lens-stage-wrap"><div class="lens-stage" data-stage>' +
+        '<img src="assets/img/' + s.art + '" alt="' + esc(s.title) + ' (illustration)">' +
+        (isAR ? '<img class="layer-1341" src="assets/img/' + s.artAlt + '" alt=""><div class="split-line" data-split style="left:0;display:none"></div><span class="restit-tag" data-tag style="display:none">RESTITUTION HYPOTHÉTIQUE · 1341</span>' : '') +
+        spots + '<div class="vignette"></div><div class="grain"></div>' +
+        '<div class="reticle" data-ret><div class="frame"><i></i></div><div class="scanline"></div><div class="scan-label">' + icon('locate', 'style="width:16px;height:16px"') + '<span data-scan>Analyse de la scène…</span></div></div>' +
+        '</div></div>' + slider +
+        '<div class="lens-sheet" data-sheet>' + intro + '</div></div>',
+      mount: function (el) {
+        var stage = el.querySelector('[data-stage]');
+        var sheet = el.querySelector('[data-sheet]');
+        var found = {};
+        var nFound = 0;
+        var hints = 0;
+
+        function size() {
+          var top = el.querySelector('.lens-top').offsetHeight;
+          var sl = isAR ? 74 : 0;
+          var availH = window.innerHeight - top - sl - 178;
+          var availW = Math.min(view.clientWidth, 430) - 24;
+          var k = Math.max(0.35, Math.min(availW / 400, availH / 560));
+          stage.style.width = Math.round(400 * k) + 'px';
+          stage.style.height = Math.round(560 * k) + 'px';
+        }
+        size();
+        window.addEventListener('resize', size);
+        onCleanup(function () { window.removeEventListener('resize', size); });
+
+        var ret = el.querySelector('[data-ret]');
+        var t1 = setTimeout(function () { el.querySelector('[data-scan]').textContent = sceneName + ' ✓'; }, 1300);
+        var t2 = setTimeout(function () { ret.classList.add('done'); }, 2100);
+        onCleanup(function () { clearTimeout(t1); clearTimeout(t2); });
+
+        if (isAR) {
+          var layer = el.querySelector('.layer-1341');
+          var split = el.querySelector('[data-split]');
+          var tag = el.querySelector('[data-tag]');
+          var range = el.querySelector('[data-time]');
+          var moved = false;
+          range.oninput = function () {
+            var v = +range.value;
+            layer.style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)';
+            split.style.left = v + '%';
+            split.style.display = v > 0 && v < 100 ? 'block' : 'none';
+            tag.style.display = v > 0 ? 'block' : 'none';
+            if (!moved && v > 10) { moved = true; track('used', 'time-lens'); }
+          };
+        }
+
+        var counter = el.querySelector('[data-count]');
+
+        function finish() {
+          if (free) return;
+          var perfect = hints === 0;
+          sheet.innerHTML = sheetCard('leaf', 'Feuillet ' + ROMAN[s.num - 1] + ' trouvé !',
+            'Tu as repéré les ' + total + ' éléments' + (perfect ? ' sans aucun indice : bonus +20 XP.' : '.'),
+            '<button class="btn btn-gold" data-act="collect">' + icon('star') + 'Récupérer le feuillet</button>');
+          sheet.querySelector('[data-act="collect"]').onclick = function () {
+            complete(s, { bonus: perfect ? 20 : 0, badges: perfect ? ['oeil'] : [] });
+          };
+        }
+
+        function bindHint() {
+          var hb = sheet.querySelector('[data-act="hint"]');
+          if (!hb) return;
+          hb.onclick = function () {
+            for (var i = 0; i < total; i++) {
+              if (!found[i]) {
+                var spot = stage.querySelector('[data-spot="' + i + '"]');
+                spot.classList.remove('hint');
+                void spot.offsetWidth;
+                spot.classList.add('hint');
+                hints++;
+                track('requested', 'hint:' + s.id);
+                break;
+              }
+            }
+          };
+        }
+        bindHint();
+
+        stage.addEventListener('click', function (ev) {
+          var spot = ev.target.closest('[data-spot]');
+          if (!spot) {
+            var r = stage.getBoundingClientRect();
+            var miss = document.createElement('span');
+            miss.className = 'miss';
+            miss.style.left = (ev.clientX - r.left) + 'px';
+            miss.style.top = (ev.clientY - r.top) + 'px';
+            stage.appendChild(miss);
+            setTimeout(function () { miss.remove(); }, 520);
+            return;
+          }
+          var i = +spot.getAttribute('data-spot');
+          var h = s.hotspots[i];
+          if (!found[i]) {
+            found[i] = true;
+            nFound++;
+            vibrate(25);
+            var mk = document.createElement('span');
+            mk.className = 'marker';
+            mk.style.left = h.x + '%';
+            mk.style.top = h.y + '%';
+            mk.innerHTML = icon('check');
+            stage.appendChild(mk);
+            spot.setAttribute('aria-label', h.label + ' (trouvé)');
+            if (counter) counter.textContent = nFound + '/' + total;
+            track('found', 'hotspot:' + s.id + ':' + h.id);
+          }
+          var last = !free && nFound === total;
+          sheet.innerHTML = sheetCard('sparkle', h.label, h.fact,
+            last ? '<button class="btn btn-gold" data-act="next">Continuer</button>'
+              : (free ? '' : '<button class="btn btn-light" data-act="hint">' + icon('bulb') + 'Indice</button>'));
+          bindHint();
+          var nb = sheet.querySelector('[data-act="next"]');
+          if (nb) nb.onclick = finish;
+        });
+      },
+    };
+  }
+
+  function lensFree() {
+    return hotspotMission(byId('portail'), true);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Puzzle du maâlem (zellige)                                          */
+  /* ------------------------------------------------------------------ */
+
+  function star8(cx, cy, r) {
+    var pts = [];
+    for (var i = 0; i < 16; i++) {
+      var a = (Math.PI / 8) * i - Math.PI / 2;
+      var rr = i % 2 === 0 ? r : r * 0.7654;
+      pts.push((cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+
+  function zelligeSymbol() {
+    var ink = '#2A1D14';
+    var out = '<rect width="300" height="300" fill="#F3EEE2"/>';
+    [[0, 0], [300, 0], [0, 300], [300, 300]].forEach(function (p) {
+      out += '<polygon points="' + star8(p[0], p[1], 72) + '" fill="#C99A3B" stroke="' + ink + '" stroke-width="3"/>' +
+        '<polygon points="' + star8(p[0], p[1], 36) + '" fill="#F3EEE2" stroke="' + ink + '" stroke-width="2"/>';
+    });
+    [[150, 0], [0, 150], [300, 150], [150, 300]].forEach(function (p) {
+      out += '<polygon points="' + star8(p[0], p[1], 30) + '" fill="' + ink + '"/>' +
+        '<polygon points="' + star8(p[0], p[1], 13) + '" fill="#F3EEE2"/>';
+    });
+    for (var k = 0; k < 8; k++) {
+      var a = (Math.PI / 4) * k + Math.PI / 8;
+      var pt = function (r, d) { return (150 + r * Math.cos(a + d)).toFixed(1) + ',' + (150 + r * Math.sin(a + d)).toFixed(1); };
+      out += '<polygon points="' + pt(64, 0) + ' ' + pt(96, 0.2) + ' ' + pt(122, 0) + ' ' + pt(96, -0.2) + '" fill="' + (k % 2 ? '#1D5866' : '#9C3D2E') + '" stroke="' + ink + '" stroke-width="2.5"/>';
+    }
+    out += '<polygon points="' + star8(150, 150, 76) + '" fill="#1F6E54" stroke="' + ink + '" stroke-width="3"/>' +
+      '<polygon points="' + star8(150, 150, 42) + '" fill="#F3EEE2" stroke="' + ink + '" stroke-width="2.5"/>' +
+      '<polygon points="' + star8(150, 150, 19) + '" fill="#C99A3B" stroke="' + ink + '" stroke-width="1.5"/>';
+    return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="zpat" viewBox="0 0 300 300">' + out + '</symbol></svg>';
+  }
+
+  function zelligeMission(s) {
+    var turns = [];
+    for (var i = 0; i < 9; i++) turns.push(i === 4 ? 0 : 1 + Math.floor(Math.random() * 3));
+    var optimal = turns.reduce(function (a, t) { return a + ((4 - t) % 4); }, 0);
+    var tiles = turns.map(function (t, i) {
+      var x = (i % 3) * 100, y = Math.floor(i / 3) * 100;
+      return '<button class="tile' + (i === 4 ? ' fixed' : '') + '" data-tile="' + i + '" aria-label="' + (i === 4 ? 'Pièce centrale, fixe' : 'Carreau ' + (i + 1) + ', toucher pour pivoter') + '"' + (i === 4 ? ' disabled' : '') + '>' +
+        '<svg viewBox="' + x + ' ' + y + ' 100 100" style="transform:rotate(' + t * 90 + 'deg)"><use href="#zpat" width="300" height="300"/></svg></button>';
+    }).join('');
+    return {
+      title: s.typeLabel,
+      full: true,
+      html:
+        '<div class="game">' + zelligeSymbol() + '<div class="lens-top">' +
+        '<a class="icon-btn dark" href="#/etape/' + s.id + '" aria-label="Quitter">' + icon('close') + '</a>' +
+        '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div><span class="counter" data-moves>0 coup</span></div>' +
+        '<p class="game-help">Touche un carreau pour le faire pivoter d’un quart de tour. La pièce centrale est fixe.</p>' +
+        '<div class="board-wrap"><div><div class="board" data-board>' + tiles + '</div>' +
+        '<div style="text-align:center;margin-top:12px"><button class="btn btn-light" data-act="preview" style="min-height:42px">' + icon('eye') + 'Voir le modèle</button></div>' +
+        '<div class="target-preview" data-preview hidden><svg viewBox="0 0 300 300"><use href="#zpat" width="300" height="300"/></svg></div></div></div>' +
+        '<div class="lens-sheet" data-sheet></div></div>',
+      mount: function (el) {
+        var moves = 0, solved = false;
+        var board = el.querySelector('[data-board]');
+        var mv = el.querySelector('[data-moves]');
+        el.querySelector('[data-act="preview"]').onclick = function () {
+          var p = el.querySelector('[data-preview]');
+          p.hidden = !p.hidden;
+        };
+        board.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-tile]');
+          if (!b || solved) return;
+          var i = +b.getAttribute('data-tile');
+          if (i === 4) return;
+          turns[i]++;
+          moves++;
+          b.querySelector('svg').style.transform = 'rotate(' + turns[i] * 90 + 'deg)';
+          mv.textContent = moves + (moves > 1 ? ' coups' : ' coup');
+          vibrate(10);
+          if (turns.every(function (t) { return t % 4 === 0; })) {
+            solved = true;
+            setTimeout(function () {
+              board.classList.add('solved');
+              vibrate([30, 50, 30]);
+              var perfect = moves === optimal;
+              track('solved', 'puzzle:' + s.id, { result: { moves: moves, optimal: optimal } });
+              var sheet = el.querySelector('[data-sheet]');
+              sheet.innerHTML = sheetCard('star', 'L’étoile est reformée !', s.fact + (perfect ? ' Aucun tour de trop : bonus +20 XP.' : ''),
+                '<button class="btn btn-gold" data-act="collect">' + icon('star') + 'Récupérer le feuillet</button>');
+              sheet.querySelector('[data-act="collect"]').onclick = function () {
+                complete(s, { bonus: perfect ? 20 : 0, badges: perfect ? ['zelliji'] : [] });
+              };
+            }, 320);
+          }
+        });
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Frise chronologique                                                 */
+  /* ------------------------------------------------------------------ */
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  function chronoMission(s) {
+    var pool = shuffle(s.events);
+    if (pool[0].order === 1) pool.push(pool.shift());
+    var slots = s.events.map(function (e, i) { return '<div class="slot" data-slot="' + i + '">' + (i === 0 ? 'Le plus ancien ?' : '…') + '</div>'; }).join('');
+    var cards = pool.map(function (e) { return '<button class="ev-card" data-order="' + e.order + '">' + e.label + '</button>'; }).join('');
+    return {
+      title: s.typeLabel,
+      full: true,
+      html:
+        '<div class="chrono"><div class="lens-top">' +
+        '<a class="icon-btn" href="#/etape/' + s.id + '" aria-label="Quitter">' + icon('close') + '</a>' +
+        '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div><span class="counter" data-c>0/' + s.events.length + '</span></div>' +
+        '<p class="muted small" style="padding:0 20px;margin:0 0 10px">Touche les événements du plus ancien au plus récent. Les dates se révèlent quand l’ordre est juste.</p>' +
+        '<div class="timeline" data-tl>' + slots + '</div><div class="pool" data-pool>' + cards + '</div>' +
+        '<div class="lens-sheet" data-sheet style="padding-top:0"></div></div>',
+      mount: function (el) {
+        var next = 1, errors = 0;
+        var c = el.querySelector('[data-c]');
+        el.querySelector('[data-pool]').addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-order]');
+          if (!b) return;
+          var o = +b.getAttribute('data-order');
+          if (o === next) {
+            var e = s.events[o - 1];
+            var slot = el.querySelector('[data-slot="' + (o - 1) + '"]');
+            slot.className = 'slot filled';
+            slot.innerHTML = '<span class="yr">' + e.year + '</span><span>' + e.label + '</span>';
+            b.remove();
+            vibrate(20);
+            c.textContent = o + '/' + s.events.length;
+            next++;
+            if (next > s.events.length) {
+              var perfect = errors === 0;
+              track('solved', 'timeline:' + s.id, { result: { errors: errors } });
+              var sheet = el.querySelector('[data-sheet]');
+              sheet.innerHTML = sheetCard('timeline', 'L’histoire est en ordre !',
+                'La plaque de fondation, en marbre, date l’achèvement de la médersa en 1341-1342.' + (perfect ? ' Sans erreur : bonus +20 XP.' : ''),
+                '<button class="btn btn-gold" data-act="collect">' + icon('star') + 'Récupérer le feuillet</button>');
+              sheet.querySelector('[data-act="collect"]').onclick = function () {
+                complete(s, { bonus: perfect ? 20 : 0, badges: perfect ? ['chroniqueur'] : [] });
+              };
+              sheet.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            }
+          } else {
+            errors++;
+            b.classList.remove('wrong');
+            void b.offsetWidth;
+            b.classList.add('wrong');
+            vibrate([15, 40, 15]);
+            setTimeout(function () { b.classList.remove('wrong'); }, 450);
+          }
+        });
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Défi du maître (quiz)                                               */
+  /* ------------------------------------------------------------------ */
+
+  function quizMission(s) {
+    return {
+      title: s.typeLabel,
+      full: true,
+      html: '<div class="quiz" data-quiz></div>',
+      mount: function (el) {
+        var root = el.querySelector('[data-quiz]');
+        var qi = 0, score = 0, results = [];
+        function draw() {
+          var q = s.quiz[qi];
+          var dots = s.quiz.map(function (_, i) { return '<i class="' + (results[i] === true ? 'ok' : results[i] === false ? 'ko' : i === qi ? 'cur' : '') + '"></i>'; }).join('');
+          root.innerHTML =
+            '<div class="lens-top"><a class="icon-btn" href="#/etape/' + s.id + '" aria-label="Quitter">' + icon('close') + '</a>' +
+            '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div><span class="counter">' + (qi + 1) + '/' + s.quiz.length + '</span></div>' +
+            '<div class="dots" aria-hidden="true">' + dots + '</div>' +
+            '<div class="q-body"><p class="eyebrow">Question ' + (qi + 1) + '</p><h2>' + q.q + '</h2><div class="options" role="group">' +
+            q.options.map(function (o, i) { return '<button class="option" data-opt="' + i + '"><span class="l">' + 'ABCD'[i] + '</span><span>' + o + '</span></button>'; }).join('') +
+            '</div><div data-explain></div><div class="q-actions" data-next></div></div>';
+          root.querySelector('.options').addEventListener('click', function (ev) {
+            var b = ev.target.closest('[data-opt]');
+            if (!b || results[qi] !== undefined) return;
+            var i = +b.getAttribute('data-opt');
+            var ok = i === q.answer;
+            results[qi] = ok;
+            if (ok) score++;
+            track('answered', 'quiz:' + s.id + ':' + (qi + 1), { result: { success: ok } });
+            vibrate(ok ? 25 : [15, 40, 15]);
+            root.querySelectorAll('[data-opt]').forEach(function (x) {
+              var j = +x.getAttribute('data-opt');
+              x.disabled = true;
+              if (j === q.answer) x.classList.add('ok');
+              else if (j === i) x.classList.add('ko');
+            });
+            root.querySelector('[data-explain]').innerHTML = '<div class="explain"><b>' + (ok ? 'Bravo !' : 'Pas tout à fait.') + '</b> ' + q.explain + '</div>';
+            var last = qi === s.quiz.length - 1;
+            root.querySelector('[data-next]').innerHTML = '<button class="btn btn-primary btn-block">' + (last ? 'Voir mon résultat' : 'Question suivante') + '</button>';
+            root.querySelector('[data-next] .btn').onclick = function () { if (last) end(); else { qi++; draw(); } };
+          });
+        }
+        function end() {
+          var perfect = score === s.quiz.length;
+          root.innerHTML =
+            '<div class="lens-top"><a class="icon-btn" href="#/etape/' + s.id + '" aria-label="Quitter">' + icon('close') + '</a>' +
+            '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div></div>' +
+            '<div class="q-body" style="text-align:center"><p class="eyebrow">Résultat</p><h2 style="font-size:3.2rem;margin:10px 0 0">' + score + ' / ' + s.quiz.length + '</h2>' +
+            '<p class="muted">' + (perfect ? 'Le maître est impressionné ! Bonus +25 XP.' : score >= 2 ? 'Le maître hoche la tête : tu progresses.' : 'Le maître sourit : on apprend aussi de ses erreurs.') + '</p>' +
+            '<div class="q-actions"><button class="btn btn-gold btn-block" data-act="collect">' + icon('star') + 'Recevoir le feuillet</button></div></div>';
+          root.querySelector('[data-act="collect"]').onclick = function () {
+            complete(s, { bonus: perfect ? 25 : 0, badges: perfect ? ['savant'] : [] });
+          };
+        }
+        draw();
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Nour — agent conversationnel                                        */
+  /* ------------------------------------------------------------------ */
+
+  var chatLog = [];
+
+  function norm(t) {
+    return (' ' + String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ') + ' ');
+  }
+
+  var KB = T.nour.kb.map(function (e) {
+    var uniq = function (arr) { var o = {}; arr.forEach(function (k) { o[norm(k).trim()] = 1; }); return Object.keys(o); };
+    var strong = uniq(e.strong);
+    var weak = uniq(e.weak).filter(function (k) { return strong.indexOf(k) === -1; });
+    return { id: e.id, a: e.a, strong: strong, weak: weak };
+  });
+
+  function answer(q) {
+    var n = norm(q), best = null, bs = 0;
+    KB.forEach(function (e) {
+      var sc = 0;
+      e.strong.forEach(function (k) { if (n.indexOf(' ' + k) !== -1) sc += 2; });
+      e.weak.forEach(function (k) { if (n.indexOf(' ' + k) !== -1) sc += 1; });
+      if (sc > bs) { bs = sc; best = e; }
+    });
+    return bs >= 2 ? best : null; // un seul mot-clé faible ne suffit pas : mieux vaut avouer ne pas savoir
+  }
+
+  function msgHTML(m) {
+    if (m.me) return '<div class="msg me">' + esc(m.text) + '</div>';
+    var src = m.src === 'kb' ? '<span class="src">' + icon('shield') + 'Fiche vérifiée · ' + m.ref + '</span>'
+      : m.src === 'out' ? '<span class="src warn">' + icon('info') + 'Hors corpus : pas de réponse inventée</span>' : '';
+    return '<div class="msg bot">' + m.text + src + (m.extra || '') + '</div>';
+  }
+
+  function nour(missionSt) {
+    var goal = missionSt ? missionSt.chatGoal : 0;
+    var asked = 0;
+    if (!chatLog.length) chatLog.push({ me: false, text: T.nour.intro });
+    var banner = missionSt
+      ? '<div class="mission-banner">' + icon('leaf') + '<span>Mission : <span data-mc>0</span>/' + goal + ' questions</span><span class="bar"><i data-mb style="width:0"></i></span></div>'
+      : '';
+    return {
+      title: 'Nour',
+      tab: missionSt ? null : 'nour',
+      full: !!missionSt,
+      html:
+        '<div class="chat"><div class="chat-head">' +
+        (missionSt ? '<a class="icon-btn dark" href="#/etape/' + missionSt.id + '" aria-label="Quitter">' + icon('back') + '</a>' : '') +
+        '<span class="avatar" aria-hidden="true">N</span><div class="who"><b>Nour</b><small><i></i>Compagnon IA · réponses sourcées</small></div></div>' +
+        banner + '<div class="msgs" data-msgs aria-live="polite">' + chatLog.map(msgHTML).join('') + '</div>' +
+        '<div class="suggest" data-sugg>' + T.nour.suggestions.map(function (q) { return '<button>' + q + '</button>'; }).join('') + '</div>' +
+        '<p class="ai-note">Personnage fictif animé par une IA · ne collecte pas tes messages</p>' +
+        '<form class="composer" data-form><button type="button" class="icon-btn" data-act="mic" aria-label="Poser la question à voix haute">' + icon('mic') + '</button>' +
+        '<input type="text" data-input placeholder="Pose ta question à Nour…" aria-label="Ta question" autocomplete="off" maxlength="200">' +
+        '<button type="submit" class="icon-btn send" aria-label="Envoyer">' + icon('send') + '</button></form></div>',
+      mount: function (el) {
+        var msgs = el.querySelector('[data-msgs]');
+        var input = el.querySelector('[data-input]');
+        var busy = false;
+        var timers = [];
+        onCleanup(function () { timers.forEach(clearTimeout); });
+        function scroll() { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }
+        setTimeout(scroll, 50);
+
+        function push(m) {
+          chatLog.push({ me: m.me, text: m.text, src: m.src, ref: m.ref });
+          msgs.insertAdjacentHTML('beforeend', msgHTML(m));
+          scroll();
+        }
+
+        function ask(text) {
+          text = text.trim();
+          if (!text || busy) return;
+          busy = true;
+          push({ me: true, text: text });
+          input.value = '';
+          var typing = document.createElement('div');
+          typing.className = 'msg bot typing';
+          typing.innerHTML = '<i></i><i></i><i></i>';
+          msgs.appendChild(typing);
+          scroll();
+          var hit = answer(text);
+          track('asked', 'nour', { topic: hit ? hit.id : 'hors-corpus' });
+          timers.push(setTimeout(function () {
+            typing.remove();
+            push(hit ? { me: false, text: hit.a, src: 'kb', ref: hit.id } : { me: false, text: T.nour.fallback, src: 'out' });
+            busy = false;
+            S.chatAsked++;
+            if (S.chatAsked >= 5 && award('curieux')) toast('Badge « Curieux » obtenu !', 'chat');
+            save();
+            if (missionSt) {
+              asked++;
+              var c = Math.min(asked, goal);
+              el.querySelector('[data-mc]').textContent = c;
+              el.querySelector('[data-mb]').style.width = (c / goal) * 100 + '%';
+              if (asked === goal) {
+                timers.push(setTimeout(function () {
+                  push({ me: false, text: 'Merci pour tes questions ! En t’écoutant, je me suis souvenu : le sixième feuillet était glissé sous ma natte.',
+                    extra: '<div style="margin-top:10px"><button class="btn btn-gold" data-act="collect" style="min-height:44px">' + icon('star') + 'Récupérer le feuillet</button></div>' });
+                  var all = msgs.querySelectorAll('[data-act="collect"]');
+                  all[all.length - 1].onclick = function () { complete(missionSt, {}); };
+                }, 700));
+              }
+            }
+          }, 650 + Math.min(900, text.length * 12)));
+        }
+
+        el.querySelector('[data-form]').onsubmit = function (ev) { ev.preventDefault(); ask(input.value); };
+        el.querySelector('[data-sugg]').addEventListener('click', function (ev) {
+          var b = ev.target.closest('button');
+          if (b) ask(b.textContent);
+        });
+        el.querySelector('[data-act="mic"]').onclick = function () {
+          toast('Questions à voix haute (français, arabe, darija) : prévues en phase 2.', 'mic');
+        };
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Passeport                                                           */
+  /* ------------------------------------------------------------------ */
+
+  function passport() {
+    var lv = levelOf(S.xp);
+    var leaves = T.stations.map(function (s) {
+      var got = S.pages.indexOf(s.id) !== -1;
+      return '<a class="leaf' + (got ? ' got' : '') + '" href="#/etape/' + s.id + '" aria-label="Feuillet ' + ROMAN[s.num - 1] + (got ? ' trouvé' : ' manquant') + '"><span class="n">' + ROMAN[s.num - 1] + '</span>' + (got ? s.title.replace(/^(Le |La |Les |L’)/, '') : '?') + '</a>';
+    }).join('') + '<a class="leaf' + (S.pages.length === 7 ? ' got' : '') + '" href="#/ijaza" aria-label="Ijaza">' + icon('seal', 'style="width:24px;height:24px"') + 'Ijaza</a>';
+    var badges = T.badges.map(function (b) {
+      var got = S.badges.indexOf(b.id) !== -1;
+      return '<div class="badge' + (got ? ' got' : '') + '" title="' + esc(b.desc) + '"><span class="medal">' + icon(got ? b.icon : 'lock') + '</span>' + b.name + '</div>';
+    }).join('');
+    var mins = S.startedAt ? Math.max(1, Math.round((Date.now() - S.startedAt) / 60000)) : 0;
+    var initial = (S.name || 'T').trim().charAt(0).toUpperCase() || 'T';
+    return {
+      title: 'Passeport',
+      tab: 'pass',
+      html:
+        '<div>' + topbar() +
+        '<div class="pass-head"><div class="pass-id"><span class="seal" data-seal>' + esc(initial) + '</span><div style="flex:1">' +
+        '<span class="level-name">' + lv.cur.name + '</span>' +
+        '<label class="sr-only" for="pname">Ton prénom (facultatif)</label><input id="pname" data-name value="' + esc(S.name) + '" placeholder="Ton prénom" maxlength="24" autocomplete="off"></div></div>' +
+        '<div class="xpbar"><div class="row"><span>' + S.xp + ' XP</span><span>' + (lv.next ? lv.next.name + ' · ' + lv.next.min + ' XP' : 'Rang maximal') + '</span></div>' +
+        '<div class="track"><i style="width:' + lv.pct + '%"></i></div></div></div>' +
+        '<div class="section"><div class="section-title"><h2>Le Livre des Étoiles</h2><span class="muted small">' + S.pages.length + '/7</span></div><div class="pages-grid">' + leaves + '</div></div>' +
+        '<div class="section"><div class="section-title"><h2>Badges</h2><span class="muted small">' + S.badges.length + '/' + T.badges.length + '</span></div><div class="badges-grid">' + badges + '</div></div>' +
+        '<div class="section"><div class="stats"><div class="stat"><b>' + Object.keys(S.done).length + '</b><small>missions</small></div>' +
+        '<div class="stat"><b>' + S.chatAsked + '</b><small>questions à Nour</small></div><div class="stat"><b>' + mins + '</b><small>minutes</small></div></div></div>' +
+        '<div class="section"><div class="touraty-card"><span class="ic">' + icon('cloud') + '</span><div class="txt"><b>Garder mes souvenirs</b>Synchronise ton passeport avec Touraty pour le retrouver sur les autres sites du Royaume.</div>' +
+        '<button class="btn btn-ghost" data-act="sync" style="min-height:40px;padding:0 14px">Relier</button></div></div>' +
+        '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">Réglages & confidentialité</a></div></div>',
+      mount: function (el) {
+        var inp = el.querySelector('[data-name]');
+        inp.oninput = function () {
+          S.name = inp.value.trim();
+          save();
+          el.querySelector('[data-seal]').textContent = (S.name || 'T').charAt(0).toUpperCase();
+        };
+        el.querySelector('[data-act="sync"]').onclick = function () {
+          toast('Synchronisation via l’API Touraty (compte facultatif) : prévue à l’intégration.', 'cloud');
+        };
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Ijaza                                                               */
+  /* ------------------------------------------------------------------ */
+
+  function cornerSVG(cls) {
+    return '<svg class="corner ' + cls + '" viewBox="0 0 40 40" aria-hidden="true"><polygon points="' + star8(20, 20, 16) + '" fill="#C99A3B"/><polygon points="' + star8(20, 20, 7) + '" fill="#FCF4E2"/></svg>';
+  }
+
+  function ijaza() {
+    if (S.pages.length < T.stations.length) {
+      var left = T.stations.length - S.pages.length;
+      return {
+        title: 'Ijaza',
+        tab: 'pass',
+        html: '<div class="ijaza-wrap"><a class="icon-btn dark" href="#/passeport" aria-label="Retour">' + icon('back') + '</a>' +
+          '<div class="ijaza-locked">' + icon('lock', 'style="width:48px;height:48px;margin:0 auto;color:var(--gold)"') + '<h2>Ijaza scellée</h2>' +
+          '<p>Encore ' + left + ' feuillet' + (left > 1 ? 's' : '') + ' à retrouver. L’Ijaza était l’autorisation qu’un maître remettait à son élève pour transmettre un savoir.</p>' +
+          '<a class="btn btn-gold" href="#/parcours">Continuer la quête</a></div></div>',
+      };
+    }
+    var lv = levelOf(S.xp);
+    var date = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    track('earned', 'ijaza');
+    return {
+      title: 'Ijaza',
+      full: true,
+      html:
+        '<div class="ijaza-wrap"><a class="icon-btn dark" href="#/passeport" aria-label="Retour">' + icon('back') + '</a>' +
+        (S.name ? '' : '<label class="sr-only" for="iname">Ton prénom</label><input id="iname" data-iname placeholder="Écris ton prénom pour le certificat" maxlength="24" style="margin-bottom:12px;height:46px;border-radius:12px;border:0;padding:0 14px;font:inherit">') +
+        '<article class="ijaza" aria-label="Certificat Ijaza">' + cornerSVG('tl') + cornerSVG('tr') + cornerSVG('bl') + cornerSVG('br') +
+        '<p class="ar" lang="ar">إجازة</p><h1>Ijaza</h1><p class="sub">Certificat de talib · Médersa Mérinide de Salé</p>' +
+        '<p>Nous attestons que</p><div class="name" data-cname>' + esc(S.name || 'Talib') + '</div>' +
+        '<p>a retrouvé les sept feuillets du Livre des Étoiles et parcouru la médersa fondée par le sultan Abou al-Hassan.</p>' +
+        '<div class="wax">' + '<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="' + star8(20, 20, 17) + '" fill="#E9A493"/><polygon points="' + star8(20, 20, 8) + '" fill="#9E3526"/></svg></div>' +
+        '<p class="meta">Salé, le ' + date + ' · Rang : ' + lv.cur.name + ' · ' + S.xp + ' XP</p></article>' +
+        '<div class="ijaza-actions"><button class="btn btn-gold btn-block" data-act="share">' + icon('share') + 'Partager mon Ijaza</button>' +
+        '<a class="btn btn-light btn-block" href="#/accueil">Retour à l’accueil</a></div></div>',
+      mount: function (el) {
+        var ii = el.querySelector('[data-iname]');
+        if (ii) ii.oninput = function () { S.name = ii.value.trim(); save(); el.querySelector('[data-cname]').textContent = S.name || 'Talib'; };
+        el.querySelector('[data-act="share"]').onclick = function () {
+          var text = (S.name || 'Un talib') + ' a obtenu son Ijaza à la Médersa Mérinide de Salé avec Talib 1341 !';
+          track('shared', 'ijaza');
+          if (navigator.share) navigator.share({ title: 'Mon Ijaza · Talib 1341', text: text }).catch(function () {});
+          else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Texte copié : colle-le où tu veux !', 'share'); });
+          else toast(text, 'share');
+        };
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Réglages, confidentialité, démo                                     */
+  /* ------------------------------------------------------------------ */
+
+  function eventLine(e) {
+    return '<div><span class="k">' + e.ts.slice(11, 19) + '</span> ' + esc(e.verb) + ' → ' + esc(e.object) +
+      (e.topic ? ' [' + esc(e.topic) + ']' : '') + (e.result ? ' ' + esc(JSON.stringify(e.result)) : '') + '</div>';
+  }
+
+  function about() {
+    return {
+      title: 'Réglages',
+      tab: 'home',
+      html:
+        '<div>' + topbar() +
+        '<div class="page-head"><p class="eyebrow">Réglages</p><h1 class="h-display h1">Accessibilité & confidentialité</h1></div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>Accessibilité</h2></div>' +
+        '<div class="settings-card">' +
+        switchRow('largeText', 'text', 'Texte agrandi', 'Augmente la taille de tous les textes.') +
+        switchRow('reduceMotion', 'eye', 'Réduire les animations', 'Pour les personnes sensibles au mouvement.') +
+        switchRow('audio', 'volume', 'Audio-description', 'Récits lus à voix haute, descriptions des visuels.') + '</div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>Confidentialité</h2></div>' +
+        '<div class="settings-card">' +
+        switchRow('analytics', 'shield', 'Statistiques anonymes', 'Événements d’usage sans identité, pour piloter le site.') +
+        switchRow('location', 'pin', 'Localisation', 'Utilisée sur l’appareil uniquement.') +
+        switchRow('camera', 'camera', 'Caméra', 'Lentille du temps ; aucune image n’est envoyée.') + '</div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>Ce qui est transmis</h2><span class="muted small">démo</span></div>' +
+        '<div class="event-log" data-log>' + (events.length ? events.slice(-14).reverse().map(eventLine).join('') : '<div>Aucun événement pour l’instant.</div>') + '</div>' +
+        '<p class="about-text small muted" style="margin-top:8px">Événements anonymes au format xAPI, destinés au tableau de bord du site via Touraty Morocco. Jamais de nom, de position précise ni de texte libre.</p>' +
+        '<div class="section-title" style="padding:0 20px"><h2>Mode démonstration</h2></div>' +
+        '<div class="settings-card">' +
+        '<div class="toggle-row"><span class="ic">' + icon('lock') + '</span><span class="txt"><b id="lbl-unlock">Débloquer toutes les étapes</b><small>Pour explorer librement la maquette.</small></span>' +
+        '<label class="switch"><input type="checkbox" data-unlock aria-labelledby="lbl-unlock"' + (S.unlockAll ? ' checked' : '') + '><span></span></label></div>' +
+        '<div class="toggle-row"><span class="ic">' + icon('refresh') + '</span><span class="txt"><b>Réinitialiser la quête</b><small>Efface la progression stockée sur cet appareil.</small></span>' +
+        '<button class="btn btn-ghost danger" data-act="reset" style="min-height:40px;padding:0 14px">Effacer</button></div></div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>À propos</h2></div>' +
+        '<div class="about-text"><p><b>Talib 1341</b> est une maquette interactive préparée pour l’AMI « Gamification Lab » (Domaine B) — Médersa Mérinide de Salé.</p>' +
+        '<p>Les illustrations sont des créations stylisées ; la « restitution 1341 » est hypothétique. Les contenus historiques sont issus de sources publiques et seront validés par un comité scientifique avant diffusion. Nour et le Livre des Étoiles sont des fictions pédagogiques.</p></div>' +
+        '<div class="section" style="text-align:center"><a class="link-btn" href="#/bienvenue">Revoir l’écran d’accueil</a></div></div>',
+      mount: function (el) {
+        bindSwitches(el);
+        var u = el.querySelector('[data-unlock]');
+        u.onchange = function () { S.unlockAll = u.checked; save(); toast(u.checked ? 'Toutes les étapes sont accessibles.' : 'Progression normale rétablie.', 'lock'); };
+        el.querySelector('[data-act="reset"]').onclick = function () {
+          if (!window.confirm('Effacer toute la progression de cet appareil ?')) return;
+          try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+          S = defaults();
+          chatLog = [];
+          applySettings();
+          location.hash = '#/bienvenue';
+        };
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Démarrage                                                           */
+  /* ------------------------------------------------------------------ */
+
+  if (window.parent !== window) document.documentElement.classList.add('framed');
+  applySettings();
+  render();
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* hors ligne non critique */ });
+  }
+
+  // Pilotage depuis la page de présentation (iframe) : navigation et remise à zéro.
+  window.addEventListener('message', function (ev) {
+    if (window.parent === window || ev.source !== window.parent) return;
+    var d = ev.data;
+    if (!d || typeof d.type !== 'string') return;
+    if (d.type === 'talib:go' && typeof d.hash === 'string' && /^#\/[\w\/-]*$/.test(d.hash)) {
+      if (!S.onboarded) { S.onboarded = true; S.startedAt = S.startedAt || Date.now(); award('premier-pas'); }
+      S.unlockAll = true; // raccourcis de démonstration : toutes les étapes accessibles
+      save();
+      location.hash = d.hash;
+    } else if (d.type === 'talib:reset') {
+      try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+      S = defaults();
+      chatLog = [];
+      applySettings();
+      if (location.hash === '#/bienvenue') render(); else location.hash = '#/bienvenue';
+    }
+  });
+})();

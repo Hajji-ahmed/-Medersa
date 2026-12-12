@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" role="img" aria-labelledby="t d">
+<title id="t">Portail de la médersa mérinide de Salé — restitution hypothétique en 1341</title>
+<desc id="d">Illustration stylisée : façade en pierre ocre, arc polylobé, auvent en cèdre sculpté coiffé de tuiles vertes, marches.</desc>
+<defs>
+  <pattern id="stone" width="44" height="22" patternUnits="userSpaceOnUse">
+    <path d="M0 .5H44M0 11.5H44M22 .5V11.5M0 11.5V22M44 11.5V22" stroke="rgba(140,90,40,.22)" stroke-width="1" fill="none"/>
+  </pattern>
+  <pattern id="sebka" width="16" height="22" patternUnits="userSpaceOnUse">
+    <rect width="16" height="22" fill="#D8A862"/>
+    <path d="M8 1C11 6 15 8 15 11C15 14 11 16 8 21C5 16 1 14 1 11C1 8 5 6 8 1Z" fill="none" stroke="#9C6A2E" stroke-width="1.6"/>
+    <circle cx="8" cy="11" r="1.6" fill="#9C6A2E"/>
+  </pattern>
+  <pattern id="kufic" width="26" height="20" patternUnits="userSpaceOnUse">
+    <path d="M1 16H25M3 16V5M8 16V9H12V16M16 16V3M19 16V8H23V5" fill="none" stroke="#6B4216" stroke-width="2.2" stroke-linecap="square"/>
+  </pattern>
+  <pattern id="tiles" width="7" height="10" patternUnits="userSpaceOnUse">
+    <rect width="7" height="10" fill="#1C7A52"/>
+    <path d="M3.5 0V10" stroke="#0F5236" stroke-width="2.4"/>
+    <path d="M0 0.6H7" stroke="#5DB48A" stroke-width="1"/>
+  </pattern>
+  <pattern id="studs" width="11" height="13" patternUnits="userSpaceOnUse">
+    <circle cx="5.5" cy="6.5" r="1.5" fill="#D9B04A"/>
+  </pattern>
+  <pattern id="lattice" width="8" height="8" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" fill="#0E4C4F"/>
+    <path d="M0 4L4 0L8 4L4 8Z" fill="none" stroke="#7FC2B5" stroke-width="1.4"/>
+  </pattern>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE3EC"/><stop offset="1" stop-color="#F8F1E3"/></linearGradient>
+  <linearGradient id="grime" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(70,45,25,0)"/><stop offset="1" stop-color="rgba(70,45,25,.22)"/></linearGradient>
+  <linearGradient id="doorGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#24130A"/><stop offset=".5" stop-color="#3A1F12"/><stop offset="1" stop-color="#24130A"/></linearGradient>
+  <linearGradient id="shadeTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(30,18,10,.45)"/><stop offset="1" stop-color="rgba(30,18,10,0)"/></linearGradient>
+</defs>
+<rect width="400" height="560" fill="url(#sky)"/>
+<!-- mur blanchi à la chaux -->
+<rect x="0" y="34" width="400" height="470" fill="#F6F1E7"/>
+<rect x="0" y="34" width="400" height="470" fill="url(#shadeTop)" opacity=".12"/>
+<rect x="16" y="44" width="12" height="12" fill="#5B5248"/><rect x="372" y="44" width="12" height="12" fill="#5B5248"/>
+<rect x="30" y="214" width="12" height="12" fill="#5B5248"/><rect x="356" y="226" width="12" height="12" fill="#5B5248"/>
+<!-- massif du portail -->
+<rect x="88" y="150" width="224" height="320" fill="#DDAE6B"/>
+<rect x="88" y="150" width="224" height="320" fill="url(#stone)"/>
+<rect x="88" y="150" width="6" height="320" fill="#B9853F" opacity=".5"/>
+<rect x="306" y="150" width="6" height="320" fill="#B9853F" opacity=".35"/>
+<!-- AUVENT EN CÈDRE -->
+<g id="auvent">
+  <rect x="48" y="58" width="304" height="8" fill="#0F5236"/>
+  <path d="M56 66H344L356 86H44Z" fill="url(#tiles)"/>
+  <rect x="44" y="84" width="312" height="14" fill="#4A2C1A"/>
+  <rect x="58" y="88" width="5" height="7" fill="#A8382A"/><rect x="67" y="88" width="5" height="7" fill="#D9A93D"/><rect x="76" y="88" width="5" height="7" fill="#A8382A"/><rect x="85" y="88" width="5" height="7" fill="#D9A93D"/><rect x="94" y="88" width="5" height="7" fill="#A8382A"/><rect x="103" y="88" width="5" height="7" fill="#D9A93D"/><rect x="112" y="88" width="5" height="7" fill="#A8382A"/><rect x="121" y="88" width="5" height="7" fill="#D9A93D"/><rect x="130" y="88" width="5" height="7" fill="#A8382A"/><rect x="139" y="88" width="5" height="7" fill="#D9A93D"/><rect x="148" y="88" width="5" height="7" fill="#A8382A"/><rect x="157" y="88" width="5" height="7" fill="#D9A93D"/><rect x="166" y="88" width="5" height="7" fill="#A8382A"/><rect x="175" y="88" width="5" height="7" fill="#D9A93D"/><rect x="184" y="88" width="5" height="7" fill="#A8382A"/><rect x="193" y="88" width="5" height="7" fill="#D9A93D"/><rect x="202" y="88" width="5" height="7" fill="#A8382A"/><rect x="211" y="88" width="5" height="7" fill="#D9A93D"/><rect x="220" y="88" width="5" height="7" fill="#A8382A"/><rect x="229" y="88" width="5" height="7" fill="#D9A93D"/><rect x="238" y="88" width="5" height="7" fill="#A8382A"/><rect x="247" y="88" width="5" height="7" fill="#D9A93D"/><rect x="256" y="88" width="5" height="7" fill="#A8382A"/><rect x="265" y="88" width="5" height="7" fill="#D9A93D"/><rect x="274" y="88" width="5" height="7" fill="#A8382A"/><rect x="283" y="88" width="5" height="7" fill="#D9A93D"/><rect x="292" y="88" width="5" height="7" fill="#A8382A"/><rect x="301" y="88" width="5" height="7" fill="#D9A93D"/><rect x="310" y="88" width="5" height="7" fill="#A8382A"/><rect x="319" y="88" width="5" height="7" fill="#D9A93D"/><rect x="328" y="88" width="5" height="7" fill="#A8382A"/><rect x="337" y="88" width="5" height="7" fill="#D9A93D"/>
+  <rect x="58" y="98" width="284" height="18" fill="#26150C"/>
+  <path d="M58 107 l8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6 8 6 8 -6"
+        fill="none" stroke="#D9A93D" stroke-width="1.6"/>
+  <rect x="64" y="116" width="272" height="44" fill="#26150C"/>
+  <path d="M68 116H80V128L78 134V146Q74 158 70 146V134L68 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="70" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="74" cy="141" r="1.6" fill="#D9A93D"/><path d="M83.8 116H95.8V128L93.8 134V146Q89.8 158 85.8 146V134L83.8 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="85.8" y="119" width="8" height="5" fill="#A8382A"/><circle cx="89.8" cy="141" r="1.6" fill="#D9A93D"/><path d="M99.5 116H111.5V128L109.5 134V146Q105.5 158 101.5 146V134L99.5 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="101.5" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="105.5" cy="141" r="1.6" fill="#D9A93D"/><path d="M115.3 116H127.3V128L125.3 134V146Q121.3 158 117.3 146V134L115.3 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="117.3" y="119" width="8" height="5" fill="#A8382A"/><circle cx="121.3" cy="141" r="1.6" fill="#D9A93D"/><path d="M131 116H143V128L141 134V146Q137 158 133 146V134L131 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="133" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="137" cy="141" r="1.6" fill="#D9A93D"/><path d="M146.8 116H158.8V128L156.8 134V146Q152.8 158 148.8 146V134L146.8 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="148.8" y="119" width="8" height="5" fill="#A8382A"/><circle cx="152.8" cy="141" r="1.6" fill="#D9A93D"/><path d="M162.5 116H174.5V128L172.5 134V146Q168.5 158 164.5 146V134L162.5 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="164.5" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="168.5" cy="141" r="1.6" fill="#D9A93D"/><path d="M178.3 116H190.3V128L188.3 134V146Q184.3 158 180.3 146V134L178.3 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="180.3" y="119" width="8" height="5" fill="#A8382A"/><circle cx="184.3" cy="141" r="1.6" fill="#D9A93D"/><path d="M194 116H206V128L204 134V146Q200 158 196 146V134L194 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="196" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="200" cy="141" r="1.6" fill="#D9A93D"/><path d="M209.8 116H221.8V128L219.8 134V146Q215.8 158 211.8 146V134L209.8 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="211.8" y="119" width="8" height="5" fill="#A8382A"/><circle cx="215.8" cy="141" r="1.6" fill="#D9A93D"/><path d="M225.5 116H237.5V128L235.5 134V146Q231.5 158 227.5 146V134L225.5 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="227.5" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="231.5" cy="141" r="1.6" fill="#D9A93D"/><path d="M241.3 116H253.3V128L251.3 134V146Q247.3 158 243.3 146V134L241.3 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="243.3" y="119" width="8" height="5" fill="#A8382A"/><circle cx="247.3" cy="141" r="1.6" fill="#D9A93D"/><path d="M257 116H269V128L267 134V146Q263 158 259 146V134L257 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="259" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="263" cy="141" r="1.6" fill="#D9A93D"/><path d="M272.8 116H284.8V128L282.8 134V146Q278.8 158 274.8 146V134L272.8 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="274.8" y="119" width="8" height="5" fill="#A8382A"/><circle cx="278.8" cy="141" r="1.6" fill="#D9A93D"/><path d="M288.5 116H300.5V128L298.5 134V146Q294.5 158 290.5 146V134L288.5 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="290.5" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="294.5" cy="141" r="1.6" fill="#D9A93D"/><path d="M304.3 116H316.3V128L314.3 134V146Q310.3 158 306.3 146V134L304.3 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="306.3" y="119" width="8" height="5" fill="#A8382A"/><circle cx="310.3" cy="141" r="1.6" fill="#D9A93D"/><path d="M320 116H332V128L330 134V146Q326 158 322 146V134L320 128Z" fill="#7A4A2C" stroke="#26150C" stroke-width="1"/><rect x="322" y="119" width="8" height="5" fill="#1F6E54"/><circle cx="326" cy="141" r="1.6" fill="#D9A93D"/>
+  <rect x="62" y="156" width="276" height="8" fill="#4A2C1A"/>
+  <!-- grandes consoles latérales -->
+  <path d="M52 98H72V170Q62 186 52 170Z" fill="#4A2C1A" stroke="#26150C"/>
+  <path d="M328 98H348V170Q338 186 328 170Z" fill="#4A2C1A" stroke="#26150C"/>
+  <path d="M56 110H68M56 124H68M56 138H68M56 152H68M332 110H344M332 124H344M332 138H344M332 152H344" stroke="#D9A93D" stroke-width="1.4"/>
+</g>
+<!-- FRISE ÉPIGRAPHIQUE -->
+<g id="frise">
+  <rect x="104" y="172" width="192" height="24" fill="#E2B878" stroke="#B9853F" stroke-width="1.5"/>
+  <rect x="108" y="174" width="184" height="20" fill="url(#kufic)"/>
+</g>
+<!-- ALFIZ + SEBKA -->
+<rect x="112" y="204" width="176" height="262" fill="#B9853F"/>
+<rect x="116" y="208" width="168" height="258" fill="url(#sebka)"/>
+<path d="M126 466 L126 330 A88 88 0 0 1 200 243.1 A88 88 0 0 1 274 330 L274 466 Z" fill="#EBC489" stroke="#B9853F" stroke-width="2"/>
+<!-- ARC POLYLOBÉ -->
+<g id="arc">
+  <path d="M140 354 A4.1 4.1 0 0 1 140 346 A4.1 4.1 0 0 1 140 338 A4.1 4.1 0 0 1 140 330 A7.4 7.4 0 0 1 141.4 315.5 A7.4 7.4 0 0 1 145.7 301.6 A7.4 7.4 0 0 1 152.6 288.7 A7.4 7.4 0 0 1 161.9 277.5 A7.4 7.4 0 0 1 173.2 268.3 A7.4 7.4 0 0 1 186 261.5 A7.4 7.4 0 0 1 200 257.3 A7.4 7.4 0 0 1 214 261.5 A7.4 7.4 0 0 1 226.8 268.3 A7.4 7.4 0 0 1 238.1 277.5 A7.4 7.4 0 0 1 247.4 288.7 A7.4 7.4 0 0 1 254.3 301.6 A7.4 7.4 0 0 1 258.6 315.5 A7.4 7.4 0 0 1 260 330 A4.1 4.1 0 0 1 260 338 A4.1 4.1 0 0 1 260 346 A4.1 4.1 0 0 1 260 354 Z" fill="#DDAE6B" stroke="#B9853F" stroke-width="2"/>
+  <path d="M154 466 L154 330 A60 60 0 0 1 200 271.7 A60 60 0 0 1 246 330 L246 466 Z" fill="#B9853F"/>
+  <path d="M158 466 L158 330 A56 56 0 0 1 200 275.8 A56 56 0 0 1 242 330 L242 466 Z" fill="url(#doorGrad)"/>
+  <path d="M158 466 L158 330 A56 56 0 0 1 200 275.8 A56 56 0 0 1 242 330 L242 466 Z" fill="url(#studs)"/>
+  <path d="M200 290V466" stroke="#24130A" stroke-width="3"/>
+  <path d="M168 300V466M184 286V466M216 286V466M232 300V466" stroke="#24130A" stroke-width="1" opacity=".7"/>
+  <circle cx="192" cy="380" r="3.4" fill="none" stroke="#D9B04A" stroke-width="1.6"/>
+  <circle cx="208" cy="380" r="3.4" fill="none" stroke="#D9B04A" stroke-width="1.6"/>
+</g>
+  <g id="niche">
+    <rect x="10" y="352" width="66" height="128" fill="#DDAE6B"/>
+    <rect x="10" y="352" width="66" height="128" fill="url(#stone)"/>
+    <path d="M4 352H82L76 338H10Z" fill="url(#tiles)"/>
+    <rect x="4" y="350" width="78" height="4" fill="#0F5236"/>
+    <rect x="18" y="362" width="50" height="104" fill="url(#sebka)" opacity=".85"/>
+    <path d="M25 464 L25 410 A24 24 0 0 1 43 386.8 A24 24 0 0 1 61 410 L61 464 Z" fill="url(#lattice)" stroke="#B9853F" stroke-width="2"/>
+  </g>
+<!-- marches -->
+<rect x="78" y="466" width="244" height="18" fill="#D6C3A2"/>
+<rect x="78" y="482" width="244" height="3" fill="#BCA683"/>
+<rect x="62" y="485" width="276" height="18" fill="#D6C3A2"/>
+<rect x="62" y="501" width="276" height="3" fill="#BCA683"/>
+<rect x="40" y="504" width="320" height="18" fill="#D6C3A2"/>
+<rect x="40" y="520" width="320" height="3" fill="#BCA683"/>
+<rect x="0" y="523" width="400" height="37" fill="#C3B091"/>
+<path d="M0 536H400M0 549H400M30 523V560M90 523V560M150 523V560M210 523V560M270 523V560M330 523V560M390 523V560" stroke="rgba(90,70,45,.18)"/>
+</svg>

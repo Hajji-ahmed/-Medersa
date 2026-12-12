@@ -1,0 +1,48 @@
+{
+  "$comment": "Manifeste de module proposé pour l'intégration dans Touraty Morocco (Domaine A). Format indicatif, à aligner sur les standards communs définis en co-construction.",
+  "id": "ma.touraty.module.talib1341",
+  "name": "Talib 1341 — Les sept feuillets de la médersa",
+  "version": "0.1.0-maquette",
+  "site": {
+    "id": "ma-sale-medersa-merinide",
+    "name": "Médersa Mérinide de Salé",
+    "city": "Salé",
+    "geofence": { "type": "circle", "radius_m": 60, "center": "à relever sur site" }
+  },
+  "categories": ["parcours-gamifie", "realite-augmentee", "storytelling", "educatif", "agent-ia", "geolocalisation"],
+  "entry": { "type": "pwa", "url": "app.html", "offline": true, "min_viewport": "320x568" },
+  "auth": { "touraty_sso": "optional", "anonymous_play": true },
+  "languages": { "available": ["fr"], "planned": ["ar", "ary", "zgh", "en", "es"] },
+  "permissions": [
+    { "name": "geolocation", "required": false, "purpose": "Déclencher les étapes à proximité, traitement sur l'appareil uniquement" },
+    { "name": "camera", "required": false, "purpose": "Lentille du temps (RA), aucune image transmise" }
+  ],
+  "content": {
+    "source": "cms",
+    "schema": "assets/js/content.js (export JSON équivalent)",
+    "validation": "comité scientifique du site avant publication"
+  },
+  "gamification": {
+    "currency": "xp",
+    "levels": ["Visiteur curieux", "Talib", "Copiste", "Lettré de Salé"],
+    "collectibles": 7,
+    "badges": ["premier-pas", "oeil", "zelliji", "chroniqueur", "savant", "curieux", "ijaza"],
+    "final_reward": "ijaza",
+    "shared_rewards": "profil et récompenses Touraty inter-sites (si compte relié)"
+  },
+  "events": {
+    "format": "xAPI (statements simplifiés)",
+    "personal_data": false,
+    "fields": ["ts", "session (aléatoire, par visite)", "site", "verb", "object", "result?", "topic?"],
+    "verbs": ["launched", "initialized", "viewed", "attempted", "found", "requested", "answered", "solved", "completed", "earned", "asked", "played", "used", "shared", "arrived", "left"],
+    "never_sent": ["nom", "position précise", "images", "texte libre des questions"],
+    "aggregation_threshold": 10
+  },
+  "ai_agent": {
+    "name": "Nour",
+    "mode": "RAG sur corpus validé",
+    "guardrails": ["réponses limitées au corpus", "source affichée", "refus explicite hors corpus", "pas de conservation des messages"],
+    "fallback": "orientation vers un médiateur du site"
+  },
+  "dashboard": { "url": "dashboard.html", "audience": "gestionnaires du site, Gamification Lab" }
+}
