@@ -967,12 +967,12 @@ window.TALIB = window.TALIB || {};
         var x0 = -len / 2;
         opts.backOpen.concat([{ x: len / 2 + 1, w: 2 }]).forEach(function (o) {
           var x1 = o.x - o.w / 2;
-          if (x1 - x0 > 0.05) { panel(x1 - x0, 1.5, MAT.zellige(), (x0 + x1) / 2, 0, -2.195, 0, g); box(x1 - x0, 0.08, 0.05, MAT.carved(), (x0 + x1) / 2, 1.5, -2.17, 0, g); }
+          if (x1 - x0 > 0.05) { panel(x1 - x0, 1.5, MAT.zellige(), (x0 + x1) / 2, 0, -2.195, 0, g).userData.hunt = 'zellige'; box(x1 - x0, 0.08, 0.05, MAT.carved(), (x0 + x1) / 2, 1.5, -2.17, 0, g); }
           x0 = o.x + o.w / 2;
         });
       } else {
         box(len, H1, 0.4, MAT.plaster(), 0, 0, -2.4, 0, g);
-        panel(len, 1.5, MAT.zellige(), 0, 0, -2.195, 0, g);
+        panel(len, 1.5, MAT.zellige(), 0, 0, -2.195, 0, g).userData.hunt = 'zellige';
         box(len, 0.08, 0.05, MAT.carved(), 0, 1.5, -2.17, 0, g);
       }
       return g;
@@ -981,7 +981,7 @@ window.TALIB = window.TALIB || {};
     // La cour : 8 × 6 m, galeries sur trois côtés, salle de prière au nord.
     B.cour = function () {
       sky('day'); preset('day', { sun: [3.5, 16, 9], R: 11, center: [0, 3, 0] });
-      floor(8, 6, MAT.zelFloor(), 0, 0.005, 0);
+      floor(8, 6, MAT.zelFloor(), 0, 0.005, 0).userData.hunt = 'zellige';
       floor(13, 11.2, MAT.bejmat(), 0, 0, 1.1);
       // façades ouest et est : arcs centrés sur z = -2, 0, 2 ; piliers en z = -3, -1, 1, 3
       var archesZ = [-2, 0, 2], piersZ = [-3, -1, 1, 3];
@@ -1584,6 +1584,8 @@ window.TALIB = window.TALIB || {};
     var hintS = null, hintT = 0;
     function hint(id) {
       var p = lay && lay.huntPos && lay.huntPos[id]; if (!p) return;
+      // on revient au centre de la cour, d'où les quatre arts sont visibles
+      if (lay.huntView && Math.hypot(P.x - lay.huntView[0], P.z - lay.huntView[1]) > 1.2) { P.x = lay.huntView[0]; P.z = lay.huntView[1]; walkTo = approachO = null; }
       if (!hintS) { hintS = sparkSprite(0.9); world.add(hintS); }
       if (hintS.parent !== world) world.add(hintS);
       hintS.position.set(p[0], p[1], p[2]); hintT = 2.6; hintS.visible = true;

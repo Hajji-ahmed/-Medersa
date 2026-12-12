@@ -473,7 +473,7 @@
     if (W3) W3.stop();
     setTimeout(function () {
       buildScene(id);
-      if (W3) { W3.spawn(entry); S.p3 = W3.pos(); }
+      if (W3) { W3.spawn(entry); courHuntView(); S.p3 = W3.pos(); }
       else P.x = (SCENES[id].spawn[entry] != null ? SCENES[id].spawn[entry] : SCENES[id].min + 60);
       S.scene = id; S.x = P.x; save();
       render();
@@ -1024,6 +1024,8 @@
     }
     if (cur && cur.id === 'cour') buildHunt(); else { document.body.classList.remove('hunting'); huntEls.forEach(function (e) { e.remove(); }); huntEls = []; }
   }
+  // Pendant la chasse, on se retrouve au centre de la cour, face aux quatre arts.
+  function courHuntView() { if (W3 && cur && cur.id === 'cour' && S.flags.hunt && !done('cour')) W3.huntView(); }
   function huntFind(id) {
     if (!canMove() || !S.flags.hunt || done('cour')) return;
     S.flags.huntFound = S.flags.huntFound || {};
@@ -1588,7 +1590,7 @@
     if (W3) W3.showcase(false);
     if (!SCENES[S.scene]) S.scene = 'parvis';
     buildScene(S.scene);
-    if (W3) { if (S.p3 && !fresh) W3.setPos(S.p3); else W3.spawn('start'); }
+    if (W3) { if (S.p3 && !fresh) W3.setPos(S.p3); else W3.spawn('start'); courHuntView(); }
     else P.x = S.x || SCENES[S.scene].spawn.start || 260;
     render();
     sceneTitle();
