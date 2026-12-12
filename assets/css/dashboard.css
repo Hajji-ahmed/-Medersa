@@ -100,6 +100,10 @@ body.dash { background: var(--plane); color: var(--text-primary); }
 .tip strong { display: block; font-size: .95rem; }
 .tip span { color: rgba(255, 255, 255, .75); }
 
+.web-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 6px; }
+.web-tiles .tile { box-shadow: none; background: var(--plane); }
+.web-tiles .tile .val { font-size: 1.7rem; }
+@media (max-width: 1000px) { .web-tiles { grid-template-columns: repeat(2, 1fr); } }
 .dash-foot { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .dash-foot .note { background: var(--surface-1); border-radius: 14px; padding: 14px 16px; font-size: .82rem; color: var(--text-secondary); line-height: 1.5; box-shadow: 0 0 0 1px rgba(42, 29, 20, .06); }
 .dash-foot .note b { color: var(--text-primary); display: block; margin-bottom: 2px; }

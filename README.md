@@ -4,7 +4,16 @@
 
 Le visiteur incarne un jeune étudiant (*talib*) arrivé à la médersa en 1341. Guidé par Nour, un compagnon IA, il parcourt 7 étapes du monument et retrouve à chacune un feuillet perdu du « Livre des Étoiles ». Les 7 feuillets réunis lui valent son **Ijaza**, le certificat que les maîtres remettaient à leurs élèves.
 
-![Six écrans de la maquette](docs/captures/planche-maquette.png)
+La solution existe en **deux versions** qui partagent le récit, les contenus validés et les badges :
+
+- **Version mobile** (`app.html`), pour la **visite sur site** : étapes géolocalisées, Lentille du temps en réalité augmentée, hors ligne.
+- **Version Web** (`web.html`), pour jouer **à distance** (avant la visite, en classe, depuis l’étranger) : un jeu d’exploration où l’on déplace le talib dans la médersa, avec dialogues à choix et mini-jeux à la souris.
+
+La version Web se termine par un **code de passage** ; saisi sur place dans la version mobile, il débloque le badge « Voyageur du temps », ce qui permet de mesurer les visites générées par le jeu en ligne.
+
+![Six écrans de la version mobile](docs/captures/planche-maquette.png)
+
+![Version Web : la cour de la médersa](docs/captures/web-02-cour.png)
 
 ## Ouvrir la maquette
 
@@ -13,7 +22,8 @@ Aucune installation, aucune dépendance : ce sont des pages web statiques.
 | Page | Contenu |
 |------|---------|
 | [`index.html`](index.html) | Présentation pour le jury : concept, réponse au Domaine B, principes, intégration, calendrier, avec la maquette jouable dans un cadre de téléphone |
-| [`app.html`](app.html) | L’application visiteur (à ouvrir sur téléphone ou en vue mobile) |
+| [`app.html`](app.html) | Version mobile : l’application de visite sur site (à ouvrir sur téléphone ou en vue mobile) |
+| [`web.html`](web.html) | Version Web : le jeu d’exploration à distance (ordinateur ou tablette à l’horizontale) |
 | [`dashboard.html`](dashboard.html) | La console du site pour les gestionnaires (données simulées) |
 
 Double-cliquer sur `index.html` suffit. Pour tester l’installation sur téléphone et le **mode hors ligne**, servir le dossier en HTTP :
@@ -44,27 +54,47 @@ Les quatre principes directeurs de l’AMI :
 
 Le texte de la **note méthodologique** (partie C du dossier, 40 points de la grille) est amorcé dans [`docs/NOTE_METHODOLOGIQUE.md`](docs/NOTE_METHODOLOGIQUE.md). Les captures haute définition pour le PDF sont dans [`docs/captures/`](docs/captures/).
 
+## La version Web en détail
+
+| Lieu | Ce qu’on y fait | Interaction |
+|---|---|---|
+| Le parvis | Rencontrer Nour, observer la Grande Mosquée, lire le panneau | Dialogue à choix |
+| Le portail | Lentille du temps : la lentille suit la souris et révèle le portail de 1341 | Souris ou flèches |
+| La cour | Trouver les quatre arts (zellige, plâtre, cèdre, eau) dans le décor | Cherche-et-trouve dans la scène |
+| Les colonnes | Atelier du maâlem : reposer chaque carreau, dans le bon sens | Glisser-déposer + rotation |
+| La galerie nord-ouest | Plaque de fondation : construire la frise chronologique | Glisser-déposer, vérification |
+| La salle de prière | Le maître pose ses questions | Dialogue-quiz à choix |
+| Les étages, la nuit | Fouiller la cellule de Nour à la bougie | Lumière qui suit la souris |
+| La terrasse | Viser les repères du paysage avec l’alidade de l’astrolabe | Viseur à faire glisser |
+
+Contrôles : ← → ou Q / D pour marcher, E pour agir, J journal des savoirs, M carte (voyage rapide), N demander à Nour, Échap menu. Tout se joue aussi à la souris ou au doigt. La progression est sauvegardée sur l’appareil. Sons d’ambiance et effets générés par le navigateur (aucun fichier audio).
+
 ## Parcours de démonstration (5 min)
 
-1. Ouvrir `index.html` et jouer dans le téléphone : *Commencer l’aventure* → profil → autorisations.
+1. Ouvrir `index.html` et jouer dans le téléphone (version mobile) : *Commencer l’aventure* → profil → autorisations.
 2. Étape 1 « Le Portail du savoir » : écouter le récit, lancer la **Lentille du temps**, faire glisser le curseur vers 1341 et toucher l’auvent, la frise et l’arc.
 3. Raccourci *Puzzle zellige* sous le téléphone : faire pivoter les carreaux pour reformer l’étoile.
 4. Raccourci *Agent IA* : poser une question à Nour, puis une question hors sujet pour voir le garde-fou.
 5. Ouvrir la **console du site** : filtres de période et de profil, survol des graphiques, export CSV.
 6. Bouton *Réinitialiser* pour recommencer.
+7. Ouvrir `web.html` (version Web) : parler à Nour, utiliser la Lentille du temps à la souris, entrer dans la cour, aider le maâlem en glissant les carreaux.
 
 ## Structure
 
 ```
 index.html              présentation (jury)
-app.html                application visiteur
+app.html                version mobile (visite sur site)
+web.html                version Web (jeu d'exploration à distance)
 dashboard.html          console du site
 manifest.webmanifest    installation (PWA)
 sw.js                   hors ligne (service worker)
 assets/
-  css/                  base (jetons de design), app, landing, dashboard
+  css/                  base (jetons de design), app, web, landing, dashboard
   js/content.js         contenus : étapes, missions, quiz, corpus de Nour
-  js/app.js             application (routage, état, missions, récompenses, événements)
+  js/app.js             version mobile (routage, état, missions, récompenses, événements)
+  js/shared.js          commun aux deux versions : sons, agent Nour, code de passage
+  js/web.js             version Web (déplacements, dialogues, mini-jeux, journal, carte)
+  js/web-art.js         décors et personnages de la version Web (SVG générés)
   js/icons.js           icônes
   js/dashboard.js       console (données simulées déterministes)
   js/landing.js         page de présentation
@@ -87,7 +117,8 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 
 | Brique | Maquette | Production envisagée |
 |---|---|---|
-| Application | HTML/CSS/JS sans dépendance | PWA (ou application native si exigé), même parcours |
+| Application mobile | HTML/CSS/JS sans dépendance | PWA (ou application native si exigé), même parcours |
+| Version Web | Décors 2D vectoriels, déplacement latéral | Même moteur enrichi : décors issus des relevés 3D, voix des personnages, multilingue, mode classe (tableau interactif) |
 | Réalité augmentée | Illustration + curseur temporel | Suivi d’image du portail (WebXR / moteur RA web, ou Unity AR Foundation), modèles 3D issus d’un relevé photogrammétrique |
 | Géolocalisation | Simulée | GPS sur le parvis, balises Bluetooth ou QR à l’intérieur |
 | Nour | Appariement par mots-clés sur fiches vérifiées | LLM + recherche dans le corpus validé (RAG), garde-fous, citations, voix ; FR, AR, darija |

@@ -8,6 +8,7 @@
 
   var T = window.TALIB;
   var icon = T.icon;
+  var sfx = T.sfx;
   var KEY = 'talib1341.v1';
   var view = document.getElementById('view');
   var tabbar = document.getElementById('tabbar');
@@ -33,7 +34,7 @@
       located: true,
       unlockAll: false,
       startedAt: null,
-      settings: { largeText: false, reduceMotion: false, audio: false, analytics: true, location: true, camera: true },
+      settings: { largeText: false, reduceMotion: false, audio: false, sound: true, analytics: true, location: true, camera: true },
     };
   }
 
@@ -59,6 +60,7 @@
   function applySettings() {
     document.documentElement.classList.toggle('large-text', !!S.settings.largeText);
     document.documentElement.classList.toggle('reduce-motion', !!S.settings.reduceMotion);
+    sfx.set(S.settings.sound !== false);
   }
 
   /* ------------------------------------------------------------------ */
@@ -210,6 +212,7 @@
         '<a class="btn btn-gold btn-block" href="#/profil">Commencer l’aventure ' + icon('chev') + '</a>' +
         '<button class="btn btn-light btn-block" data-act="touraty">' + icon('cloud') + 'Se connecter avec Touraty</button>' +
         '<div class="partner-line">Module conçu pour <b>Touraty Morocco</b> · Gamification Lab</div>' +
+        '<div class="partner-line"><a href="web.html" style="color:var(--gold-soft);font-weight:700">Pas sur place ? Joue à la version Web →</a></div>' +
         '</div></div>',
       mount: function (el) {
         el.querySelector('[data-act="touraty"]').onclick = function () {
@@ -337,6 +340,7 @@
         '<a class="quick" href="#/passeport"><span class="ic teal">' + icon('seal') + '</span><b>Mon passeport</b><small>Badges, feuillets et Ijaza</small></a>' +
         '</div></div>' +
         '<div class="section"><div class="fact-card"><span class="ic">' + icon('sparkle') + '</span><p class="eyebrow">Le saviez-vous ?</p><p>' + fact + '</p></div></div>' +
+        '<div class="section"><a class="touraty-card" href="web.html" style="text-decoration:none;color:inherit"><span class="ic">' + icon('panorama') + '</span><div class="txt"><b>Version Web</b>Explore la médersa depuis un ordinateur : idéal pour préparer la visite ou jouer en classe.</div>' + icon('chev', 'style="width:20px;height:20px;color:var(--muted);flex:none"') + '</a></div>' +
         '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">' + 'Réglages, accessibilité & confidentialité' + '</a></div>' +
         '</div>',
     };
@@ -548,6 +552,7 @@
       '<div class="gains">' + gains + '</div>' + actions + '</div></div>';
     document.body.appendChild(m);
     vibrate([30, 60, 30]);
+    sfx.page();
     var firstBtn = m.querySelector('.btn');
     if (firstBtn) firstBtn.focus();
   }
@@ -691,6 +696,7 @@
             spot.setAttribute('aria-label', h.label + ' (trouvé)');
             if (counter) counter.textContent = nFound + '/' + total;
             track('found', 'hotspot:' + s.id + ':' + h.id);
+            sfx.found();
           }
           var last = !free && nFound === total;
           sheet.innerHTML = sheetCard('sparkle', h.label, h.fact,
@@ -781,12 +787,14 @@
           turns[i]++;
           moves++;
           b.querySelector('svg').style.transform = 'rotate(' + turns[i] * 90 + 'deg)';
+          sfx.tap();
           mv.textContent = moves + (moves > 1 ? ' coups' : ' coup');
           vibrate(10);
           if (turns.every(function (t) { return t % 4 === 0; })) {
             solved = true;
             setTimeout(function () {
               board.classList.add('solved');
+              sfx.success();
               vibrate([30, 50, 30]);
               var perfect = moves === optimal;
               track('solved', 'puzzle:' + s.id, { result: { moves: moves, optimal: optimal } });
@@ -842,6 +850,7 @@
             slot.innerHTML = '<span class="yr">' + e.year + '</span><span>' + e.label + '</span>';
             b.remove();
             vibrate(20);
+            sfx.found();
             c.textContent = o + '/' + s.events.length;
             next++;
             if (next > s.events.length) {
@@ -862,6 +871,7 @@
             void b.offsetWidth;
             b.classList.add('wrong');
             vibrate([15, 40, 15]);
+            sfx.error();
             setTimeout(function () { b.classList.remove('wrong'); }, 450);
           }
         });
@@ -900,6 +910,7 @@
             if (ok) score++;
             track('answered', 'quiz:' + s.id + ':' + (qi + 1), { result: { success: ok } });
             vibrate(ok ? 25 : [15, 40, 15]);
+            if (ok) sfx.success(); else sfx.error();
             root.querySelectorAll('[data-opt]').forEach(function (x) {
               var j = +x.getAttribute('data-opt');
               x.disabled = true;
@@ -935,27 +946,8 @@
 
   var chatLog = [];
 
-  function norm(t) {
-    return (' ' + String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ') + ' ');
-  }
-
-  var KB = T.nour.kb.map(function (e) {
-    var uniq = function (arr) { var o = {}; arr.forEach(function (k) { o[norm(k).trim()] = 1; }); return Object.keys(o); };
-    var strong = uniq(e.strong);
-    var weak = uniq(e.weak).filter(function (k) { return strong.indexOf(k) === -1; });
-    return { id: e.id, a: e.a, strong: strong, weak: weak };
-  });
-
-  function answer(q) {
-    var n = norm(q), best = null, bs = 0;
-    KB.forEach(function (e) {
-      var sc = 0;
-      e.strong.forEach(function (k) { if (n.indexOf(' ' + k) !== -1) sc += 2; });
-      e.weak.forEach(function (k) { if (n.indexOf(' ' + k) !== -1) sc += 1; });
-      if (sc > bs) { bs = sc; best = e; }
-    });
-    return bs >= 2 ? best : null; // un seul mot-clé faible ne suffit pas : mieux vaut avouer ne pas savoir
-  }
+  // Même agent que la version Web (assets/js/shared.js).
+  function answer(q) { return T.nourAnswer(q); }
 
   function msgHTML(m) {
     if (m.me) return '<div class="msg me">' + esc(m.text) + '</div>';
@@ -1016,6 +1008,7 @@
           timers.push(setTimeout(function () {
             typing.remove();
             push(hit ? { me: false, text: hit.a, src: 'kb', ref: hit.id } : { me: false, text: T.nour.fallback, src: 'out' });
+            sfx.blip();
             busy = false;
             S.chatAsked++;
             if (S.chatAsked >= 5 && award('curieux')) toast('Badge « Curieux » obtenu !', 'chat');
@@ -1079,6 +1072,11 @@
         '<div class="section"><div class="section-title"><h2>Badges</h2><span class="muted small">' + S.badges.length + '/' + T.badges.length + '</span></div><div class="badges-grid">' + badges + '</div></div>' +
         '<div class="section"><div class="stats"><div class="stat"><b>' + Object.keys(S.done).length + '</b><small>missions</small></div>' +
         '<div class="stat"><b>' + S.chatAsked + '</b><small>questions à Nour</small></div><div class="stat"><b>' + mins + '</b><small>minutes</small></div></div></div>' +
+        '<div class="section"><div class="touraty-card" style="flex-wrap:wrap"><span class="ic">' + icon('panorama') + '</span><div class="txt"><b>Joué à la version Web ?</b>' +
+        (S.badges.indexOf('voyageur') !== -1 ? 'Badge « Voyageur du temps » obtenu : bienvenue à la médersa !</div>' :
+          'Entre ton code de passage pour débloquer le badge « Voyageur du temps ».</div>' +
+          '<form data-code style="display:flex;gap:8px;width:100%"><label class="sr-only" for="wcode">Code de passage</label><input id="wcode" data-wcode placeholder="T1341-XXXXX" maxlength="12" autocomplete="off" style="flex:1;min-width:0;height:44px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font:inherit;text-transform:uppercase"><button class="btn btn-primary" style="min-height:44px;padding:0 16px">Valider</button></form>') +
+        '</div></div>' +
         '<div class="section"><div class="touraty-card"><span class="ic">' + icon('cloud') + '</span><div class="txt"><b>Garder mes souvenirs</b>Synchronise ton passeport avec Touraty pour le retrouver sur les autres sites du Royaume.</div>' +
         '<button class="btn btn-ghost" data-act="sync" style="min-height:40px;padding:0 14px">Relier</button></div></div>' +
         '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">Réglages & confidentialité</a></div></div>',
@@ -1088,6 +1086,13 @@
           S.name = inp.value.trim();
           save();
           el.querySelector('[data-seal]').textContent = (S.name || 'T').charAt(0).toUpperCase();
+        };
+        var cf = el.querySelector('[data-code]');
+        if (cf) cf.onsubmit = function (ev) {
+          ev.preventDefault();
+          var v = el.querySelector('[data-wcode]').value;
+          if (!T.visitCode.valid(v)) { sfx.error(); toast('Code inconnu : vérifie-le sur l’écran de fin de la version Web.', 'info'); return; }
+          if (award('voyageur')) { S.xp += 50; save(); sfx.page(); track('redeemed', 'web-code'); toast('Badge « Voyageur du temps » obtenu : +50 XP !', 'sparkle'); render(); }
         };
         el.querySelector('[data-act="sync"]').onclick = function () {
           toast('Synchronisation via l’API Touraty (compte facultatif) : prévue à l’intégration.', 'cloud');
@@ -1167,6 +1172,7 @@
         '<div class="settings-card">' +
         switchRow('largeText', 'text', 'Texte agrandi', 'Augmente la taille de tous les textes.') +
         switchRow('reduceMotion', 'eye', 'Réduire les animations', 'Pour les personnes sensibles au mouvement.') +
+        switchRow('sound', 'volume', 'Sons', 'Effets sonores discrets, générés sur l’appareil.') +
         switchRow('audio', 'volume', 'Audio-description', 'Récits lus à voix haute, descriptions des visuels.') + '</div>' +
         '<div class="section-title" style="padding:0 20px"><h2>Confidentialité</h2></div>' +
         '<div class="settings-card">' +
@@ -1208,6 +1214,7 @@
 
   if (window.parent !== window) document.documentElement.classList.add('framed');
   applySettings();
+  document.addEventListener('pointerdown', function () { sfx.unlock(); }, { once: true });
   render();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

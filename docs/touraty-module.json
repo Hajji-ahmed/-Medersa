@@ -10,7 +10,11 @@
     "geofence": { "type": "circle", "radius_m": 60, "center": "à relever sur site" }
   },
   "categories": ["parcours-gamifie", "realite-augmentee", "storytelling", "educatif", "agent-ia", "geolocalisation"],
-  "entry": { "type": "pwa", "url": "app.html", "offline": true, "min_viewport": "320x568" },
+  "entry": [
+    { "id": "mobile", "type": "pwa", "url": "app.html", "context": "visite sur site", "offline": true, "min_viewport": "320x568" },
+    { "id": "web", "type": "web", "url": "web.html", "context": "à distance (préparation, classe, promotion)", "offline": false, "min_viewport": "1024x600 paysage" }
+  ],
+  "bridge": { "visit_code": "fin de la version Web → saisie dans la version mobile → badge « voyageur »", "kpi": "visites générées par le jeu en ligne" },
   "auth": { "touraty_sso": "optional", "anonymous_play": true },
   "languages": { "available": ["fr"], "planned": ["ar", "ary", "zgh", "en", "es"] },
   "permissions": [
@@ -26,7 +30,7 @@
     "currency": "xp",
     "levels": ["Visiteur curieux", "Talib", "Copiste", "Lettré de Salé"],
     "collectibles": 7,
-    "badges": ["premier-pas", "oeil", "zelliji", "chroniqueur", "savant", "curieux", "ijaza"],
+    "badges": ["premier-pas", "oeil", "zelliji", "chroniqueur", "savant", "curieux", "ijaza", "voyageur"],
     "final_reward": "ijaza",
     "shared_rewards": "profil et récompenses Touraty inter-sites (si compte relié)"
   },
@@ -34,7 +38,7 @@
     "format": "xAPI (statements simplifiés)",
     "personal_data": false,
     "fields": ["ts", "session (aléatoire, par visite)", "site", "verb", "object", "result?", "topic?"],
-    "verbs": ["launched", "initialized", "viewed", "attempted", "found", "requested", "answered", "solved", "completed", "earned", "asked", "played", "used", "shared", "arrived", "left"],
+    "verbs": ["launched", "initialized", "resumed", "viewed", "entered", "interacted", "attempted", "found", "learned", "requested", "answered", "solved", "completed", "earned", "asked", "played", "used", "shared", "redeemed", "arrived", "left"],
     "never_sent": ["nom", "position précise", "images", "texte libre des questions"],
     "aggregation_threshold": 10
   },

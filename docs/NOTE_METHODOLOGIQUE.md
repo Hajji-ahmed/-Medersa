@@ -32,6 +32,12 @@ Une quête narrative en 7 étapes : le visiteur incarne un jeune étudiant arriv
 
 Le tout est porté par un **storytelling** commun et un **parcours gamifié** (points, rangs, badges, Ijaza finale). La maquette interactive jointe démontre chacune de ces briques.
 
+### Deux versions complémentaires
+
+- **Version mobile, sur site** : déclenchement des étapes par la position, réalité augmentée sur le monument réel, fonctionnement hors ligne.
+- **Version Web, à distance** : jeu d’exploration où l’on déplace le talib du parvis à la terrasse, avec dialogues à choix (Nour, le maâlem, le maître) et mini-jeux à la souris (lentille, zellige et frise en glisser-déposer, bougie, astrolabe). Elle sert à préparer la visite, à jouer en classe et à faire connaître le site au-delà de Salé.
+- **Un pont mesurable** : la version Web se termine par un code de passage qui, saisi sur place, débloque le badge « Voyageur du temps ». La console du site compte ainsi les visites générées par le jeu en ligne, ce qui répond directement à l’objectif d’impact sur la fréquentation.
+
 ## 3. Adéquation avec les principes directeurs
 
 - **Intégration** : module autonome décrit par un manifeste (`docs/touraty-module.json`), connexion unique Touraty facultative, contenus séparés du code et prêts pour un CMS, événements au format xAPI.
@@ -59,6 +65,7 @@ Le tout est porté par un **storytelling** commun et un **parcours gamifié** (p
 - **Lentille du temps** : comparaison directe entre le monument actuel et une restitution hypothétique de 1341, construite avec le comité scientifique.
 - **Ijaza** : une récompense finale ancrée dans la tradition des médersas, partageable, qui transforme la visite en recommandation.
 - **Pilotage par la donnée** : console du site (fréquentation, progression, apprentissages, questions des visiteurs) pour une amélioration continue.
+- **Du jeu en ligne à la visite réelle** : un code de passage relie les deux versions et rend mesurable l’effet du jeu sur la fréquentation.
 - **Réutilisable** : moteur de quête et format de contenu transposables aux autres sites de Touraty.
 
 ## 6. Indicateurs de suivi (cibles indicatives, année 1)

@@ -1,10 +1,10 @@
 /* Service worker : la quête reste jouable sans réseau une fois chargée
    (les sites patrimoniaux ont souvent une couverture mobile faible). */
-var CACHE = 'talib1341-v1';
+var CACHE = 'talib1341-v2';
 var ASSETS = [
   'app.html', 'manifest.webmanifest',
   'assets/css/base.css', 'assets/css/app.css',
-  'assets/js/content.js', 'assets/js/icons.js', 'assets/js/app.js',
+  'assets/js/content.js', 'assets/js/icons.js', 'assets/js/shared.js', 'assets/js/app.js',
   'assets/img/icon.svg', 'assets/img/portail-aujourdhui.svg', 'assets/img/portail-1341.svg',
   'assets/img/cour.svg', 'assets/img/terrasse.svg',
   'assets/fonts/manrope-latin-400-normal.woff2', 'assets/fonts/manrope-latin-500-normal.woff2',

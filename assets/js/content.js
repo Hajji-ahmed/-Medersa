@@ -50,6 +50,7 @@ TALIB.badges = [
   { id: 'savant', name: 'Esprit savant', desc: 'Défi du maître : 100 %', icon: 'book' },
   { id: 'curieux', name: 'Curieux', desc: '5 questions posées à Nour', icon: 'chat' },
   { id: 'ijaza', name: 'Ijaza', desc: 'Les 7 feuillets réunis', icon: 'seal' },
+  { id: 'voyageur', name: 'Voyageur du temps', desc: 'Quête terminée sur la version Web', icon: 'cloud' },
 ];
 
 TALIB.stations = [

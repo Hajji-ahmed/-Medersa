@@ -379,6 +379,20 @@
     });
   }
 
+  /* ---------------- Version Web → visite ---------------- */
+
+  function renderWeb() {
+    var rows = slice(0), prev = slice(1);
+    var factor = weighted(rows, function (p, k) { return { explorateur: 0.6, famille: 0.8, classe: 1.4 }[k]; });
+    var games = Math.round(sum(rows.map(count)) * factor), pGames = Math.round(sum(prev.map(count)) * factor * 0.9);
+    var finished = Math.round(games * 0.48), codes = Math.round(finished * 0.21);
+    document.getElementById('web').innerHTML =
+      '<div class="tile"><div class="lbl">Parties Web démarrées</div><div class="val">' + fmt(games) + '</div>' + delta(games, pGames, '%', 1) + '</div>' +
+      '<div class="tile"><div class="lbl">Quêtes Web terminées</div><div class="val">' + fmt(finished) + '</div><span class="delta">' + pct(finished / games) + ' des parties</span></div>' +
+      '<div class="tile"><div class="lbl">Codes utilisés sur site</div><div class="val">' + fmt(codes) + '</div><span class="delta">visites générées par le Web</span></div>' +
+      '<div class="tile"><div class="lbl">Conversion Web → visite</div><div class="val">' + pct(codes / finished) + '</div><span class="delta">des joueurs ayant fini la quête</span></div>';
+  }
+
   /* ---------------- Export CSV ---------------- */
 
   function exportCSV() {
@@ -401,7 +415,7 @@
   function renderAll() {
     var cur = slice(0);
     document.getElementById('range').textContent = 'Du ' + dateFR(cur[0].date, { day: 'numeric', month: 'long' }) + ' au ' + dateFR(cur[cur.length - 1].date, { day: 'numeric', month: 'long', year: 'numeric' });
-    renderKPIs(); renderDaily(); renderProfiles(); renderFunnel(); renderHeat(); renderTopics(); renderQuiz();
+    renderKPIs(); renderDaily(); renderProfiles(); renderFunnel(); renderHeat(); renderTopics(); renderQuiz(); renderWeb();
   }
 
   document.querySelectorAll('[data-period]').forEach(function (b) {

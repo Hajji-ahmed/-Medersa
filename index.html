@@ -16,15 +16,15 @@
     <div class="wrap">
       <a class="l-brand" href="#top"><img src="assets/img/icon.svg" alt=""><b>Talib 1341</b></a>
       <nav class="l-nav" aria-label="Sections">
-        <a href="#site">Le site</a>
+        <a href="#versions">Versions</a>
         <a href="#domaine-b">Domaine B</a>
         <a href="#parcours">Parcours</a>
-        <a href="#principes">Principes</a>
         <a href="#integration">Intégration</a>
         <a href="#demarche">Démarche</a>
+        <a href="dashboard.html">Console</a>
       </nav>
-      <a class="btn btn-ghost" href="dashboard.html">Console du site</a>
-      <a class="btn btn-primary" href="app.html">Ouvrir l’app</a>
+      <a class="btn btn-ghost" href="web.html">Version Web</a>
+      <a class="btn btn-primary" href="app.html">Version mobile</a>
     </div>
   </header>
 
@@ -39,13 +39,14 @@
           <p class="lead">Une quête immersive qui transforme la visite de la médersa d’Abou al-Hassan en aventure : le visiteur incarne un jeune étudiant arrivé en 1341 et retrouve, étape après étape, les feuillets perdus d’un manuscrit — guidé par Nour, un compagnon IA qui ne répond qu’à partir de sources vérifiées.</p>
           <div class="cta-row">
             <a class="btn btn-primary mobile-open" href="app.html">Essayer la maquette</a>
-            <a class="btn btn-primary" href="#domaine-b">Voir la solution</a>
+            <a class="btn btn-primary" href="web.html">Jouer à la version Web</a>
+            <a class="btn btn-ghost" href="#versions">Les deux versions</a>
             <a class="btn btn-ghost" href="dashboard.html">Console gestionnaire</a>
           </div>
           <div class="figures">
             <div><b>7</b><small>étapes géolocalisées</small></div>
             <div><b>6</b><small>expériences du Domaine B</small></div>
-            <div><b>45</b><small>minutes de quête</small></div>
+            <div><b>2</b><small>versions : mobile et Web</small></div>
             <div><b>0</b><small>compte obligatoire</small></div>
           </div>
         </div>
@@ -60,6 +61,48 @@
           </div>
           <div class="feed" aria-live="off"><div class="h">ÉVÉNEMENTS ANONYMES → TOURATY (xAPI)</div><div id="feed"><div class="e">En attente d’une interaction dans la maquette…</div></div></div>
         </div>
+      </div>
+    </section>
+
+    <!-- DEUX VERSIONS -->
+    <section class="l-sec" id="versions">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="eyebrow">Deux versions, une seule quête</p>
+          <h2>Sur place avec le téléphone, à distance avec le Web</h2>
+          <p>Même récit, mêmes personnages, mêmes contenus validés et mêmes badges. Chaque version exploite ce que son support fait de mieux.</p>
+        </div>
+        <div class="versions">
+          <article class="ver">
+            <div class="ver-art" style="background-image:url(docs/captures/planche-maquette.png)"></div>
+            <div class="ver-body">
+              <span class="ver-tag">Version mobile · sur site</span>
+              <h3>Le monument réel, augmenté</h3>
+              <ul>
+                <li>Étapes déclenchées par la position, sur le parvis et dans la médersa</li>
+                <li>Lentille du temps en réalité augmentée sur le vrai portail</li>
+                <li>Fonctionne hors ligne, sans compte, sur tous les téléphones</li>
+                <li>Missions courtes qui font lever les yeux de l’écran</li>
+              </ul>
+              <a class="btn btn-primary" href="app.html">Ouvrir la version mobile</a>
+            </div>
+          </article>
+          <article class="ver">
+            <div class="ver-art" style="background-image:url(docs/captures/web-02-cour.png)"></div>
+            <div class="ver-body">
+              <span class="ver-tag web">Version Web · à distance</span>
+              <h3>La médersa à explorer en jeu</h3>
+              <ul>
+                <li>Le talib se déplace au clavier, à la souris ou au doigt, de la rue au toit-terrasse</li>
+                <li>Dialogues à choix avec Nour, le maâlem et le maître</li>
+                <li>Mini-jeux interactifs : lentille à la souris, zellige et frise en glisser-déposer, bougie, astrolabe</li>
+                <li>Journal des savoirs, carte, sons d’ambiance ; idéal avant la visite ou en classe</li>
+              </ul>
+              <a class="btn btn-gold" href="web.html">Jouer à la version Web</a>
+            </div>
+          </article>
+        </div>
+        <div class="bridge"><span class="ic gold" data-icon="sparkle"></span><p><b>Du Web à la visite.</b> La version Web se termine par un <em>code de passage</em> : saisi sur place dans la version mobile, il débloque le badge « Voyageur du temps ». La console du site mesure ainsi combien de joueurs en ligne viennent ensuite visiter la médersa.</p></div>
       </div>
     </section>
 
@@ -155,7 +198,8 @@
             <li>Application web installable (PWA) : tous les smartphones et tablettes, sans store</li>
             <li>Fonctionne hors ligne une fois chargée</li>
             <li>Texte agrandi, audio-description, animations réduites</li>
-            <li>Mode sans caméra ; FR, AR, darija, tamazight, EN, ES prévus</li></ul></div>
+            <li>Mode sans caméra ; FR, AR, darija, tamazight, EN, ES prévus</li>
+            <li>Version Web pour qui ne peut pas se déplacer</li></ul></div>
           <div class="pr"><span class="ic terra" data-icon="sparkle"></span><h3>Expérience utilisateur</h3><ul>
             <li>Parcours de 35 à 60 min selon le profil</li>
             <li>Retour immédiat à chaque action, aucune impasse</li>
@@ -238,7 +282,7 @@
   <footer class="l-foot">
     <div class="wrap">
       <span>Maquette interactive · candidature AMI Gamification Lab (Domaine B) · [Nom du studio]</span>
-      <span>Illustrations originales stylisées · contenus historiques à valider · récit fictif</span>
+      <span>Illustrations originales stylisées · contenus historiques à valider · récit fictif · <a href="web.html">version Web</a> · <a href="app.html">version mobile</a></span>
     </div>
   </footer>
 
