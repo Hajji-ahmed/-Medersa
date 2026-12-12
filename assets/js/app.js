@@ -381,6 +381,7 @@
         '</div></div>' +
         '<div class="section"><div class="fact-card"><span class="ic">' + icon('sparkle') + '</span><p class="eyebrow">' + _('Le saviez-vous ?') + '</p><p>' + fact + '</p></div></div>' +
         '<div class="section"><a class="touraty-card" href="web.html" style="text-decoration:none;color:inherit"><span class="ic">' + icon('panorama') + '</span><div class="txt"><b>' + _('Version Web') + '</b>' + _('Explore la médersa depuis un ordinateur : idéal pour préparer la visite ou jouer en classe.') + '</div>' + icon('chev', 'style="width:20px;height:20px;color:var(--muted);flex:none"') + '</a></div>' +
+        '<div class="section"><a class="touraty-card" href="visite.html" style="text-decoration:none;color:inherit"><span class="ic">' + icon('cube') + '</span><div class="txt"><b>' + _('Visite virtuelle 3D') + '</b>' + _('Parcours la médersa à 360°, salle par salle, avec un audioguide : pour préparer la visite, ou découvrir les étages et la terrasse si l’escalier ne t’est pas accessible.') + '</div>' + icon('chev', 'style="width:20px;height:20px;color:var(--muted);flex:none"') + '</a></div>' +
         '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">' + _('Réglages, langue, accessibilité & confidentialité') + '</a></div>' +
         '</div>',
     };

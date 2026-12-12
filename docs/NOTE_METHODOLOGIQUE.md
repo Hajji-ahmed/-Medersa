@@ -32,17 +32,18 @@ Une quête narrative en 7 étapes : le visiteur incarne un jeune étudiant arriv
 
 Le tout est porté par un **storytelling** commun et un **parcours gamifié** (points, rangs, badges, Ijaza finale). La maquette interactive jointe démontre chacune de ces briques.
 
-### Deux versions complémentaires
+### Deux versions complémentaires et une visite virtuelle
 
 - **Version mobile, sur site** : déclenchement des étapes par la position, réalité augmentée sur le monument réel, fonctionnement hors ligne.
 - **Version Web, à distance** : jeu d’exploration où l’on déplace le talib du parvis à la terrasse, avec dialogues à choix (Nour, le maâlem, le maître) et mini-jeux à la souris (lentille, zellige et frise en glisser-déposer, bougie, astrolabe). Elle sert à préparer la visite, à jouer en classe et à faire connaître le site au-delà de Salé.
+- **Visite virtuelle 3D** : six lieux à 360° (parvis, cour, salle de prière, étages, cellule, terrasse), fiches lues à voix haute, visite guidée, « Remonter le temps » devant le portail. Elle prépare la visite et ouvre les étages et la terrasse aux publics pour qui l’escalier reste un obstacle. Les pistes étudiées (photos 360°, photogrammétrie, casque VR, médiation en direct…) et le choix retenu sont détaillés dans `docs/VISITE_VIRTUELLE.md`.
 - **Un pont mesurable** : la version Web se termine par un code de passage qui, saisi sur place, débloque le badge « Voyageur du temps ». La console du site compte ainsi les visites générées par le jeu en ligne, ce qui répond directement à l’objectif d’impact sur la fréquentation.
 
 ## 3. Adéquation avec les principes directeurs
 
 - **Intégration** : module autonome décrit par un manifeste (`docs/touraty-module.json`), connexion unique Touraty facultative, contenus séparés du code et prêts pour un CMS, événements au format xAPI.
 - **Sécurité et confidentialité** : aucun compte requis, progression stockée sur l’appareil, consentement explicite, statistiques anonymes et désactivables, ni position précise ni texte libre transmis, conformité loi 09-08 (CNDP), hébergement au Maroc `[à confirmer]`.
-- **Accessibilité** : application web installable (PWA) compatible avec tous les smartphones et tablettes, fonctionnement hors ligne, texte agrandi, audio-description, animations réduites, mode sans caméra ; français, arabe et anglais au choix dès la maquette (arabe en droite à gauche), puis darija, tamazight et espagnol.
+- **Accessibilité** : application web installable (PWA) compatible avec tous les smartphones et tablettes, fonctionnement hors ligne, texte agrandi, audio-description, animations réduites, mode sans caméra ; français, arabe et anglais au choix dès la maquette (arabe en droite à gauche), puis darija, tamazight et espagnol ; visite virtuelle 3D pour découvrir à distance les étages et la terrasse, navigable au clavier et au lecteur d’écran.
 - **Expérience utilisateur** : parcours de 35 à 60 min selon le profil, retour immédiat, aucune impasse (indices, mode à distance), identité visuelle tirée des matières de la médersa.
 
 ## 4. Démarche, phasage et calendrier
@@ -50,7 +51,7 @@ Le tout est porté par un **storytelling** commun et un **parcours gamifié** (p
 | Phase | Mois | Activités | Livrables |
 |-------|------|-----------|-----------|
 | 0. Co-construction | M1 | Ateliers avec le Gamification Lab, besoins fonctionnels et techniques, modalités d’intégration | Spécifications validées |
-| 1. Recherche & contenus | M1-M3 | Comité scientifique (historien·ne, conservation du site), relevés photo et 3D, écriture du récit | Corpus validé, scénario |
+| 1. Recherche & contenus | M1-M3 | Comité scientifique (historien·ne, conservation du site), relevés photo et 3D, panoramas 360° des six lieux, écriture du récit | Corpus validé, scénario |
 | 2. Conception & tests UX | M2-M3 | Prototypes testés avec familles, classes et touristes | Maquettes validées |
 | 3. Développement | M3-M6 | App, RA (suivi d’image du portail), agent IA (RAG + garde-fous), console, intégration Touraty | Version pilote |
 | 4. Pilote sur site | M6-M7 | Expérimentation en conditions réelles, mesures, ajustements | Rapport de pilote |
@@ -66,6 +67,7 @@ Le tout est porté par un **storytelling** commun et un **parcours gamifié** (p
 - **Ijaza** : une récompense finale ancrée dans la tradition des médersas, partageable, qui transforme la visite en recommandation.
 - **Pilotage par la donnée** : console du site (fréquentation, progression, apprentissages, questions des visiteurs) pour une amélioration continue.
 - **Du jeu en ligne à la visite réelle** : un code de passage relie les deux versions et rend mesurable l’effet du jeu sur la fréquentation.
+- **Visite virtuelle sans installation** : la médersa en 3D dans le navigateur, avec les mêmes fiches validées et la même restitution 1341 que la quête, pour préparer la visite ou la vivre à distance.
 - **Réutilisable** : moteur de quête et format de contenu transposables aux autres sites de Touraty.
 
 ## 6. Indicateurs de suivi (cibles indicatives, année 1)

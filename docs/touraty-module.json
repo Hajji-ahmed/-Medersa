@@ -19,7 +19,8 @@
     "storytelling",
     "educatif",
     "agent-ia",
-    "geolocalisation"
+    "geolocalisation",
+    "visite-virtuelle"
   ],
   "entry": [
     {
@@ -37,6 +38,15 @@
       "context": "à distance (préparation, classe, promotion)",
       "offline": false,
       "min_viewport": "1024x600 paysage"
+    },
+    {
+      "id": "visite",
+      "type": "web",
+      "url": "visite.html",
+      "context": "visite virtuelle 3D à 360° (préparation, classe, publics empêchés)",
+      "offline": false,
+      "min_viewport": "320x568",
+      "requires": "WebGL"
     }
   ],
   "bridge": {
@@ -61,7 +71,7 @@
     "rtl": [
       "ar"
     ],
-    "selection": "choix du visiteur, mémorisé sur l'appareil et partagé entre les deux versions"
+    "selection": "choix du visiteur, mémorisé sur l'appareil et partagé entre la version mobile, la version Web et la visite 3D"
   },
   "permissions": [
     {
@@ -132,6 +142,7 @@
       "asked",
       "played",
       "used",
+      "changed",
       "shared",
       "redeemed",
       "arrived",

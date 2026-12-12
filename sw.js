@@ -1,6 +1,7 @@
 /* Service worker : la quête reste jouable sans réseau une fois chargée
-   (les sites patrimoniaux ont souvent une couverture mobile faible). */
-var CACHE = 'talib1341-v3';
+   (les sites patrimoniaux ont souvent une couverture mobile faible).
+   La version Web et la visite 3D sont mises en cache à la première ouverture. */
+var CACHE = 'talib1341-v4';
 var ASSETS = [
   'app.html', 'manifest.webmanifest',
   'assets/css/base.css', 'assets/css/app.css',

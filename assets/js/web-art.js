@@ -436,7 +436,8 @@ window.TALIB = window.TALIB || {};
   }
 
   TALIB.webArt = {
-    star8: star8, archGeom: archGeom, archPath: archPath,
+    star8: star8, archGeom: archGeom, archPath: archPath, lobedPath: lobedPath, defs: defs, portal: portal, rng: rng,
+    DAY: DAY, CREAM: CREAM, COUR_COLS: COUR_COLS, panorama: panorama,
     scenes: {
       parvis: { back: parvisBack, main: parvisMain },
       cour: { back: courBack, main: courMain },

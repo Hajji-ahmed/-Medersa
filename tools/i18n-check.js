@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
 
 function extract() {
   const keys = new Set();
-  const js = ['assets/js/app.js', 'assets/js/web.js', 'assets/js/i18n.js'];
+  const js = ['assets/js/app.js', 'assets/js/web.js', 'assets/js/visite.js', 'assets/js/i18n.js'];
   const re = /\bN?_\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g;
   for (const f of js) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -19,7 +19,7 @@ function extract() {
     while ((m = re.exec(src))) keys.add(m[2].replace(/\\(['"\\])/g, '$1'));
   }
   const reAttr = /data-i18n(?:-[a-z-]+)?="([^"]+)"/g;
-  for (const f of ['app.html', 'web.html']) {
+  for (const f of ['app.html', 'web.html', 'visite.html']) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     let m;
     while ((m = reAttr.exec(src))) keys.add(m[1]);

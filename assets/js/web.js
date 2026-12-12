@@ -1281,6 +1281,7 @@
       '<button class="btn btn-ghost" data-a="son">' + icon('volume') + (S.sound ? _('Couper le son') : _('Activer le son')) + '</button>' +
       '<button class="btn btn-ghost" data-a="title">' + _('Écran titre') + '</button>' +
       '<button class="btn btn-ghost" data-a="reset" style="color:var(--terra)">' + _('Recommencer depuis le début') + '</button>' +
+      '<a class="btn btn-ghost" href="visite.html">' + icon('cube') + _('Visite virtuelle 3D') + '</a>' +
       '<a class="btn btn-ghost" href="app.html">' + _('Version mobile (visite sur site)') + '</a><a class="btn btn-ghost" href="index.html">' + _('Présentation du projet') + '</a>' +
       '<p style="font-size:.8rem;color:var(--muted)">' + _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Nour, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.') + '</p></div>';
     m.body.querySelector('[data-a="resume"]').onclick = function () { m.close(); };
@@ -1307,7 +1308,7 @@
       '<p class="lead">' + _('Salé, 1341. Explore la médersa du sultan Abou al-Hassan, parle à ses habitants, résous leurs énigmes et retrouve les sept feuillets perdus du Livre des Étoiles — avant de venir la découvrir en vrai.') + '</p>' +
       '<div class="row"><label class="sr-only" for="t-name">' + _('Ton prénom') + '</label><input id="t-name" dir="auto" maxlength="24" autocomplete="off" placeholder="' + esc(_('Ton prénom (facultatif)')) + '"><button class="btn btn-gold" id="t-new">' + (S.started ? _('Nouvelle partie') : _('Commencer la quête')) + '</button><button class="btn btn-light" id="t-continue"' + (S.started ? '' : ' hidden') + '>' + _('Continuer') + '</button></div>' +
       '<div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <kbd>Q</kbd><kbd>D</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Nour') + '</span><span><kbd>' + _('Échap') + '</kbd></span><span>' + _('menu et pause') + '</span></div>' +
-      '<div class="links"><a href="app.html">' + _('Version mobile (visite sur site) →') + '</a><a href="index.html">' + _('Présentation du projet') + '</a></div>';
+      '<div class="links"><a href="app.html">' + _('Version mobile (visite sur site) →') + '</a><a href="visite.html">' + _('Visite virtuelle 3D') + '</a><a href="index.html">' + _('Présentation du projet') + '</a></div>';
     $('#t-name').value = name;
     $('#t-new').onclick = function () { startGame(true); };
     $('#t-continue').onclick = function () { startGame(false); };

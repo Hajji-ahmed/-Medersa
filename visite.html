@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Visite virtuelle 3D · Médersa Mérinide de Salé · Talib 1341</title>
+  <meta name="description" content="Visite virtuelle 3D de la Médersa Mérinide de Salé : six lieux à 360°, du parvis à la terrasse, avec des points d'information en français, arabe et anglais lus à voix haute.">
+  <meta name="theme-color" content="#1A120C">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/visite.css">
+</head>
+<body class="visite">
+  <main class="stage" id="stage" aria-label="Vue à 360° : glissez pour regarder autour de vous" data-i18n-aria-label="Vue à 360° : glissez pour regarder autour de vous"></main>
+  <div class="hotspots" id="hotspots"></div>
+
+  <header class="vhud">
+    <a class="hud-brand" href="index.html" title="Retour à l’accueil" data-i18n-title="Retour à l’accueil">
+      <img src="assets/img/icon.svg" alt="">
+      <span><b data-i18n="Talib 1341">Talib 1341</b><small data-i18n="Visite virtuelle 3D">Visite virtuelle 3D</small></span>
+    </a>
+    <nav class="chips" id="chips" aria-label="Lieux de la visite" data-i18n-aria-label="Lieux de la visite"></nav>
+    <div class="vhud-r">
+      <button class="hud-btn hud-lang" id="btn-lang" aria-label="Changer de langue" data-i18n-aria-label="Changer de langue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="code" id="lang-code">FR</span></button>
+      <button class="hud-btn" id="btn-gyro" hidden aria-pressed="false" aria-label="Regarder en bougeant l’appareil (gyroscope)" data-i18n-aria-label="Regarder en bougeant l’appareil (gyroscope)" data-i18n-title="Regarder en bougeant l’appareil (gyroscope)" title="Regarder en bougeant l’appareil (gyroscope)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M3 9a9 9 0 0 0 0 6M21 9a9 9 0 0 1 0 6M11 18.5h2"/></svg></button>
+      <button class="hud-btn" id="btn-full" aria-label="Plein écran" data-i18n-aria-label="Plein écran" title="Plein écran" data-i18n-title="Plein écran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+
+  <div class="place" id="place" aria-live="polite"></div>
+  <p class="hint" id="hint" hidden><span data-i18n="Glissez pour regarder autour de vous · touchez les flèches pour avancer">Glissez pour regarder autour de vous · touchez les flèches pour avancer</span></p>
+
+  <aside class="vmap" aria-label="Plan de la médersa" data-i18n-aria-label="Plan de la médersa">
+    <div id="map"></div>
+    <small data-i18n="Plan schématique, non contractuel">Plan schématique, non contractuel</small>
+  </aside>
+
+  <div class="vactions">
+      <button class="vbtn primary" id="btn-tour" aria-pressed="false"></button>
+      <button class="vbtn gold" id="btn-1341" hidden aria-pressed="false"></button>
+      <button class="vbtn" id="btn-list" aria-label="Points d’intérêt" data-i18n-aria-label="Points d’intérêt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span data-i18n="Points d’intérêt">Points d’intérêt</span></button>
+      <div class="zoom" role="group" aria-label="Zoom" data-i18n-aria-label="Zoom">
+        <button id="btn-zin" aria-label="Zoom avant" data-i18n-aria-label="Zoom avant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="btn-zout" aria-label="Zoom arrière" data-i18n-aria-label="Zoom arrière"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      </div>
+  </div>
+
+  <p class="lens-note" id="lens-note" hidden data-i18n="Restitution hypothétique du portail vers 1341 : bois neuf, couleurs vives, inscriptions peintes.">Restitution hypothétique du portail vers 1341 : bois neuf, couleurs vives, inscriptions peintes.</p>
+
+  <section class="card" id="card" hidden role="dialog" aria-labelledby="card-title">
+    <small id="card-place"></small>
+    <h2 id="card-title"></h2>
+    <p id="card-text"></p>
+    <div class="card-actions">
+      <button class="btn btn-primary" id="card-listen"></button>
+      <button class="btn btn-ghost" id="card-close" data-i18n="Fermer">Fermer</button>
+    </div>
+  </section>
+
+  <section class="list" id="list" hidden role="dialog" aria-labelledby="list-title">
+    <header>
+      <h2 id="list-title" data-i18n="Points d’intérêt">Points d’intérêt</h2>
+      <button class="hud-btn" id="list-close" aria-label="Fermer" data-i18n-aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <ul id="list-items"></ul>
+    <p class="list-note" data-i18n="Clavier : flèches pour regarder, + et − pour zoomer, Tab pour parcourir les points.">Clavier : flèches pour regarder, + et − pour zoomer, Tab pour parcourir les points.</p>
+  </section>
+
+  <div class="toast" id="toast" hidden role="status"></div>
+  <div class="fade" id="fade"></div>
+  <div class="loading" id="loading" hidden><i class="spin"></i><span data-i18n="Chargement de la visite…">Chargement de la visite…</span></div>
+
+  <section class="intro" id="intro" aria-labelledby="intro-title">
+    <div class="intro-card">
+      <div id="intro-lang"></div>
+      <p class="eyebrow" data-i18n="Médersa Abou al-Hassan">Médersa Abou al-Hassan</p>
+      <h1 id="intro-title" data-i18n="Visite virtuelle de la médersa">Visite virtuelle de la médersa</h1>
+      <p class="lead" data-i18n="Six lieux à 360°, du parvis à la terrasse. Regardez autour de vous, avancez de salle en salle et écoutez les points d’information.">Six lieux à 360°, du parvis à la terrasse. Regardez autour de vous, avancez de salle en salle et écoutez les points d’information.</p>
+      <div class="intro-actions">
+        <button class="btn btn-gold" id="intro-guided" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span data-i18n="Visite guidée (audio)">Visite guidée (audio)</span></button>
+        <button class="btn btn-light" id="intro-free" disabled><span data-i18n="Explorer librement">Explorer librement</span></button>
+      </div>
+      <p class="intro-status" id="intro-status"><i class="spin"></i><span data-i18n="Chargement de la visite…">Chargement de la visite…</span></p>
+      <p class="intro-note" data-i18n="Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.">Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.</p>
+      <nav class="intro-links">
+        <a href="web.html" data-i18n="Jouer à la version Web">Jouer à la version Web</a>
+        <a href="app.html" data-i18n="Version mobile (visite sur site)">Version mobile (visite sur site)</a>
+      </nav>
+    </div>
+  </section>
+
+  <section class="fallback" id="fallback" hidden>
+    <div class="intro-card">
+      <h1 data-i18n="Visite virtuelle de la médersa">Visite virtuelle de la médersa</h1>
+      <p class="lead" data-i18n="Votre navigateur ne permet pas l’affichage 3D (WebGL). Essayez la version Web ou la version mobile.">Votre navigateur ne permet pas l’affichage 3D (WebGL). Essayez la version Web ou la version mobile.</p>
+      <nav class="intro-links">
+        <a href="web.html" data-i18n="Jouer à la version Web">Jouer à la version Web</a>
+        <a href="app.html" data-i18n="Version mobile (visite sur site)">Version mobile (visite sur site)</a>
+      </nav>
+    </div>
+  </section>
+
+  <script src="assets/vendor/three/three.min.js"></script>
+  <script src="assets/js/content.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lang/ar.js"></script>
+  <script src="assets/js/lang/en.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/web-art.js"></script>
+  <script src="assets/js/visite-art.js"></script>
+  <script src="assets/js/visite.js"></script>
+</body>
+</html>
