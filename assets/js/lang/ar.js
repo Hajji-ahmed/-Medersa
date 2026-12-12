@@ -673,6 +673,8 @@ TALIB.I18N.ar = {
   "Chronique : {n}/{m}": "الحوليات: {n}/{m}",
   "Suis les étincelles dorées : une colonne de zellige, le plâtre sculpté au-dessus des arcs, la galerie de cèdre tout en haut et le bassin au centre.": "اتبع الشرارات الذهبية: عمود من الزليج، والجبص المنقوش فوق الأقواس، ورواق الأرز في الأعلى، والحوض في الوسط.",
   "Clique sur les étincelles dorées": "انقر على الشرارات الذهبية",
+  "Ce motif ne s’emboîte pas ici… sa case s’allume en doré.": "هذا الشكل لا يتلاءم هنا… خانته تضيء بالذهبي.",
+  "Glisse chaque carreau sur la case où son motif apparaît en filigrane : il se tourne tout seul dans le bon sens.": "اسحب كل زليجة إلى الخانة التي يظهر فيها شكلها باهتًا: ستدور وحدها في الاتجاه الصحيح.",
 };
 
 TALIB.TR.ar = {

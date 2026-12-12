@@ -1,7 +1,7 @@
 /* Service worker : la quête reste jouable sans réseau une fois chargée
    (les sites patrimoniaux ont souvent une couverture mobile faible).
    La version Web et la visite 3D sont mises en cache à la première ouverture. */
-var CACHE = 'talib1341-v5';
+var CACHE = 'talib1341-v6';
 var ASSETS = [
   'app.html', 'manifest.webmanifest',
   'assets/css/base.css', 'assets/css/app.css',
@@ -31,15 +31,13 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
-  // « Stale-while-revalidate » : réponse immédiate depuis le cache (hors ligne),
-  // mise à jour en arrière-plan pour la visite suivante.
+  // « Réseau d'abord » : toujours la dernière version en ligne ; le cache ne sert que hors ligne.
   e.respondWith(caches.open(CACHE).then(function (c) {
-    return c.match(e.request, { ignoreSearch: true }).then(function (hit) {
-      var net = fetch(e.request).then(function (res) {
-        if (res.ok) c.put(e.request, res.clone());
-        return res;
-      }).catch(function () { return hit; });
-      return hit || net;
+    return fetch(e.request).then(function (res) {
+      if (res.ok) c.put(e.request, res.clone());
+      return res;
+    }).catch(function () {
+      return c.match(e.request, { ignoreSearch: true });
     });
   }));
 });

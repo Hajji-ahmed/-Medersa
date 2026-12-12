@@ -49,7 +49,8 @@ body.hunting .stage { cursor: zoom-in; }
 .hit.quest .spark { opacity: 1; }
 .hit .spark svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
 @keyframes float { 50% { transform: translateY(-6px); } }
-.hunt-spot { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 0; background: transparent; cursor: zoom-in; pointer-events: auto; }
+.hunt-spot { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 0; background: radial-gradient(circle, rgba(255,224,140,.95) 0 9px, rgba(230,170,60,.45) 10px 22px, rgba(230,170,60,0) 40px); cursor: pointer; pointer-events: auto; animation: spotPulse 1.6s ease-in-out infinite; }
+@keyframes spotPulse { 50% { transform: scale(1.18); } }
 .hunt-spot.hint::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; border: 4px solid var(--gold); animation: pulse 1s ease-out 3; }
 .hunt-mark { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: var(--gold); color: var(--cedar); display: grid; place-items: center; box-shadow: 0 0 0 5px rgba(201, 154, 59, .35); animation: pop .4s var(--ease) both; pointer-events: none; }
 .hunt-mark svg { width: 22px; height: 22px; }
@@ -400,3 +401,13 @@ body.on-title .hud, body.on-title .controls-hint, body.on-title .prompt { visibi
 .hud-hunt .hunt-chips button svg { width: 14px; height: 14px; }
 .hud-hunt { max-width: min(760px, 94vw); }
 body.mode-3d .hud-hunt { top: auto; bottom: 58px; }
+
+/* Atelier du maâlem : motif attendu en filigrane, carreau qui se tourne tout seul */
+.zboard .cell .ghost, .zboard .cell .placed { position: absolute; inset: 0; display: block; }
+.zboard .cell .ghost { opacity: .22; filter: grayscale(.4); pointer-events: none; }
+.zboard .cell .ghost svg, .zboard .cell .placed svg { width: 100%; height: 100%; display: block; }
+.zboard .cell .placed { animation: snapRot .45s var(--ease) both; }
+@keyframes snapRot { from { transform: rotate(var(--r, 0deg)) scale(.9); } to { transform: none; } }
+.zboard .cell { position: relative; }
+.zboard .cell.flash { animation: cellFlash 1.2s ease-out; }
+@keyframes cellFlash { 0%, 60% { box-shadow: inset 0 0 0 4px var(--gold), 0 0 18px rgba(201,154,59,.8); } 100% { box-shadow: none; } }

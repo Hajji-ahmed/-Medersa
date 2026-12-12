@@ -1139,9 +1139,9 @@
     var pieces = idx.map(function (i) { return { i: i, rot: 1 + Math.floor(Math.random() * 3) }; });
     var placed = 1, errors = 0, sel = null;
     m.body.innerHTML = zSymbol() + '<div class="zboard" data-board dir="ltr">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) {
-      return '<button class="cell" data-cell="' + i + '" aria-label="' + esc(_('Case {n}', { n: i + 1 })) + '">' + (i === 4 ? tileSVG(4, 0) : '') + '</button>';
+      return '<button class="cell" data-cell="' + i + '" aria-label="' + esc(_('Case {n}', { n: i + 1 })) + '">' + (i === 4 ? '<span class="placed">' + tileSVG(4, 0) + '</span>' : '<span class="ghost">' + tileSVG(i, 0) + '</span>') + '</button>';
     }).join('') + '</div>' +
-      '<div class="mg-side"><p>' + _('Glisse chaque carreau à sa place. Un clic (ou la touche R) le fait pivoter d’un quart de tour : il doit être dans le bon sens pour s’emboîter.') + '</p>' +
+      '<div class="mg-side"><p>' + _('Glisse chaque carreau sur la case où son motif apparaît en filigrane : il se tourne tout seul dans le bon sens.') + '</p>' +
       '<div class="tray" data-tray></div><p class="msg-line" data-msg></p><div data-fact></div>' +
       '<div style="display:flex;gap:12px;align-items:center"><div class="model"><svg viewBox="0 0 300 300" width="100%" height="100%"><use href="#zpatw" width="300" height="300"/></svg></div><p style="margin:0;font-size:.84rem">' + _('Le modèle du maâlem.') + '<br>' + _('Clavier : Tab pour choisir, R pour pivoter, Entrée pour prendre puis poser.') + '</p></div></div>';
     var tray = m.body.querySelector('[data-tray]'), board = m.body.querySelector('[data-board]'), msg = m.body.querySelector('[data-msg]');
@@ -1168,9 +1168,9 @@
     function rotate(p, b) { p.rot = (p.rot + 1) % 4; b.querySelector('svg').style.transform = 'rotate(' + p.rot * 90 + 'deg)'; sfx.tap(); }
     function place(p, cell) {
       var ci = +cell.getAttribute('data-cell');
-      if (cell.childElementCount) { say(_('Cette case est déjà occupée.')); return; }
-      if (ci === p.i && p.rot % 4 === 0) {
-        cell.innerHTML = tileSVG(p.i, 0);
+      if (cell.querySelector('.placed')) { say(_('Cette case est déjà occupée.')); return; }
+      if (ci === p.i) {
+        cell.innerHTML = '<span class="placed" style="--r:' + (p.rot % 4) * 90 + 'deg">' + tileSVG(p.i, 0) + '</span>';
         pieces.splice(pieces.indexOf(p), 1);
         sel = null; placed++;
         sfx.found();
@@ -1181,7 +1181,9 @@
       } else {
         errors++;
         sfx.error();
-        say(ci === p.i ? _('Bonne place ! Mais fais-le pivoter (clic ou R) avant de le poser.') : _('Ce motif ne s’emboîte pas ici… observe le modèle.'));
+        say(_('Ce motif ne s’emboîte pas ici… sa case s’allume en doré.'));
+        var good = board.querySelector('[data-cell="' + p.i + '"]');
+        if (good) { good.classList.remove('flash'); void good.offsetWidth; good.classList.add('flash'); }
         var b = [].filter.call(tray.children, function (x) { return x._p === p; })[0];
         if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
       }

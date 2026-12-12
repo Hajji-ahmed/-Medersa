@@ -673,6 +673,8 @@ TALIB.I18N.en = {
   "Chronique : {n}/{m}": "Chronicle: {n}/{m}",
   "Suis les étincelles dorées : une colonne de zellige, le plâtre sculpté au-dessus des arcs, la galerie de cèdre tout en haut et le bassin au centre.": "Follow the golden sparkles: a zellige column, the carved plaster above the arches, the cedar gallery high up and the basin in the middle.",
   "Clique sur les étincelles dorées": "Click the golden sparkles",
+  "Ce motif ne s’emboîte pas ici… sa case s’allume en doré.": "This pattern doesn’t fit here… its square lights up in gold.",
+  "Glisse chaque carreau sur la case où son motif apparaît en filigrane : il se tourne tout seul dans le bon sens.": "Drag each tile onto the square where its pattern shows faintly: it turns the right way by itself.",
 };
 
 TALIB.TR.en = {
