@@ -16,7 +16,7 @@ TALIB.site = {
   name: 'Médersa Mérinide de Salé',
   nameAr: 'المدرسة المرينية بسلا',
   city: 'Salé',
-  founder: 'Sultan mérinide Abou al-Hassan (r. 1331-1351)',
+  founder: 'Sultan mérinide Abou al-Hassan (r. 1331-1348)',
   dates: 'vers 1332-1333 → 1341-1342',
 };
 
@@ -146,7 +146,7 @@ TALIB.stations = [
       { order: 2, year: '1331', label: 'Abou al-Hassan devient sultan mérinide' },
       { order: 3, year: '1332-1333', label: "Début des travaux, d'après l'inscription de l'auvent" },
       { order: 4, year: '1341-1342', label: 'Achèvement de la médersa (plaque de fondation)' },
-      { order: 5, year: '1351', label: "Fin du règne d'Abou al-Hassan" },
+      { order: 5, year: '1351', label: "Mort d'Abou al-Hassan, inhumé à Chellah" },
     ],
     page: { title: 'Feuillet IV — Le Temps', quote: 'Le marbre se souvient quand les hommes oublient.' },
   },
@@ -157,7 +157,7 @@ TALIB.stations = [
     place: 'Salle de prière',
     type: 'quiz',
     typeLabel: 'Défi du maître',
-    mission: 'Réponds aux 4 questions du maître.',
+    mission: 'Réponds aux 5 questions du maître.',
     duration: '5 min',
     xp: 100,
     art: 'cour.svg',
@@ -172,7 +172,7 @@ TALIB.stations = [
         q: 'Qui a fondé la médersa de Salé ?',
         options: ['Le sultan mérinide Abou al-Hassan', "L'émir almoravide Youssef Ibn Tachfine", 'Le calife almohade Yacoub al-Mansour', 'Le sultan alaouite Moulay Ismaïl'],
         answer: 0,
-        explain: "La médersa porte aussi son nom : « médersa Abou al-Hassan ». Il a régné de 1331 à 1351.",
+        explain: "La médersa porte aussi son nom : « médersa Abou al-Hassan ». Il a régné de 1331 à 1348 et il est mort en 1351.",
       },
       {
         q: 'À quoi servait une médersa ?',
@@ -191,6 +191,12 @@ TALIB.stations = [
         options: ['Le palmier', "Le cèdre de l'Atlas", "L'olivier", 'Le chêne-liège'],
         answer: 1,
         explain: "Le cèdre de l'Atlas est apprécié pour sa résistance, son parfum et la finesse de sa sculpture.",
+      },
+      {
+        q: 'Quelle dynastie a rebâti la Grande Mosquée voisine, en 1196 ?',
+        options: ['Les Almohades', 'Les Mérinides', 'Les Saadiens', 'Les Alaouites'],
+        answer: 0,
+        explain: 'Le calife almohade Yacoub al-Mansour la fait reconstruire en 1196. Un siècle et demi plus tard, la médersa mérinide vient l’épauler comme foyer de savoir.',
       },
     ],
     page: { title: 'Feuillet V — La Parole', quote: 'Le maître parle, le talib écoute, le savoir grandit.' },
@@ -262,7 +268,7 @@ TALIB.nour = {
   ],
   fallback: "Bonne question ! Je préfère ne pas inventer : je ne parle que de ce que les historiens du projet ont vérifié. Essaie une question sur le fondateur, les étudiants, le zellige, le cèdre ou la terrasse — ou demande à un médiateur sur place.",
   kb: [
-    { id: 'fondateur', strong: ['fond', 'sultan', 'abou al', 'abu', 'hassan', 'hasan', 'construit', 'bâti', 'bati', 'qui a'], weak: ['roi'], a: "La médersa a été fondée par le sultan mérinide Abou al-Hassan Ali, qui a régné de 1331 à 1351. On l'appelle d'ailleurs aussi « médersa Abou al-Hassan »." },
+    { id: 'fondateur', strong: ['fond', 'sultan', 'abou al', 'abu', 'hassan', 'hasan', 'construit', 'bâti', 'bati', 'qui a'], weak: ['roi'], a: "La médersa a été fondée par le sultan mérinide Abou al-Hassan Ali, qui a régné de 1331 à 1348 (il meurt en 1351). On l'appelle d'ailleurs aussi « médersa Abou al-Hassan »." },
     { id: 'date', strong: ['quand', 'date', 'année', 'annee', 'siècle', 'siecle', '1341', '1333', 'âge', 'age', 'vieille', 'ancien'], weak: [], a: "D'après les inscriptions, les travaux ont commencé vers 1332-1333 (inscription de l'auvent d'entrée) et se sont achevés en 1341-1342 (plaque de fondation en marbre de la galerie nord-ouest). La médersa a donc près de 700 ans !" },
     { id: 'medersa', strong: ['servait', 'sert', 'rôle', 'role', 'fonction', 'école', 'ecole', 'apprend', 'enseign', 'cours', 'collège', 'college'], weak: ['médersa', 'medersa', 'madrasa'], a: "Une médersa est un collège où logeaient et étudiaient les tolba. On y apprenait le Coran, le droit (fiqh), la grammaire arabe… Les leçons se donnaient dans la salle de prière ou autour de la cour." },
     { id: 'tolba', strong: ['vivai', 'vie', 'chambre', 'cellule', 'dorm', 'loge', 'tolba', 'talib', 'élève', 'eleve', 'nuit', 'mange', 'fenêtre', 'fenetre'], weak: ['étudiant', 'etudiant'], a: "Les tolba logeaient dans de petites cellules aux étages. Particularité de Salé : ces chambres n'ont pas de fenêtres donnant sur la cour. Le logement était gratuit, offert par le sultan aux étudiants venus parfois de loin." },

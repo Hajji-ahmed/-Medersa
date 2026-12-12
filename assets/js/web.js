@@ -1,6 +1,9 @@
 /*
  * Talib 1341 · Édition Web — jeu d'exploration (maquette).
- * Clavier (← → / Q D / A D, E, J, M, N, Échap), souris ou tactile.
+ * En 3D à la première personne (monde3d.js) quand le navigateur le permet,
+ * sinon en 2D (défilement latéral). On y apprend l'histoire réelle de la médersa
+ * (chronique datée, personnages du lieu), dans un récit de fiction assumé.
+ * 2D : ← → / Q D, E, J, M, N, Échap ; 3D : ZQSD / WASD ou flèches, souris, E.
  * Même récit, mêmes contenus et mêmes badges que la version mobile ;
  * se termine par un code de passage à présenter lors de la visite sur site.
  * Trilingue (français, arabe, anglais) : les textes sont écrits en français
@@ -18,12 +21,21 @@
   T.initLang();
   var ORDER = T.stations.map(function (s) { return s.id; });
 
+  // Affichage : 3D à la première personne par défaut, 2D si choisi ou sans WebGL.
+  var MODE_KEY = 'talib1341.webmode';
+  var MODE = (function () {
+    var q = (location.search.match(/[?&]mode=(2d|3d)\b/) || [])[1], saved = null;
+    try { saved = localStorage.getItem(MODE_KEY); } catch (e) { /* ignore */ }
+    var m = q || saved || '3d';
+    return m === '3d' && !(T.monde3d && T.monde3d.supported()) ? '2d' : m;
+  })();
+
   /* ================================================================== */
   /* État                                                                */
   /* ================================================================== */
 
   function defaults() {
-    return { v: 1, started: false, name: '', xp: 0, pages: [], badges: [], facts: [], flags: {}, visited: {}, scene: 'parvis', x: 260, sound: true, chatAsked: 0, code: null, startedAt: null };
+    return { v: 1, started: false, name: '', xp: 0, pages: [], badges: [], facts: [], chrono: [], flags: {}, visited: {}, scene: 'parvis', x: 260, p3: null, sound: true, chatAsked: 0, code: null, startedAt: null };
   }
   function load() {
     try {
@@ -69,7 +81,7 @@
   var FACTS = {
     mosquee: [N_('La Grande Mosquée'), N_("Voisine de la médersa, la Grande Mosquée de Salé doit son édifice actuel à l'époque almohade.")],
     niche: [N_('La niche au treillis'), N_("Coiffée de tuiles vertes et fermée d'un treillis de bois : dans la médina, même les détails de la rue sont ornés.")],
-    panneau: [N_('Médersa Abou al-Hassan'), N_('Fondée par le sultan mérinide Abou al-Hassan (r. 1331-1351), la médersa logeait et formait les étudiants venus à Salé.')],
+    panneau: [N_('Médersa Abou al-Hassan'), N_('Fondée par le sultan mérinide Abou al-Hassan (r. 1331-1348), la médersa logeait et formait les étudiants venus à Salé.')],
     plaque: [N_('La plaque de fondation'), N_("Une plaque de marbre, dans la galerie nord-ouest, date l'achèvement de la médersa en 1341-1342.")],
     etoile: [N_("L'étoile à huit branches"), null],
     mihrab: [N_('Le mihrab'), N_('La niche du mihrab indique la direction de la prière (qibla). Stuc, zellige et calligraphie y sont concentrés.')],
@@ -79,6 +91,7 @@
     ecritoire: [N_("L'écritoire"), N_('Calame, encrier, papier : on étudiait le Coran, le droit (fiqh) et la grammaire arabe.')],
     astrolabe: [N_("L'astrolabe"), N_("Instrument d'astronomie utilisé notamment par le muwaqqit, chargé de calculer les heures de prière.")],
     maalem: [N_('Le geste du maâlem'), N_('Chaque pièce de zellige est taillée à la main, puis les pièces sont assemblées face contre terre avant d’être scellées.')],
+    habous: [N_('Les biens habous'), N_('Des boutiques et des souks de Salé étaient constitués en habous au profit de la médersa : leurs loyers payaient l’entretien, les maîtres et le pain des étudiants.')],
   };
   var HS_STATIONS = ['portail', 'cour', 'terrasse'];
   HS_STATIONS.forEach(function (sid) { st(sid).hotspots.forEach(function (hs) { FACTS[hs.id] = [null, null]; }); });
@@ -102,6 +115,49 @@
     return fresh;
   }
 
+  /* ================================================================== */
+  /* Chronique : l'histoire réelle de la médersa, page après page        */
+  /* ================================================================== */
+
+  var CHRONO = [
+    { id: 'mosquee1028', y: '1028-1029', t: N_('Une grande mosquée pour Salé'), d: N_('La première Grande Mosquée de Salé est fondée : elle devient le cœur religieux de la ville.'), src: N_('Chroniques médiévales') },
+    { id: 'mosquee1196', y: '1196', t: N_('Les Almohades rebâtissent la mosquée'), d: N_('Le calife almohade Yacoub al-Mansour fait reconstruire la Grande Mosquée : l’édifice actuel date en grande partie de cette époque.'), src: N_('Chroniques ; architecture du bâtiment') },
+    { id: 'raid1260', y: '1260', t: N_('Salé surprise par la Castille'), d: N_('En septembre 1260, une flotte castillane attaque Salé et l’occupe une quinzaine de jours. Le sultan mérinide Abou Youssef Yacoub reprend la ville, puis la fortifie : la porte Bab Mrisa ouvre sur un arsenal relié au fleuve.'), src: N_('Chroniques arabes (Ibn Khaldoun) et castillanes') },
+    { id: 'merinides1269', y: '1269', t: N_('Les Mérinides au pouvoir'), d: N_('Les Mérinides prennent Marrakech : l’empire almohade disparaît et les nouveaux sultans règnent depuis Fès.'), src: N_('Chroniques médiévales') },
+    { id: 'saffarine1271', y: '1271', t: N_('La première médersa mérinide'), d: N_('La médersa Saffarine ouvre à Fès. Les Mérinides multiplient ensuite ces collèges, qui logent et nourrissent les étudiants venus de loin.'), src: N_('Bâtiment conservé à Fès') },
+    { id: 'sultan1331', y: '1331', t: N_('Abou al-Hassan, sultan'), d: N_('Abou al-Hassan Ali devient sultan mérinide. Il prend Tlemcen en 1337 et étend son royaume vers l’est.'), src: N_('Chroniques médiévales') },
+    { id: 'chantier1333', y: '1332-1333', t: N_('Le chantier commence'), d: N_('Les travaux de la médersa de Salé commencent, d’après l’inscription sculptée dans le cèdre de l’auvent (733 de l’Hégire).'), src: N_('Inscription de l’auvent') },
+    { id: 'tarifa1340', y: '1340', t: N_('La défaite du Río Salado'), d: N_('Allié au royaume de Grenade, Abou al-Hassan est battu près de Tarifa par les rois de Castille et de Portugal : c’est la dernière grande expédition marocaine en Andalousie.'), src: N_('Chroniques arabes et chrétiennes') },
+    { id: 'fin1341', y: '1341-1342', t: N_('La médersa est achevée'), d: N_('Une plaque de marbre, dans la galerie nord-ouest de la cour, date l’achèvement des travaux : 742 de l’Hégire.'), src: N_('Plaque de fondation') },
+    { id: 'chellah1351', y: '1348-1351', t: N_('La fin d’un règne'), d: N_('Détrôné par son fils Abou Inan en 1348, Abou al-Hassan meurt en 1351. Il repose dans la nécropole mérinide de Chellah, à Rabat, de l’autre côté du fleuve.'), src: N_('Chroniques ; tombeau de Chellah'), later: true },
+    { id: 'khatib1360', y: N_('vers 1359-1362'), t: N_('Ibn al-Khatîb en exil à Salé'), d: N_('Le poète et vizir de Grenade Lisan ad-Din Ibn al-Khatîb vit son exil à Salé, sous la protection des sultans mérinides.'), src: N_('Ses propres écrits'), later: true },
+    { id: 'resto1921', y: '1921', t: N_('Une première restauration'), d: N_('Sous le Protectorat, une campagne de restauration de la médersa commence.'), src: N_('Documents de restauration'), later: true },
+    { id: 'resto2005', y: '2005', t: N_('La médersa restaurée'), d: N_('Après une nouvelle restauration, la médersa, la seule encore visible dans la médina de Salé, accueille aujourd’hui les visiteurs.'), src: N_('Documents de restauration'), later: true },
+  ];
+  function chronoOf(id) { for (var i = 0; i < CHRONO.length; i++) if (CHRONO[i].id === id) return CHRONO[i]; return null; }
+  var chronoQueue = [], chronoTm = null;
+  // Nouvelle page de chronique : +10 XP, annonce groupée si plusieurs pages arrivent ensemble.
+  function chronicle(id, silent) {
+    var c = chronoOf(id);
+    if (!c || S.chrono.indexOf(id) !== -1) return false;
+    S.chrono.push(id); S.xp += 10; save(); updateHUD();
+    track('learned', 'chronique:' + id);
+    if (silent) return true;
+    chronoQueue.push(c);
+    clearTimeout(chronoTm);
+    chronoTm = setTimeout(function () {
+      var list = chronoQueue.slice(); chronoQueue = [];
+      var old = $('.chrono-toast'); if (old) old.remove();
+      var t = h('div', 'chrono-toast', '<span class="ic">' + icon('timeline') + '</span><div><small>' + esc(list.length > 1 ? _('Chronique · {n} nouvelles pages · +{xp} XP', { n: list.length, xp: list.length * 10 }) : _('Chronique · nouvelle page · +10 XP')) + '</small>' +
+        list.map(function (x) { return '<b><bdi dir="ltr">' + esc(_(x.y)) + '</bdi> — ' + esc(_(x.t)) + '</b>'; }).join('') + '</div>');
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+      sfx.found();
+      setTimeout(function () { t.remove(); }, 5200);
+    }, 350);
+    return true;
+  }
+
   function factPop(title, text, fresh) {
     var old = $('.fact-pop'); if (old) old.remove();
     var p = h('div', 'fact-pop', '<span class="ic">' + icon('book') + '</span><div><small>' + (fresh ? _('Nouveau savoir · +10 XP') : _('Savoir')) + '</small><b>' + esc(title) + '</b><p>' + esc(text) + '</p></div>');
@@ -119,9 +175,9 @@
     parvis: {
       title: N_('Le parvis'), sub: N_('Médina de Salé · 1341'), W: 2200, min: 110, max: 2120, amb: null,
       spawn: { start: 260, fromCour: 1450 },
-      npcs: [{ who: 'nour', x: 1010, show: function () { return !done('portail'); } }],
+      npcs: [{ who: 'nour', x: 1010, show: function () { return !done('portail'); } }, { who: 'gardien', x: 1660 }, { who: 'marchand', x: 1860 }],
       objects: [
-        { id: 'mosquee', x: 560, w: 260, h: 470, label: N_('Observer la Grande Mosquée'), act: function () { learn('mosquee'); } },
+        { id: 'mosquee', x: 560, w: 260, h: 470, label: N_('Observer la Grande Mosquée'), act: function () { learn('mosquee'); chronicle('mosquee1028'); chronicle('mosquee1196'); } },
         { id: 'nour', x: 1010, w: 100, h: 180, label: N_('Parler à Nour'), show: function () { return !done('portail'); }, quest: function () { return !S.flags.metNour; }, act: function () { talkNourParvis(); } },
         { id: 'niche', x: 1173, w: 96, h: 180, label: N_('Observer la niche au treillis'), act: function () { learn('niche'); } },
         { id: 'portail', x: 1450, w: 300, h: 500, label: function () { return done('portail') ? N_('Entrer dans la médersa') : N_('Observer le portail · Lentille du temps'); },
@@ -131,13 +187,15 @@
             if (!S.flags.metNour) return talk([{ who: 'nour', t: N_('Hé ! Viens d’abord me voir, juste là, avant d’entrer.') }]);
             lensGame();
           } },
+        { id: 'gardien', x: 1660, w: 90, h: 180, label: N_('Parler au gardien'), quest: function () { return !S.flags.metGardien; }, act: function () { talkGardien(); } },
+        { id: 'marchand', x: 1860, w: 90, h: 180, label: N_('Parler au marchand'), quest: function () { return !S.flags.metMarchand; }, act: function () { talkMarchand(); } },
         { id: 'panneau', x: 2040, w: 120, h: 190, label: N_('Lire le panneau'), act: function () { learn('panneau'); } },
       ],
     },
     cour: {
       title: N_('La cour de lumière'), sub: N_('Médersa Abou al-Hassan'), W: 2600, min: 150, max: 2480, amb: 'fontaine',
       spawn: { fromParvis: 260, fromOratoire: 1800, fromEtages: 2390 },
-      npcs: [{ who: 'nour', x: 400 }, { who: 'maalem', x: 800 }],
+      npcs: [{ who: 'nour', x: 400 }, { who: 'maalem', x: 800 }, { who: 'nadhir', x: 1150 }],
       objects: [
         { id: 'sortie', x: 260, w: 110, h: 170, label: N_('Sortir vers le parvis'), act: function () { goScene('parvis', 'fromCour'); } },
         { id: 'nour', x: 400, w: 100, h: 180, label: N_('Parler à Nour'), quest: function () { return !done('cour') && !S.flags.hunt; }, act: function () { talkNourCour(); } },
@@ -148,6 +206,7 @@
             chronoGame();
           } },
         { id: 'maalem', x: 800, w: 100, h: 180, label: N_('Parler au maâlem zelliji'), quest: function () { return canDo('colonnes') && !done('colonnes'); }, act: function () { talkMaalem(); } },
+        { id: 'nadhir', x: 1150, w: 90, h: 180, label: N_('Parler au nadhir des habous'), quest: function () { return !S.flags.metNadhir; }, act: function () { talkNadhir(); } },
         { id: 'oratoire', x: 1800, w: 300, h: 380, label: N_('Entrer dans la salle de prière'), quest: function () { return canDo('oratoire') && !done('oratoire'); }, act: function () { goScene('oratoire', 'fromCour'); } },
         { id: 'escalier', x: 2390, w: 200, h: 260, label: N_('Monter aux étages'), quest: function () { return canDo('cellules') && !done('cellules'); },
           act: function () {
@@ -177,8 +236,9 @@
         { id: 'porte', x: 740, w: 100, h: 200, label: N_('Écouter à la porte'), act: function () { talk([{ who: 'player', t: N_('… On entend un talib réciter sa leçon à voix basse. Mieux vaut ne pas le déranger.') }]); } },
         { id: 'cellule', x: 1050, w: 120, h: 190, label: N_('Entrer dans la cellule de Nour'), quest: function () { return S.flags.candle && !done('cellules'); },
           act: function () {
-            if (done('cellules')) return learn('natte');
             if (!S.flags.candle) return talk([{ who: 'player', t: N_('Il fait bien trop sombre là-dedans… Nour aura peut-être une lumière.') }]);
+            if (W3) return goScene('cellule', 'fromEtages');
+            if (done('cellules')) return learn('natte');
             candleGame();
           } },
         { id: 'echelle', x: 1680, w: 110, h: 520, label: N_('Grimper sur la terrasse'), quest: function () { return canDo('terrasse') && !done('terrasse'); },
@@ -191,7 +251,7 @@
     terrasse: {
       title: N_('La terrasse'), sub: N_('Entre Salé et Rabat'), W: 2400, min: 150, max: 2300, amb: 'vent',
       spawn: { fromEtages: 190 },
-      npcs: [{ who: 'nour', x: 820 }],
+      npcs: [{ who: 'nour', x: 820 }, { who: 'muwaqqit', x: 1430 }],
       objects: [
         { id: 'trappe', x: 150, w: 150, h: 140, label: N_('Redescendre aux étages'), act: function () { goScene('etages', 'fromTerrasse'); } },
         { id: 'nour', x: 820, w: 100, h: 180, label: N_('Parler à Nour'), quest: function () { return !S.flags.astro && !done('terrasse'); }, act: function () { talkNourTerrasse(); } },
@@ -201,6 +261,19 @@
             if (!S.flags.astro) return talk([{ who: 'player', t: N_('Un astrolabe ! Nour saura sûrement à quoi il sert.') }]);
             astroGame();
           } },
+        { id: 'muwaqqit', x: 1430, w: 90, h: 180, label: N_('Parler au muwaqqit'), quest: function () { return !S.flags.metMuwaqqit; }, act: function () { talkMuwaqqit(); } },
+      ],
+    },
+    // La cellule en 3D : on la fouille à la lueur de la bougie (en 2D, c'est un mini-jeu).
+    cellule: {
+      title: N_('Une cellule de talib'), sub: N_('À la lueur de la bougie'), W: 1280, min: 100, max: 1180, amb: 'nuit',
+      spawn: { fromEtages: 640 },
+      npcs: [],
+      objects: [
+        { id: 'natte', x: 300, w: 100, h: 100, label: N_('Examiner la natte'), quest: function () { return !done('cellules') && !cellFound('natte'); }, act: function () { cellFind('natte'); } },
+        { id: 'ecritoire', x: 600, w: 100, h: 100, label: N_('Examiner l’écritoire'), quest: function () { return !done('cellules') && !cellFound('ecritoire'); }, act: function () { cellFind('ecritoire'); } },
+        { id: 'feuillet', x: 400, w: 60, h: 60, label: N_('Ramasser le feuillet'), show: function () { return cellFound('natte') && !done('cellules'); }, quest: function () { return true; }, act: function () { cellFind('feuillet'); } },
+        { id: 'sortie', x: 900, w: 100, h: 200, label: N_('Ressortir dans la galerie'), act: function () { goScene('etages', 'fromCellule'); } },
       ],
     },
   };
@@ -222,6 +295,24 @@
   var ui = { title: true, dialog: false, modal: null, reward: false, fade: false, finale: false };
   function canMove() { return !ui.title && !ui.dialog && !ui.modal && !ui.reward && !ui.fade && !ui.finale; }
 
+  // Monde 3D (si disponible) : il reçoit les objets et personnages des scènes, et rend la main au jeu.
+  var W3 = null;
+  if (MODE === '3d') {
+    try {
+      W3 = T.monde3d.create(stage, {
+        canMove: function () { return canMove(); },
+        interact: function (o) { if (canMove() && cur) interact(o); },
+        label: function (o) { return esc(lbl(o)); },
+        hunt: function (id) { huntFind(id); },
+        step: function () { if (S.sound) sfx.step(); },
+        promptEl: prompt,
+      });
+      document.body.classList.add('mode-3d');
+      document.body.appendChild(prompt);
+      prompt.classList.add('p3d');
+    } catch (e) { W3 = null; MODE = '2d'; }
+  }
+
   var cur = null; // scène courante
   var P = { x: 260, dir: 1, moving: false };
   var keys = { l: false, r: false };
@@ -242,6 +333,14 @@
   function buildScene(id) {
     cur = SCENES[id];
     cur.id = id;
+    if (W3) {
+      W3.load(id, { objects: cur.objects, npcs: cur.npcs });
+      huntSync();
+      refreshObjects();
+      sfx.ambient(S.sound ? cur.amb : null);
+      S.visited[id] = true;
+      return;
+    }
     var art = A.scenes[id];
     back.innerHTML = art.back ? art.back(cur.W) : '';
     main.innerHTML = art.main(cur.W);
@@ -270,13 +369,14 @@
     });
     main.appendChild(playerEl);
     main.appendChild(prompt);
-    if (id === 'cour') buildHunt(); else { document.body.classList.remove('hunting'); huntEls = []; }
+    huntSync();
     refreshObjects();
     sfx.ambient(S.sound ? cur.amb : null);
     S.visited[id] = true;
   }
 
   function refreshObjects() {
+    if (W3) { W3.refresh(); return; }
     hitEls.forEach(function (b) {
       var o = b._o, vis = shown(o);
       b.hidden = !vis;
@@ -292,6 +392,7 @@
 
   var last = performance.now();
   function loop(now) {
+    if (W3) { W3.frame(now, !!cur && canMove()); requestAnimationFrame(loop); return; }
     var dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (cur && canMove()) {
@@ -311,7 +412,7 @@
   }
 
   function render() {
-    if (!cur) return;
+    if (!cur || W3) return;
     if (cur.W <= viewW) cam = (cur.W - viewW) / 2;
     else cam = Math.max(0, Math.min(cur.W - viewW, P.x - viewW / 2));
     main.style.transform = 'translateX(' + (-cam) + 'px)';
@@ -356,7 +457,7 @@
   }
 
   stage.addEventListener('click', function (ev) {
-    if (!canMove() || !cur) return;
+    if (!canMove() || !cur || W3) return;
     if (ev.target.closest('.hit') || ev.target.closest('.hunt-spot')) return;
     var r = stage.getBoundingClientRect();
     var wx = (ev.clientX - r.left) / scale + cam;
@@ -369,9 +470,11 @@
     ui.fade = true;
     fade.classList.add('on');
     target = null; pending = null; keys.l = keys.r = false;
+    if (W3) W3.stop();
     setTimeout(function () {
       buildScene(id);
-      P.x = (SCENES[id].spawn[entry] != null ? SCENES[id].spawn[entry] : SCENES[id].min + 60);
+      if (W3) { W3.spawn(entry); S.p3 = W3.pos(); }
+      else P.x = (SCENES[id].spawn[entry] != null ? SCENES[id].spawn[entry] : SCENES[id].min + 60);
       S.scene = id; S.x = P.x; save();
       render();
       fade.classList.remove('on');
@@ -417,12 +520,14 @@
       else if (/^[1-4]$/.test(k)) { var cb = dlg.querySelectorAll('.choices button')[+k - 1]; if (cb) cb.click(); }
       return;
     }
-    if (isLeft(e)) { keys.l = true; e.preventDefault(); }
-    else if (isRight(e)) { keys.r = true; e.preventDefault(); }
+    if (W3 && W3.key(e, true)) { e.preventDefault(); return; }
+    if (!W3 && isLeft(e)) { keys.l = true; e.preventDefault(); }
+    else if (!W3 && isRight(e)) { keys.r = true; e.preventDefault(); }
     else if (isAct(e) || k === 'Enter' || k === ' ') {
       if ((k === 'Enter' || k === ' ') && document.activeElement && /^(BUTTON|A)$/.test(document.activeElement.tagName)) return;
       e.preventDefault();
-      if (nearObj && canMove()) interact(nearObj._o);
+      if (!canMove()) return;
+      if (W3) W3.act(); else if (nearObj) interact(nearObj._o);
     }
     else if (isKey(e, 'j')) journal();
     else if (isKey(e, 'm') || e.code === 'Semicolon') mapModal();
@@ -430,10 +535,11 @@
     else if (k === 'Escape') menuModal();
   });
   document.addEventListener('keyup', function (e) {
+    if (W3) { W3.key(e, false); return; }
     if (isLeft(e)) keys.l = false;
     if (isRight(e)) keys.r = false;
   });
-  window.addEventListener('blur', function () { keys.l = keys.r = false; });
+  window.addEventListener('blur', function () { keys.l = keys.r = false; if (W3) W3.stop(); });
 
   /* ================================================================== */
   /* HUD et textes fixes                                                 */
@@ -456,13 +562,14 @@
   }
 
   function controlsHint() {
+    if (W3) return '<span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ' + _('se déplacer') + '</span><span>' + _('glisser : regarder') + '</span><span>' + _('clic : aller, agir') + '</span><span><kbd>E</kbd> ' + _('agir') + '</span><span><kbd>J</kbd> ' + _('journal') + '</span><span><kbd>M</kbd> ' + _('carte') + '</span><span><kbd>N</kbd> ' + _('Nour') + '</span>';
     return '<span><kbd>←</kbd><kbd>→</kbd> ' + _('ou') + ' <kbd>Q</kbd><kbd>D</kbd> ' + _('marcher') + '</span><span><kbd>E</kbd> ' + _('agir') + '</span><span><kbd>J</kbd> ' + _('journal') + '</span><span><kbd>M</kbd> ' + _('carte') + '</span><span><kbd>N</kbd> ' + _('Nour') + '</span><span>' + _('ou clic / toucher') + '</span>';
   }
 
   function renderStatic() {
     T.translateDOM(document);
     $('#controls').innerHTML = controlsHint();
-    $('#hud-ed').textContent = _('Édition Web');
+    $('#hud-ed').textContent = W3 ? _('Édition Web 3D') : _('Édition Web');
     $('#hud-brand-name').textContent = _('Talib 1341');
     [['#btn-nour', N_('Demander à Nour (N)')], ['#btn-journal', N_('Journal (J)')], ['#btn-carte', N_('Carte (M)')], ['#btn-son', N_('Son')], ['#btn-lang', N_('Langue')], ['#btn-menu', N_('Menu (Échap)')]].forEach(function (b) {
       var el = $(b[0]); el.title = _(b[1]); el.setAttribute('aria-label', _(b[1]));
@@ -510,7 +617,7 @@
   /* Dialogues                                                           */
   /* ================================================================== */
 
-  var NAMES = { nour: N_('Nour · copiste'), maalem: N_('Le maâlem zelliji'), maitre: N_('Le maître'), player: N_('Toi') };
+  var NAMES = { nour: N_('Nour · copiste'), maalem: N_('Le maâlem zelliji'), maitre: N_('Le maître'), player: N_('Toi'), gardien: N_('Le gardien du portail'), marchand: N_('Le marchand du souk'), nadhir: N_('Le nadhir des habous'), muwaqqit: N_('Le muwaqqit') };
   var D = { queue: [], typing: null, full: '', onEnd: null, choices: false };
 
   function talk(seq, onEnd) {
@@ -518,6 +625,7 @@
     D.onEnd = onEnd || null;
     ui.dialog = true;
     keys.l = keys.r = false; target = null;
+    if (W3) W3.stop();
     dlg.hidden = false;
     prompt.hidden = true;
     nextLine();
@@ -530,7 +638,8 @@
     if (!line) return closeDialog();
     if (line.fn && !line.t) { var more = line.fn(); if (Array.isArray(more)) D.queue = more.concat(D.queue); return nextLine(); }
     var who = line.who;
-    $('.portrait', dlg).innerHTML = A.portrait(who);
+    var pimg = W3 ? W3.portrait(who) : '';
+    $('.portrait', dlg).innerHTML = pimg ? '<img alt="" src="' + pimg + '">' : A.portrait(who);
     $('.who', dlg).textContent = who === 'player' ? (S.name || _(NAMES.player)) : _(NAMES[who] || who);
     var txt = $('.text', dlg), ch = $('.choices', dlg), nx = $('.next', dlg);
     ch.innerHTML = ''; nx.hidden = true; D.choices = false;
@@ -591,7 +700,7 @@
     var menu = { who: 'nour', t: N_('Tu veux bien m’aider ?'), choices: [] };
     menu.choices = [
       { t: N_('Bien sûr ! Par où commencer ?'), go: [
-        { who: 'nour', t: N_('Prends ma Lentille du temps et observe le portail : elle montre les choses telles qu’elles étaient le jour de leur création.') },
+        { fn: function () { return [{ who: 'nour', t: W3 ? N_('Prends ma Lentille du temps et observe le portail : elle montre les choses telles qu’elles seront dans près de sept siècles !') : N_('Prends ma Lentille du temps et observe le portail : elle montre les choses telles qu’elles étaient le jour de leur création.') }]; } },
         { fn: function () { S.flags.metNour = true; S.startedAt = S.startedAt || Date.now(); award('premier-pas'); save(); } },
         { who: 'nour', t: N_('Je t’attends dans la cour. Et si tu as une question, appelle-moi avec la touche N !') },
       ] },
@@ -627,6 +736,68 @@
     if (!done('plaque')) return talk([{ who: 'nour', t: N_('La plaque de fondation est dans la galerie nord-ouest, à gauche. Elle garde les dates de la médersa.') }]);
     if (!done('oratoire')) return talk([{ who: 'nour', t: N_('Le maître t’attend dans la salle de prière, sous le grand arc.') }]);
     talk([chatOffer()]);
+  }
+
+  function talkGardien() {
+    var menu = { who: 'gardien', t: N_('Tu as d’autres questions, jeune talib ?'), choices: [] };
+    menu.choices = [
+      { t: N_('Pourquoi bâtir une médersa ici ?'), go: [{ who: 'gardien', t: N_('Pour faire de la Grande Mosquée, juste à côté, un vrai foyer de savoir. Les meilleurs étudiants du royaume viennent y apprendre.') }, menu] },
+      { t: N_('Qui est le sultan Abou al-Hassan ?'), go: [{ who: 'gardien', t: N_('Un sultan mérinide, monté sur le trône en 1331. Il a pris Tlemcen il y a quatre ans et règne depuis Fès sur un grand royaume.'), fn: function () { chronicle('sultan1331'); } }, menu] },
+      { t: N_('Merci, je vais entrer.'), go: [] },
+    ];
+    if (S.flags.metGardien) return talk([{ who: 'gardien', t: N_('Le chantier a commencé en 733 de l’Hégire : c’est sculpté dans le cèdre de l’auvent, au-dessus de ma tête.') }, menu]);
+    talk([
+      { who: 'gardien', t: N_('Halte ! Je suis le gardien de la médersa. Ici n’entrent que les étudiants et leurs maîtres.') },
+      { who: 'player', t: N_('Je viens étudier : j’ai une lettre pour le maître.') },
+      { who: 'gardien', t: N_('Alors sois le bienvenu dans la médersa de notre sultan, Abou al-Hassan.'), fn: function () { S.flags.metGardien = true; learn('panneau', true); save(); } },
+      { who: 'gardien', t: N_('Le chantier a commencé il y a neuf ans, en 733 de l’Hégire : c’est sculpté dans le cèdre de l’auvent, au-dessus de ma tête.'), fn: function () { chronicle('chantier1333'); } },
+      menu,
+    ]);
+  }
+
+  function talkMarchand() {
+    var menu = { who: 'marchand', t: N_('Autre chose, mon garçon ?'), choices: [] };
+    menu.choices = [
+      { t: N_('Salé a-t-elle toujours été aussi paisible ?'), go: [
+        { who: 'marchand', t: N_('Pas toujours ! Mon grand-père racontait qu’en 1260, une flotte de Castille a surpris la ville et l’a tenue deux semaines.') },
+        { who: 'marchand', t: N_('Le sultan mérinide l’a reprise, puis il a fait fortifier le port : la porte de Bab Mrisa ouvre sur un arsenal relié au fleuve.'), fn: function () { chronicle('raid1260'); } },
+        menu] },
+      { t: N_('Que vendez-vous ?'), go: [{ who: 'marchand', t: N_('Des dattes, des figues… et du papier de Fès pour les copistes de la médersa !') }, menu] },
+      { t: N_('Au revoir !'), go: [] },
+    ];
+    if (S.flags.metMarchand) return talk([menu]);
+    talk([
+      { who: 'marchand', t: N_('Un nouveau talib ? Alors c’est un peu moi qui vais te nourrir !') },
+      { who: 'player', t: N_('Comment ça ?') },
+      { who: 'marchand', t: N_('Ma boutique fait partie des biens habous de la médersa : le loyer des boutiques et des souks paie son entretien, ses maîtres… et le pain des étudiants.'), fn: function () { S.flags.metMarchand = true; learn('habous', true); save(); } },
+      menu,
+    ]);
+  }
+
+  function talkNadhir() {
+    var menu = { who: 'nadhir', t: N_('Que veux-tu savoir ?'), choices: [] };
+    menu.choices = [
+      { t: N_('Depuis quand existe-t-il des médersas ?'), go: [{ who: 'nadhir', t: N_('Au Maroc, ce sont les Mérinides qui les ont multipliées. La première, la Saffarine, a ouvert à Fès il y a soixante-dix ans.'), fn: function () { chronicle('saffarine1271'); } }, menu] },
+      { t: N_('Que dit la plaque de marbre ?'), fn: function () { return [{ who: 'nadhir', t: done('plaque') ? N_('Tu l’as déchiffrée : elle date l’achèvement de notre médersa, 742 de l’Hégire.') : N_('Elle garde la date de l’achèvement des travaux. Elle est là, dans la galerie nord-ouest : va la déchiffrer !') }, menu]; } },
+      { t: N_('Merci, nadhir.'), go: [] },
+    ];
+    if (S.flags.metNadhir) return talk([menu]);
+    talk([
+      { who: 'nadhir', t: N_('Je suis le nadhir : je tiens les comptes des habous de la médersa.') },
+      { who: 'nadhir', t: N_('Avec les loyers des boutiques et des souks, je paie le maître, l’imam et le muezzin, et je fais distribuer le pain aux tolba.'), fn: function () { S.flags.metNadhir = true; learn('habous', true); save(); } },
+      { who: 'nadhir', t: N_('Le logement est gratuit : chaque étudiant reçoit une cellule, à l’étage.') },
+      menu,
+    ]);
+  }
+
+  function talkMuwaqqit() {
+    S.flags.metMuwaqqit = true; save();
+    talk([
+      { who: 'muwaqqit', t: N_('Je suis le muwaqqit de la Grande Mosquée : avec l’astrolabe, je calcule l’heure des prières d’après le soleil et les étoiles.') },
+      { who: 'muwaqqit', t: N_('Regarde, sur l’autre rive : la grande tour de Rabat. Le calife almohade Yacoub al-Mansour l’a commencée il y a près de cent cinquante ans, et elle n’a jamais été achevée.') },
+      { who: 'muwaqqit', t: N_('C’est lui aussi qui a fait rebâtir notre Grande Mosquée, en 1196.'), fn: function () { chronicle('mosquee1196'); } },
+      done('terrasse') ? { who: 'muwaqqit', t: N_('Tu as bien visé, talib. Le ciel est un livre, lui aussi.') } : { who: 'muwaqqit', t: N_('Nour t’attend près de l’astrolabe : il a une mission pour toi.') },
+    ]);
   }
 
   function talkMaalem() {
@@ -665,6 +836,7 @@
     }
     talk([
       { who: 'maitre', t: N_('Nour m’a parlé de toi. Tu as déjà retrouvé quatre feuillets…') },
+      { who: 'maitre', t: N_('L’an dernier, l’armée de notre sultan a été battue près de Tarifa, en Andalousie. Mais ici, le chantier ne s’est pas arrêté : le savoir aussi est une forteresse.'), fn: function () { chronicle('tarifa1340'); } },
       { who: 'maitre', t: N_('Avant de te confier le cinquième, réponds à mes questions. Prends ton temps.') },
       ask(0),
     ]);
@@ -740,6 +912,7 @@
   function modal(o) {
     if (ui.modal) ui.modal.close();
     keys.l = keys.r = false; target = null;
+    if (W3) W3.stop();
     var root = h('div', 'mg', '<div class="mg-card' + (o.dark ? ' dark' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '">' +
       '<div class="mg-head"><div class="ttl"><small>' + esc(o.kicker || '') + '</small><h2>' + esc(o.title) + '</h2></div>' +
       (o.count != null ? '<span class="mg-count" dir="ltr"></span>' : '') + '<button class="mg-close" aria-label="' + esc(_('Fermer (Échap)')) + '">' + icon('close') + '</button></div>' +
@@ -779,8 +952,9 @@
     var k = Math.max(0.6, Math.min(1.12, (window.innerHeight - 190) / 560));
     var W = Math.round(400 * k), H = Math.round(560 * k), R = Math.round(88 * k);
     m.body.innerHTML = '<div class="lensw" dir="ltr" style="width:' + W + 'px;height:' + H + 'px;--r:' + R + 'px" tabindex="0" aria-label="' + esc(_('Portail : promenez la lentille et cliquez sur les détails')) + '">' +
-      '<img src="assets/img/portail-aujourdhui.svg" alt="' + esc(_('Portail aujourd’hui')) + '"><img class="past" src="assets/img/portail-1341.svg" alt=""><span class="tag">' + _('AUJOURD’HUI · la lentille montre 1341 (restitution hypothétique)') + '</span><div class="lring"></div></div>' +
-      '<div class="mg-side"><p>' + _('Promène la lentille sur le portail : elle révèle ses couleurs de 1341. Trouve les trois détails et clique dessus.') + '</p>' + checklist(riddles) +
+      (W3 ? '<img src="assets/img/portail-1341.svg" alt="' + esc(_('Portail en 1341 (restitution hypothétique)')) + '"><img class="past" src="assets/img/portail-aujourdhui.svg" alt=""><span class="tag">' + _('1341 · la lentille montre le portail aujourd’hui, restauré') + '</span>'
+        : '<img src="assets/img/portail-aujourdhui.svg" alt="' + esc(_('Portail aujourd’hui')) + '"><img class="past" src="assets/img/portail-1341.svg" alt=""><span class="tag">' + _('AUJOURD’HUI · la lentille montre 1341 (restitution hypothétique)') + '</span>') + '<div class="lring"></div></div>' +
+      '<div class="mg-side"><p>' + (W3 ? _('Promène la lentille sur le portail : elle montre comment il aura traversé les siècles. Trouve les trois détails et clique dessus.') : _('Promène la lentille sur le portail : elle révèle ses couleurs de 1341. Trouve les trois détails et clique dessus.')) + '</p>' + checklist(riddles) +
       '<p class="msg-line" data-msg></p><div data-fact></div><div class="mg-actions"><button class="btn btn-ghost" data-hint>' + icon('bulb') + _('Indice') + '</button></div>' +
       '<p style="font-size:.78rem;opacity:.7">' + _('Clavier : flèches pour déplacer la lentille, Entrée pour examiner.') + '</p></div>';
     var box = m.body.querySelector('.lensw'), found = {}, n = 0, hints = 0, lx = W / 2, ly = H * 0.3;
@@ -789,8 +963,8 @@
     box.addEventListener('pointermove', function (e) { var r = box.getBoundingClientRect(); setLens(e.clientX - r.left, e.clientY - r.top); });
     box.addEventListener('pointerdown', function (e) { var r = box.getBoundingClientRect(); setLens(e.clientX - r.left, e.clientY - r.top); probe(); });
     function probe() {
-      var hit = -1;
-      s.hotspots.forEach(function (hs, i) { if (!found[i] && Math.hypot(hs.x / 100 * W - lx, hs.y / 100 * H - ly) < 62 * k) hit = i; });
+      var hit = -1, best = 62 * k;
+      s.hotspots.forEach(function (hs, i) { var d = Math.hypot(hs.x / 100 * W - lx, hs.y / 100 * H - ly); if (!found[i] && d < best) { best = d; hit = i; } });
       var msg = m.body.querySelector('[data-msg]');
       if (hit < 0) { msg.className = 'msg-line'; msg.textContent = _('Rien de particulier ici… promène la lentille ailleurs.'); return; }
       var hs = s.hotspots[hit];
@@ -834,7 +1008,34 @@
   /* ---------------- 2. Cherche & trouve dans la cour ---------------- */
 
   var huntEls = [];
-  function startHunt() { S.flags.hunt = true; save(); buildHunt(); updateHUD(); track('attempted', 'mission:cour'); }
+  function startHunt() { S.flags.hunt = true; save(); huntSync(); updateHUD(); track('attempted', 'mission:cour'); }
+  // Met à jour la chasse selon la scène : boutons en 2D, objets cliquables en 3D.
+  function huntSync() {
+    var on = !!(cur && cur.id === 'cour' && S.flags.hunt && !done('cour'));
+    S.flags.huntFound = S.flags.huntFound || {};
+    if (W3) {
+      document.body.classList.toggle('hunting', on);
+      W3.setHunt(on ? {
+        left: HUNT.filter(function (x) { return !S.flags.huntFound[x.id]; }).map(function (x) { return x.id; }),
+        found: HUNT.filter(function (x) { return S.flags.huntFound[x.id]; }).map(function (x) { return x.id; }),
+      } : null);
+      return;
+    }
+    if (cur && cur.id === 'cour') buildHunt(); else { document.body.classList.remove('hunting'); huntEls.forEach(function (e) { e.remove(); }); huntEls = []; }
+  }
+  function huntFind(id) {
+    if (!canMove() || !S.flags.hunt || done('cour')) return;
+    S.flags.huntFound = S.flags.huntFound || {};
+    if (S.flags.huntFound[id]) return;
+    S.flags.huntFound[id] = true; save();
+    learn(id);
+    track('found', 'hotspot:cour:' + id);
+    huntSync(); updateHUD();
+    if (HUNT.every(function (x) { return S.flags.huntFound[x.id]; })) {
+      var perfect = !S.flags.huntHints;
+      setTimeout(function () { completeStation('cour', { bonus: perfect ? 20 : 0, badges: perfect ? ['oeil'] : [] }, function () { huntSync(); }); }, 900);
+    }
+  }
   function buildHunt() {
     huntEls.forEach(function (e) { e.remove(); });
     huntEls = [];
@@ -846,24 +1047,22 @@
       var b = h('button', 'hunt-spot');
       b.setAttribute('aria-label', _('Détail à examiner {n}', { n: i + 1 }));
       b.style.left = hs.x + 'px'; b.style.top = hs.y + 'px';
-      b.onclick = function (ev) {
-        ev.stopPropagation();
-        if (!canMove()) return;
-        S.flags.huntFound[hs.id] = true; save();
-        learn(hs.id);
-        track('found', 'hotspot:cour:' + hs.id);
-        buildHunt(); updateHUD();
-        if (HUNT.every(function (x) { return S.flags.huntFound[x.id]; })) {
-          var perfect = !S.flags.huntHints;
-          setTimeout(function () { completeStation('cour', { bonus: perfect ? 20 : 0, badges: perfect ? ['oeil'] : [] }, function () { buildHunt(); }); }, 900);
-        }
-      };
+      b.onclick = function (ev) { ev.stopPropagation(); huntFind(hs.id); };
       main.insertBefore(b, playerEl);
       huntEls.push(b);
     });
   }
   function updateHuntBar() {
     var bar = $('#hunt');
+    if (cur && cur.id === 'cellule' && !done('cellules')) {
+      var cl = [['natte', N_('Où dort le talib ?')], ['ecritoire', N_('Où étudie-t-il ?')], ['feuillet', N_('Le feuillet perdu')]];
+      var got = cl.filter(function (x) { return cellFound(x[0]); }).length, nx = cl.filter(function (x) { return !cellFound(x[0]); })[0];
+      bar.hidden = false;
+      $('#hunt-hint').hidden = true;
+      $('#hunt-txt').textContent = _('À la lueur de la bougie : {n}/3', { n: got }) + (nx ? ' · ' + _(nx[1]) : '');
+      return;
+    }
+    $('#hunt-hint').hidden = false;
     var on = cur && cur.id === 'cour' && S.flags.hunt && !done('cour');
     bar.hidden = !on;
     if (!on) return;
@@ -876,6 +1075,7 @@
     var next = HUNT.filter(function (x) { return !S.flags.huntFound[x.id]; })[0];
     if (!next) return;
     S.flags.huntHints = (S.flags.huntHints || 0) + 1; save();
+    if (W3) { W3.hint(next.id); track('requested', 'hint:cour'); return; }
     target = Math.max(cur.min, Math.min(cur.max, next.x)); pending = null;
     var spot = null;
     huntEls.forEach(function (e) { if (e.classList.contains('hunt-spot') && parseFloat(e.style.left) === next.x && parseFloat(e.style.top) === next.y) spot = e; });
@@ -1058,6 +1258,7 @@
       sfx.success();
       var perfect = attempts === 1;
       learn('plaque', true);
+      ['merinides1269', 'sultan1331', 'chantier1333', 'fin1341'].forEach(function (id) { chronicle(id); });
       track('solved', 'timeline:plaque', { result: { attempts: attempts } });
       msg.className = 'msg-line good'; msg.textContent = _('L’histoire est en ordre !');
       var f = fact('plaque');
@@ -1117,6 +1318,28 @@
     };
     room.focus();
     track('attempted', 'mission:cellules');
+  }
+
+  /* ---------------- 6 bis. La cellule en 3D, à la bougie ---------------- */
+
+  function cellFound(id) { return !!(S.flags.cell && S.flags.cell[id]); }
+  function cellFind(id) {
+    S.flags.cell = S.flags.cell || {};
+    var fresh = !S.flags.cell[id];
+    if (id === 'feuillet') {
+      if (done('cellules')) return;
+      S.flags.cell.feuillet = true; save();
+      track('found', 'object:cellules:feuillet');
+      return talk([{ who: 'player', t: N_('Le sixième feuillet, glissé sous la natte !') }], function () { completeStation('cellules', {}); });
+    }
+    S.flags.cell[id] = true; save();
+    if (fresh) { track('found', 'object:cellules:' + id); if (!done('cellules')) track('attempted', 'mission:cellules'); }
+    if (id === 'natte') {
+      learn('natte', true);
+      talk([{ who: 'player', t: N_('Une natte de jonc et une couverture : c’est ici que dort le talib… Tiens, un coin de papier dépasse !') }]);
+      var f = fact('natte'); factPop(f[0], f[1], fresh);
+    } else learn('ecritoire');
+    refreshObjects(); updateHUD();
   }
 
   /* ---------------- 7. L'astrolabe (terrasse) ---------------- */
@@ -1186,7 +1409,7 @@
 
   function journal(tab) {
     tab = tab || 'quete';
-    var tabs = '<div class="tabs" role="tablist">' + [['quete', _('Quête')], ['savoirs', _('Savoirs') + ' ' + S.facts.length + '/' + FACT_IDS.length], ['badges', _('Badges') + ' ' + S.badges.length + '/' + T.badges.length]].map(function (t) {
+    var tabs = '<div class="tabs" role="tablist">' + [['quete', _('Quête')], ['chronique', _('Chronique') + ' ' + S.chrono.length + '/' + CHRONO.length], ['savoirs', _('Savoirs') + ' ' + S.facts.length + '/' + FACT_IDS.length], ['badges', _('Badges') + ' ' + S.badges.length + '/' + T.badges.length]].map(function (t) {
       return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + '</button>';
     }).join('') + '</div>';
     var m = modal({ kicker: _('Journal du talib'), title: S.name ? _('Le carnet de {name}', { name: S.name }) : _('Ton carnet'), tabs: tabs });
@@ -1198,6 +1421,14 @@
           var c = done(s.id) ? 'done' : s.id === nxt ? 'cur' : '';
           return '<li class="' + c + '"><span class="n">' + ROMAN[s.num - 1] + '</span><div><b>' + s.title + '</b><small>' + s.place + ' · ' + (done(s.id) ? _('feuillet retrouvé') : s.id === nxt ? objective() : _('à venir')) + '</small></div></li>';
         }).join('') + '</ul>';
+    } else if (tab === 'chronique') {
+      var sep = false;
+      m.body.innerHTML = '<p style="width:100%;margin:0;color:var(--ink-2)">' + _('L’histoire réelle de la médersa et de Salé, page après page : parle aux habitants, observe, résous les énigmes.') + '</p><ol class="chrono-list">' + CHRONO.map(function (c) {
+        var got = S.chrono.indexOf(c.id) !== -1, out = '';
+        if (c.later && !sep) { sep = true; out += '<li class="chrono-sep">' + esc(_('Après 1341 : la suite de l’histoire')) + '</li>'; }
+        return out + '<li class="' + (got ? '' : 'locked') + '"><span class="yr" dir="ltr">' + esc(_(c.y)) + '</span><div><b>' + (got ? esc(_(c.t)) : '???') + '</b><p>' + (got ? esc(_(c.d)) : (c.later ? _('Page révélée à la fin de la quête.') : _('Page encore cachée : explore et pose des questions !'))) + '</p>' +
+          (got ? '<span class="src">' + icon('scroll', 'style="width:14px;height:14px;vertical-align:-2px"') + ' ' + esc(_('Comment le sait-on ? {s}', { s: _(c.src) })) + '</span>' : '') + '</div></li>';
+      }).join('') + '</ol><p style="width:100%;font-size:.78rem;color:var(--muted);margin:0">' + _('Contenus issus de sources publiques, à valider par le comité scientifique.') + '</p>';
     } else if (tab === 'savoirs') {
       m.body.innerHTML = '<div class="codex">' + FACT_IDS.map(function (id) {
         var got = S.facts.indexOf(id) !== -1, f = got ? fact(id) : null;
@@ -1280,13 +1511,21 @@
       T.langSwitch('block') +
       '<button class="btn btn-ghost" data-a="son">' + icon('volume') + (S.sound ? _('Couper le son') : _('Activer le son')) + '</button>' +
       '<button class="btn btn-ghost" data-a="title">' + _('Écran titre') + '</button>' +
+      (MODE === '3d' || (T.monde3d && T.monde3d.supported()) ? '<button class="btn btn-ghost" data-a="mode">' + icon('cube') + (W3 ? _('Passer en 2D (ordinateurs modestes)') : _('Passer en 3D')) + '</button>' : '') +
       '<button class="btn btn-ghost" data-a="reset" style="color:var(--terra)">' + _('Recommencer depuis le début') + '</button>' +
       '<a class="btn btn-ghost" href="visite.html">' + icon('cube') + _('Visite virtuelle 3D') + '</a>' +
       '<a class="btn btn-ghost" href="app.html">' + _('Version mobile (visite sur site)') + '</a><a class="btn btn-ghost" href="index.html">' + _('Présentation du projet') + '</a>' +
-      '<p style="font-size:.8rem;color:var(--muted)">' + _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Nour, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.') + '</p></div>';
+      '<p style="font-size:.8rem;color:var(--muted)">' + (W3 ? _('Contrôles : ZQSD, WASD ou flèches pour marcher, glisser pour regarder, clic pour aller vers un lieu ou agir, E pour agir, J journal, M carte, N Nour, Échap menu.') : _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Nour, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.')) + '</p></div>';
     m.body.querySelector('[data-a="resume"]').onclick = function () { m.close(); };
     m.body.querySelector('[data-a="son"]').onclick = function () { $('#btn-son').click(); m.close(); };
     m.body.querySelector('[data-a="title"]').onclick = function () { m.close(); showTitle(); };
+    var mb = m.body.querySelector('[data-a="mode"]');
+    if (mb) mb.onclick = function () {
+      if (W3) S.p3 = W3.pos();
+      save();
+      try { localStorage.setItem(MODE_KEY, W3 ? '2d' : '3d'); } catch (e) { /* ignore */ }
+      location.href = location.pathname;
+    };
     m.body.querySelector('[data-a="reset"]').onclick = function () {
       if (!window.confirm(_('Effacer ta progression dans la version Web ?'))) return;
       try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
@@ -1304,10 +1543,11 @@
       '<div class="title-lang">' + T.langSwitch('on-dark') + '</div>' +
       '<p class="ar" lang="ar">' + T.BASE.site.nameAr + '</p>' +
       '<h1>' + _('Talib') + ' <span>1341</span></h1>' +
-      '<span class="ed">' + _('Édition Web · à distance') + '</span>' +
-      '<p class="lead">' + _('Salé, 1341. Explore la médersa du sultan Abou al-Hassan, parle à ses habitants, résous leurs énigmes et retrouve les sept feuillets perdus du Livre des Étoiles — avant de venir la découvrir en vrai.') + '</p>' +
+      '<span class="ed">' + (W3 ? _('Édition Web 3D · à distance') : _('Édition Web · à distance')) + '</span>' +
+      '<p class="lead">' + (W3 ? _('Salé, 1341. Entre en 3D dans la médersa du sultan Abou al-Hassan : parle à ses habitants, apprends sa véritable histoire, résous leurs énigmes et retrouve les sept feuillets perdus du Livre des Étoiles — avant de venir la découvrir en vrai.') : _('Salé, 1341. Explore la médersa du sultan Abou al-Hassan, parle à ses habitants, résous leurs énigmes et retrouve les sept feuillets perdus du Livre des Étoiles — avant de venir la découvrir en vrai.')) + '</p>' +
       '<div class="row"><label class="sr-only" for="t-name">' + _('Ton prénom') + '</label><input id="t-name" dir="auto" maxlength="24" autocomplete="off" placeholder="' + esc(_('Ton prénom (facultatif)')) + '"><button class="btn btn-gold" id="t-new">' + (S.started ? _('Nouvelle partie') : _('Commencer la quête')) + '</button><button class="btn btn-light" id="t-continue"' + (S.started ? '' : ' hidden') + '>' + _('Continuer') + '</button></div>' +
-      '<div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <kbd>Q</kbd><kbd>D</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Nour') + '</span><span><kbd>' + _('Échap') + '</kbd></span><span>' + _('menu et pause') + '</span></div>' +
+      (W3 ? '<div class="keys"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>↑</kbd><kbd>↓</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span>' + icon('eye', 'style="width:18px;height:18px;vertical-align:-4px"') + '</span><span>' + _('glisser la souris ou le doigt pour regarder') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Nour') + '</span></div>'
+        : '<div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <kbd>Q</kbd><kbd>D</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Nour') + '</span><span><kbd>' + _('Échap') + '</kbd></span><span>' + _('menu et pause') + '</span></div>') +
       '<div class="links"><a href="app.html">' + _('Version mobile (visite sur site) →') + '</a><a href="visite.html">' + _('Visite virtuelle 3D') + '</a><a href="index.html">' + _('Présentation du projet') + '</a></div>';
     $('#t-name').value = name;
     $('#t-new').onclick = function () { startGame(true); };
@@ -1317,11 +1557,13 @@
 
   function showTitle() {
     ui.title = true;
+    document.body.classList.add('on-title');
     sfx.ambient(null);
     $('#title').hidden = false;
     renderTitle();
     $('#t-name').value = S.name || '';
-    $('#t-cast').innerHTML = A.char('nour') + A.char('player') + A.char('maalem');
+    if (W3) { if (cur) { S.p3 = W3.pos(); S.scene = cur.id; save(); } $('#t-cast').innerHTML = ''; cur = null; W3.showcase(true); }
+    else $('#t-cast').innerHTML = A.char('nour') + A.char('player') + A.char('maalem');
   }
 
   function startGame(fresh) {
@@ -1335,18 +1577,40 @@
     save();
     $('#title').hidden = true;
     ui.title = false;
+    document.body.classList.remove('on-title');
     layout();
+    if (W3) W3.showcase(false);
+    if (!SCENES[S.scene]) S.scene = 'parvis';
     buildScene(S.scene);
-    P.x = S.x || SCENES[S.scene].spawn.start || 260;
+    if (W3) { if (S.p3 && !fresh) W3.setPos(S.p3); else W3.spawn('start'); }
+    else P.x = S.x || SCENES[S.scene].spawn.start || 260;
     render();
     sceneTitle();
     updateHUD();
     track(fresh ? 'initialized' : 'resumed', 'quest');
   }
 
-  setInterval(function () { if (cur && !ui.title) { S.x = Math.round(P.x); S.scene = cur.id; save(); } }, 4000);
+  setInterval(function () { if (cur && !ui.title) { if (W3) S.p3 = W3.pos(); else S.x = Math.round(P.x); S.scene = cur.id; save(); } }, 4000);
 
+  // « Et après 1341 ? » : les pages de la chronique qui suivent la quête.
   function finale() {
+    if (S.flags.epilogue) return certificate();
+    ui.finale = true;
+    S.flags.epilogue = true;
+    var later = CHRONO.filter(function (c) { return c.later; });
+    later.forEach(function (c) { chronicle(c.id, true); });
+    save();
+    var e = h('div', 'epilogue', '<div class="ep-box" role="dialog" aria-modal="true" aria-labelledby="ep-t"><p class="eyebrow">' + _('Épilogue') + '</p><h2 id="ep-t">' + _('Et après 1341 ?') + '</h2>' +
+      '<p class="ep-lead">' + _('Le Livre des Étoiles se referme… et le temps file jusqu’à aujourd’hui. Voici ce que la médersa a traversé après ta quête :') + '</p>' +
+      '<ol class="ep-list">' + later.map(function (c, i) { return '<li style="animation-delay:' + (0.25 + i * 0.45).toFixed(2) + 's"><b dir="ltr">' + esc(_(c.y)) + '</b><div><strong>' + esc(_(c.t)) + '</strong><span>' + esc(_(c.d)) + '</span></div></li>'; }).join('') + '</ol>' +
+      '<p class="ep-note">' + _('Ces pages rejoignent ta chronique (touche J).') + '</p><button class="btn btn-gold">' + icon('seal') + _('Recevoir mon Ijaza') + '</button></div>');
+    document.body.appendChild(e);
+    var b = e.querySelector('.btn'); b.focus();
+    b.onclick = function () { e.remove(); certificate(); };
+    track('viewed', 'epilogue');
+  }
+
+  function certificate() {
     ui.finale = true;
     sfx.success();
     award('voyageur');
@@ -1358,7 +1622,7 @@
     var f = h('div', 'finale', '<div class="wrap2"><article class="cert" aria-label="' + esc(_('Certificat Ijaza')) + '">' + corner('tl') + corner('tr') + corner('bl') + corner('br') +
       '<p class="ar" lang="ar">إجازة</p><h1>' + _('Ijaza') + '</h1><p class="sub">' + _('Certificat de talib · Médersa Mérinide de Salé') + '</p><p>' + _('Nous attestons que') + '</p>' +
       '<div class="name" dir="auto">' + esc(S.name || _('Talib')) + '</div><p>' + _('a retrouvé les sept feuillets du Livre des Étoiles et parcouru la médersa fondée par le sultan Abou al-Hassan.') + '</p>' +
-      '<p class="meta">' + _('Édition Web') + ' · ' + date + ' · ' + _('Rang : {r}', { r: lv.cur.name }) + ' · <bdi>' + S.xp + ' XP</bdi> · ' + _('Savoirs : {n}', { n: S.facts.length }) + '</p></article>' +
+      '<p class="meta">' + _('Édition Web') + ' · ' + date + ' · ' + _('Rang : {r}', { r: lv.cur.name }) + ' · <bdi>' + S.xp + ' XP</bdi> · ' + _('Savoirs : {n}', { n: S.facts.length }) + ' · ' + _('Chronique : {n}/{m}', { n: S.chrono.length, m: CHRONO.length }) + '</p></article>' +
       '<div class="side"><p class="eyebrow" style="color:var(--gold)">' + _('Quête accomplie') + '</p><h2>' + _('Et maintenant, viens la voir en vrai !') + '</h2>' +
       '<p>' + _('Ton code de passage relie cette partie à la visite sur site : saisis-le dans la version mobile (Passeport) en arrivant à la médersa pour débloquer le badge « {b} ».', { b: badge('voyageur').name }) + '</p>' +
       '<div class="passcode"><small>' + _('Code de passage') + '</small><b dir="ltr">' + S.code + '</b><small style="color:rgba(251,246,236,.6);letter-spacing:0;text-transform:none">' + _('Badge « {b} » débloqué ici aussi', { b: badge('voyageur').name }) + '</small></div>' +
@@ -1382,6 +1646,9 @@
   showTitle();
   updateHUD();
   requestAnimationFrame(loop);
+
+  // Accès pour les tests automatisés uniquement (web.html?test).
+  if (/[?&]test\b/.test(location.search)) window.__talib = { W3: W3, ui: ui, state: function () { return S; }, goScene: goScene, interact: function (id) { var o = cur && cur.objects.filter(function (x) { return x.id === id; })[0]; if (o) interact(o); return !!o; } };
 
   window.addEventListener('message', function (ev) {
     if (window.parent === window || ev.source !== window.parent) return;

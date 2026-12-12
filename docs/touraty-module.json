@@ -20,7 +20,8 @@
     "educatif",
     "agent-ia",
     "geolocalisation",
-    "visite-virtuelle"
+    "visite-virtuelle",
+    "histoire"
   ],
   "entry": [
     {
@@ -35,9 +36,10 @@
       "id": "web",
       "type": "web",
       "url": "web.html",
-      "context": "à distance (préparation, classe, promotion)",
+      "context": "à distance (préparation, classe, promotion) : jeu en 3D à la première personne, repli 2D (?mode=2d)",
       "offline": false,
-      "min_viewport": "1024x600 paysage"
+      "min_viewport": "1024x600 paysage",
+      "requires": "WebGL (sinon mode 2D)"
     },
     {
       "id": "visite",

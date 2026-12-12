@@ -54,6 +54,14 @@ window.TALIB = window.TALIB || {};
     set: function (on) { enabled = !!on; if (!enabled) stopAmbient(); },
     unlock: function () { ac(); },
     blip: function () { tone(N.G5, 0, 0.08, 'sine', 0.05); },
+    // pas feutrés (bruit filtré) pour la version 3D
+    step: function () {
+      var c = ac(); if (!c) return;
+      var src = noise(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime;
+      f.type = 'lowpass'; f.frequency.value = 420 + Math.random() * 260;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
+      src.connect(f); f.connect(g); g.connect(master); src.start(t0, Math.random()); src.stop(t0 + 0.16);
+    },
     tap: function () { tone(N.D5, 0, 0.06, 'sine', 0.04); },
     found: function () { tone(N.A4, 0, 0.18); tone(N.D5, 0.09, 0.3); },
     error: function () { tone(N.Bb3, 0, 0.16, 'square', 0.035); tone(N.A3, 0.12, 0.22, 'square', 0.035); },

@@ -416,6 +416,23 @@ window.TALIB = window.TALIB || {};
       var apron = '<path d="M28 74H52L56 140H24Z" fill="#A07A52"/><path d="M64 108l10 -22" stroke="#5A4535" stroke-width="4"/><rect x="68" y="80" width="12" height="7" fill="#7E8890"/>';
       return standing('#4E6B78', '#3A525C', head, apron);
     },
+    // Personnages qui racontent l'histoire du lieu (repli 2D ; en 3D ils sont modélisés).
+    gardien: function () {
+      var head = face(40, 32, 11, '#2A1D14') + '<path d="M26 36Q25 10 40 8Q55 10 54 36Q52 22 40 20Q28 22 26 36Z" fill="#5A3E26"/>';
+      return standing('#6B4A2E', '#523822', head, '<path d="M68 54L72 152" stroke="#3A2A1F" stroke-width="4" stroke-linecap="round"/>');
+    },
+    marchand: function () {
+      var head = face(40, 32, 11, '#3A2A20') + '<path d="M28 27Q40 12 52 27Q40 22 28 27Z" fill="#E8DDC6"/><rect x="28" y="24" width="24" height="5" fill="#E8DDC6"/>';
+      return standing('#B5793A', '#8E5A25', head, '<path d="M24 80H56" stroke="#7A4A20" stroke-width="5"/>');
+    },
+    nadhir: function () {
+      var head = face(40, 32, 11, '#4A3A30') + '<path d="M28 27Q40 12 52 27Q40 22 28 27Z" fill="#FFFFFF"/><rect x="28" y="24" width="24" height="5" fill="#FFFFFF"/>';
+      return standing('#E2D8C2', '#C9BEA6', head, '<path d="M22 56Q40 62 58 56L62 142H18Z" fill="#4F4033" opacity=".9"/><rect x="52" y="88" width="16" height="20" rx="2" fill="#5A2A1E"/>');
+    },
+    muwaqqit: function () {
+      var head = face(40, 32, 11, '#8C8478') + '<path d="M28 27Q40 12 52 27Q40 22 28 27Z" fill="#F4F0E6"/><rect x="28" y="24" width="24" height="5" fill="#F4F0E6"/>';
+      return standing('#2E3F6B', '#22304F', head, '');
+    },
     maitre: function () {
       return '<svg viewBox="0 0 120 120" class="chr" aria-hidden="true"><ellipse cx="60" cy="114" rx="52" ry="6" fill="rgba(0,0,0,.2)"/>' +
         '<rect x="14" y="94" width="92" height="20" rx="8" fill="#9C3D2E"/><rect x="14" y="94" width="92" height="6" rx="3" fill="#B85A47"/>' +

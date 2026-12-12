@@ -7,7 +7,7 @@ Le visiteur incarne un jeune étudiant (*talib*) arrivé à la médersa en 1341.
 La solution existe en **deux versions** qui partagent le récit, les contenus validés et les badges :
 
 - **Version mobile** (`app.html`), pour la **visite sur site** : étapes géolocalisées, Lentille du temps en réalité augmentée, hors ligne.
-- **Version Web** (`web.html`), pour jouer **à distance** (avant la visite, en classe, depuis l’étranger) : un jeu d’exploration où l’on déplace le talib dans la médersa, avec dialogues à choix et mini-jeux à la souris.
+- **Version Web** (`web.html`), pour jouer **à distance** (avant la visite, en classe, depuis l’étranger) : un jeu d’exploration **en 3D, à la première personne**, dans une restitution réaliste de la médersa de 1341 (lumière du soleil, ombres, zellige, stuc, cèdre). On y **apprend l’histoire réelle** du lieu : une chronique de 13 dates, de la Grande Mosquée (1028) à la restauration de 2005, racontée par les habitants. Un mode 2D léger reste disponible.
 
 Une **visite virtuelle 3D** (`visite.html`) les complète : six lieux de la médersa à 360°, du parvis à la terrasse, avec points d’information lus à voix haute, visite guidée et « Remonter le temps » devant le portail. Elle s’adresse aussi aux visiteurs pour qui les étages et la terrasse restent difficiles d’accès. Le brainstorming qui a conduit à ce choix est dans [`docs/VISITE_VIRTUELLE.md`](docs/VISITE_VIRTUELLE.md).
 
@@ -19,7 +19,7 @@ La version Web se termine par un **code de passage** ; saisi sur place dans la v
 
 ![Six écrans de la version mobile](docs/captures/planche-maquette.png)
 
-![Version Web : la cour de la médersa](docs/captures/web-02-cour.png)
+![Version Web en 3D : la cour de la médersa](docs/captures/jeu3d-03-cour.jpg)
 
 ![Visite virtuelle 3D : la cour à 360°](docs/captures/visite-02-cour.jpg)
 
@@ -31,7 +31,7 @@ Aucune installation, aucune dépendance : ce sont des pages web statiques.
 |------|---------|
 | [`index.html`](index.html) | Présentation pour le jury : concept, réponse au Domaine B, principes, intégration, calendrier, avec la maquette jouable dans un cadre de téléphone |
 | [`app.html`](app.html) | Version mobile : l’application de visite sur site (à ouvrir sur téléphone ou en vue mobile) |
-| [`web.html`](web.html) | Version Web : le jeu d’exploration à distance (ordinateur ou tablette à l’horizontale) |
+| [`web.html`](web.html) | Version Web : le jeu d’exploration en 3D à distance (`web.html?mode=2d` pour la version 2D) |
 | [`visite.html`](visite.html) | Visite virtuelle 3D à 360° (ordinateur, tablette ou téléphone ; navigateur compatible WebGL) |
 | [`dashboard.html`](dashboard.html) | La console du site pour les gestionnaires (données simulées) |
 
@@ -65,18 +65,45 @@ Le texte de la **note méthodologique** (partie C du dossier, 40 points de la gr
 
 ## La version Web en détail
 
+Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue et le portail, la cour et ses galeries, la salle de prière, les étages la nuit, une cellule éclairée à la bougie, la terrasse au couchant. Tout est calculé dans le navigateur (three.js) : matières générées (plâtre, stuc sculpté, zellige, cèdre, tuiles vertes, pavés, marbre), soleil et ombres portées, personnages en volume dont les portraits apparaissent dans les dialogues. C’est une **restitution hypothétique** : les dimensions sont approximatives et seront reprises du relevé du monument.
+
 | Lieu | Ce qu’on y fait | Interaction |
 |---|---|---|
-| Le parvis | Rencontrer Nour, observer la Grande Mosquée, lire le panneau | Dialogue à choix |
+| Le parvis | Rencontrer Nour, le gardien du portail et le marchand du souk, observer la Grande Mosquée | Dialogues à choix |
 | Le portail | Lentille du temps : la lentille suit la souris et révèle le portail de 1341 | Souris ou flèches |
 | La cour | Trouver les quatre arts (zellige, plâtre, cèdre, eau) dans le décor | Cherche-et-trouve dans la scène |
 | Les colonnes | Atelier du maâlem : reposer chaque carreau, dans le bon sens | Glisser-déposer + rotation |
 | La galerie nord-ouest | Plaque de fondation : construire la frise chronologique | Glisser-déposer, vérification |
-| La salle de prière | Le maître pose ses questions | Dialogue-quiz à choix |
-| Les étages, la nuit | Fouiller la cellule de Nour à la bougie | Lumière qui suit la souris |
-| La terrasse | Viser les repères du paysage avec l’alidade de l’astrolabe | Viseur à faire glisser |
+| La cour, galerie ouest | Le nadhir explique les biens habous et les premières médersas | Dialogue à choix |
+| La salle de prière | Le maître évoque l’année 1340, puis pose ses 5 questions | Dialogue-quiz à choix |
+| Les étages, la nuit | Entrer dans la cellule de Nour : seule la bougie éclaire (natte, écritoire, feuillet) | Exploration en 3D |
+| La terrasse | Le muwaqqit raconte la tour de Rabat ; viser les repères du paysage avec l’astrolabe | Dialogue, viseur à faire glisser |
 
-Contrôles : ← → ou Q / D pour marcher, E pour agir, J journal des savoirs, M carte (voyage rapide), N demander à Nour, Échap menu. Tout se joue aussi à la souris ou au doigt. La progression est sauvegardée sur l’appareil. Sons d’ambiance et effets générés par le navigateur (aucun fichier audio).
+Contrôles en 3D : ZQSD / WASD ou flèches pour marcher, glisser la souris ou le doigt pour regarder, clic sur le sol pour y aller, clic ou E sur un personnage ou un objet pour agir, J journal, M carte (voyage rapide), N demander à Nour, Échap menu. En 2D : ← → ou Q / D, E. La progression est sauvegardée sur l’appareil. Sons d’ambiance et pas générés par le navigateur (aucun fichier audio).
+
+### Apprendre l’histoire en jouant
+
+Chaque rencontre ajoute une page à la **chronique** (journal, touche J), avec sa date, son récit et la réponse à « Comment le sait-on ? » (inscription, plaque, chroniques…) :
+
+| Date | Page de chronique | Qui la raconte |
+|---|---|---|
+| 1028-1029 | Fondation de la Grande Mosquée de Salé | la Grande Mosquée (parvis) |
+| 1196 | Les Almohades rebâtissent la mosquée | la Grande Mosquée, le muwaqqit |
+| 1260 | Une flotte castillane surprend Salé ; Bab Mrisa | le marchand |
+| 1269 | Les Mérinides prennent Marrakech | la frise de la plaque |
+| 1271 | La Saffarine, première médersa mérinide, à Fès | le nadhir des habous |
+| 1331 | Abou al-Hassan devient sultan (Tlemcen, 1337) | le gardien, la frise |
+| 1332-1333 | Début du chantier, d’après l’inscription de l’auvent | le gardien, la frise |
+| 1340 | Défaite du Río Salado, près de Tarifa | le maître |
+| 1341-1342 | Achèvement, daté par la plaque de marbre | la frise de la plaque |
+| 1348-1351 | Abou Inan détrône son père, mort en 1351, inhumé à Chellah | épilogue |
+| vers 1359-1362 | Exil d’Ibn al-Khatîb à Salé | épilogue |
+| 1921 | Première restauration, sous le Protectorat | épilogue |
+| 2005 | Nouvelle restauration ; la médersa accueille les visiteurs | épilogue |
+
+Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les loyers des boutiques et des souks (biens habous) paient l’entretien, les maîtres et le pain des étudiants ; le muwaqqit calcule l’heure des prières à l’astrolabe. Le récit des « sept feuillets » reste une fiction assumée, signalée comme telle ; les dates et les faits viennent de sources publiques et sont à valider par le comité scientifique.
+
+![Le jeu Web en 3D : rencontres, chronique et épilogue](docs/captures/jeu3d-planche.jpg)
 
 ## La visite virtuelle 3D
 
@@ -125,7 +152,7 @@ Contrôles : ← → ou Q / D pour marcher, E pour agir, J journal des savoirs, 
 4. Raccourci *Agent IA* : poser une question à Nour, puis une question hors sujet pour voir le garde-fou.
 5. Ouvrir la **console du site** : filtres de période et de profil, survol des graphiques, export CSV.
 6. Bouton *Réinitialiser* pour recommencer.
-7. Ouvrir `web.html` (version Web) : parler à Nour, utiliser la Lentille du temps à la souris, entrer dans la cour, aider le maâlem en glissant les carreaux.
+7. Ouvrir `web.html` (version Web en 3D) : marcher jusqu’au portail, parler à Nour, au gardien et au marchand (nouvelles pages de chronique), utiliser la Lentille du temps, entrer dans la cour, ouvrir le journal (J) à l’onglet *Chronique*.
 8. Ouvrir `visite.html` (visite 3D) : *Visite guidée (audio)*, puis sur le parvis *Remonter le temps · 1341* ; changer de langue avec le globe.
 
 ## Structure
@@ -133,7 +160,7 @@ Contrôles : ← → ou Q / D pour marcher, E pour agir, J journal des savoirs, 
 ```
 index.html              présentation (jury)
 app.html                version mobile (visite sur site)
-web.html                version Web (jeu d'exploration à distance)
+web.html                version Web (jeu d'exploration en 3D, repli 2D)
 visite.html             visite virtuelle 3D à 360°
 dashboard.html          console du site
 manifest.webmanifest    installation (PWA)
@@ -145,7 +172,8 @@ assets/
   js/shared.js          commun aux deux versions : sons, agent Nour, code de passage
   js/i18n.js            langues : choix, sens d'écriture, application des traductions
   js/lang/ar.js, en.js  traductions arabe et anglaise (interface + contenus)
-  js/web.js             version Web (déplacements, dialogues, mini-jeux, journal, carte)
+  js/web.js             version Web (récit, dialogues, chronique, mini-jeux, journal, carte, mode 2D)
+  js/monde3d.js         monde 3D du jeu Web (lieux, matières générées, lumière, personnages, déplacements)
   js/web-art.js         décors et personnages de la version Web (SVG générés)
   js/visite.js          visite 3D (lieux, regard à 360°, fiches, visite guidée, plan)
   js/visite-art.js      textures des décors 3D (SVG générés à partir de web-art.js)
@@ -164,7 +192,7 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 
 ## Avant de déposer le dossier
 
-- **Contenus historiques à valider.** Les faits utilisés (fondation par le sultan Abou al-Hassan, r. 1331-1351 ; début des travaux vers 1332-1333 d’après l’inscription de l’auvent ; achèvement en 1341-1342 d’après la plaque de marbre de la galerie nord-ouest ; chambres sans fenêtre sur la cour ; financement par des biens habous ; restauration récente) proviennent de sources publiques et doivent être relus par un·e historien·ne ou par la conservation du site. Le **plan** est schématique et la **restitution 1341** est hypothétique.
+- **Contenus historiques à valider.** Les faits utilisés (fondation par le sultan Abou al-Hassan, r. 1331-1348, mort en 1351 ; début des travaux vers 1332-1333 d’après l’inscription de l’auvent ; achèvement en 1341-1342 d’après la plaque de marbre de la galerie nord-ouest ; chambres sans fenêtre sur la cour ; financement par des biens habous ; restauration récente) proviennent de sources publiques et doivent être relus par un·e historien·ne ou par la conservation du site. Le **plan** est schématique et la **restitution 1341** est hypothétique.
 - **Fiction assumée.** Nour, le maître et le « Livre des Étoiles » sont des personnages et un objet fictifs ; les citations des feuillets sont inventées et signalées comme telles.
 - **Visuels.** Toutes les illustrations sont des créations originales. Pour le dossier comme pour la production, utiliser des photos prises sur site (avec autorisation) ou sous licence : les images de banques d’images à filigrane ne sont pas réutilisables.
 - **À compléter** : nom du studio, équipe, références, budget (`[Nom du studio]` dans le pied de page de `index.html`).
@@ -174,7 +202,7 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 | Brique | Maquette | Production envisagée |
 |---|---|---|
 | Application mobile | HTML/CSS/JS sans dépendance | PWA (ou application native si exigé), même parcours |
-| Version Web | Décors 2D vectoriels, déplacement latéral | Même moteur enrichi : décors issus des relevés 3D, voix des personnages, multilingue, mode classe (tableau interactif) |
+| Version Web | 3D temps réel (three.js), restitution hypothétique, personnages simplifiés ; repli 2D | Géométrie et textures issues du relevé photogrammétrique, personnages animés, voix des personnages, mode classe (tableau interactif) |
 | Visite virtuelle 3D | Décors stylisés en 3D temps réel (WebGL), 6 lieux | Photos 360° HDR et relevé photogrammétrique du monument, voix off enregistrée, option casque VR (WebXR) |
 | Réalité augmentée | Illustration + curseur temporel | Suivi d’image du portail (WebXR / moteur RA web, ou Unity AR Foundation), modèles 3D issus d’un relevé photogrammétrique |
 | Géolocalisation | Simulée | GPS sur le parvis, balises Bluetooth ou QR à l’intérieur |
