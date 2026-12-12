@@ -1,12 +1,14 @@
 /*
- * Talib 1341 — application (maquette interactive, JavaScript sans dépendance).
+ * Talib 1341 — version mobile (maquette interactive, JavaScript sans dépendance).
  * Routage par ancre (#/...), état local (localStorage), événements anonymisés
  * de type xAPI prêts à être transmis à la plateforme Touraty Morocco.
+ * Trilingue : français, arabe (droite à gauche), anglais — voir i18n.js.
  */
 (function () {
   'use strict';
 
   var T = window.TALIB;
+  var _ = T._;
   var icon = T.icon;
   var sfx = T.sfx;
   var KEY = 'talib1341.v1';
@@ -14,6 +16,8 @@
   var tabbar = document.getElementById('tabbar');
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
   var cleanups = [];
+
+  T.initLang();
 
   /* ------------------------------------------------------------------ */
   /* État                                                                */
@@ -24,7 +28,6 @@
       v: 1,
       onboarded: false,
       profile: 'explorateur',
-      lang: 'fr',
       name: '',
       xp: 0,
       pages: [],
@@ -72,7 +75,7 @@
 
   function track(verb, object, extra) {
     if (!S.settings.analytics) return;
-    var e = { ts: new Date().toISOString(), session: session, site: T.site.id, verb: verb, object: object };
+    var e = { ts: new Date().toISOString(), session: session, site: T.site.id, lang: T.lang, verb: verb, object: object };
     if (extra) for (var k in extra) e[k] = extra[k];
     events.push(e);
     if (events.length > 60) events.shift();
@@ -149,6 +152,43 @@
   function onCleanup(fn) { cleanups.push(fn); }
 
   /* ------------------------------------------------------------------ */
+  /* Langue                                                              */
+  /* ------------------------------------------------------------------ */
+
+  function closeLangMenu() { var m = document.querySelector('.lang-menu'); if (m) m.remove(); }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-setlang]');
+    if (b) {
+      ev.preventDefault();
+      var l = b.getAttribute('data-setlang');
+      closeLangMenu();
+      if (l !== T.lang) { T.setLang(l); track('changed', 'lang:' + l); }
+      return;
+    }
+    var lb = ev.target.closest('[data-act="langmenu"]');
+    if (lb) {
+      ev.preventDefault();
+      if (document.querySelector('.lang-menu')) return closeLangMenu();
+      var m = document.createElement('div');
+      m.className = 'lang-menu';
+      m.innerHTML = T.langSwitch('vertical');
+      document.querySelector('.app').appendChild(m);
+      return;
+    }
+    if (!ev.target.closest('.lang-menu')) closeLangMenu();
+  });
+
+  T.onLang(function () {
+    if (chatLog.length === 1 && !chatLog[0].me) chatLog = [];
+    render();
+  });
+
+  function langButton() {
+    return '<button class="lang-btn" data-act="langmenu" aria-label="' + esc(_('Changer de langue')) + '">' + icon('globe') + '<span>' + T.langMeta().short + '</span></button>';
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Routage                                                             */
   /* ------------------------------------------------------------------ */
 
@@ -172,6 +212,7 @@
     while (cleanups.length) { try { cleanups.pop()(); } catch (e) { /* ignore */ } }
     var modal = document.querySelector('.modal');
     if (modal) modal.remove();
+    closeLangMenu();
     var h = location.hash || '#/';
     var out = null;
     for (var i = 0; i < routes.length; i++) {
@@ -189,7 +230,7 @@
     }
     if (view.firstElementChild) view.firstElementChild.classList.add('screen-enter');
     window.scrollTo(0, 0);
-    if (out.title) document.title = out.title + ' · Talib 1341';
+    if (out.title) document.title = out.title + ' · ' + _('Talib 1341');
     if (out.mount) out.mount(view);
   }
 
@@ -201,22 +242,22 @@
 
   function splash() {
     return {
-      title: 'Bienvenue',
+      title: _('Bienvenue'),
       full: true,
       html:
-        '<div class="splash"><div class="splash-body">' +
-        '<p class="ar-title" lang="ar">' + T.site.nameAr + '</p>' +
-        '<h1>Talib <span>1341</span></h1>' +
-        '<p class="tagline">Les sept feuillets de la médersa</p>' +
-        '<p>Une quête immersive au cœur de la Médersa Mérinide de Salé : réalité augmentée, énigmes, récit interactif et compagnon IA.</p>' +
-        '<a class="btn btn-gold btn-block" href="#/profil">Commencer l’aventure ' + icon('chev') + '</a>' +
-        '<button class="btn btn-light btn-block" data-act="touraty">' + icon('cloud') + 'Se connecter avec Touraty</button>' +
-        '<div class="partner-line">Module conçu pour <b>Touraty Morocco</b> · Gamification Lab</div>' +
-        '<div class="partner-line"><a href="web.html" style="color:var(--gold-soft);font-weight:700">Pas sur place ? Joue à la version Web →</a></div>' +
+        '<div class="splash"><div class="splash-lang">' + T.langSwitch('on-dark') + '</div><div class="splash-body">' +
+        '<p class="ar-title" lang="ar">' + T.BASE.site.nameAr + '</p>' +
+        '<h1>' + _('Talib') + ' <span>1341</span></h1>' +
+        '<p class="tagline">' + _('Les sept feuillets de la médersa') + '</p>' +
+        '<p>' + _('Une quête immersive au cœur de la Médersa Mérinide de Salé : réalité augmentée, énigmes, récit interactif et compagnon IA.') + '</p>' +
+        '<a class="btn btn-gold btn-block" href="#/profil">' + _('Commencer l’aventure') + ' ' + icon('chev') + '</a>' +
+        '<button class="btn btn-light btn-block" data-act="touraty">' + icon('cloud') + _('Se connecter avec Touraty') + '</button>' +
+        '<div class="partner-line">' + _('Module conçu pour {p} · Gamification Lab', { p: '<b>Touraty Morocco</b>' }) + '</div>' +
+        '<div class="partner-line"><a href="web.html" style="color:var(--gold-soft);font-weight:700">' + _('Pas sur place ? Joue à la version Web →') + '</a></div>' +
         '</div></div>',
       mount: function (el) {
         el.querySelector('[data-act="touraty"]').onclick = function () {
-          toast('Connexion unique (SSO) Touraty : prévue à l’intégration. Le compte reste facultatif.', 'cloud');
+          toast(_('Connexion unique (SSO) Touraty : prévue à l’intégration. Le compte reste facultatif.'), 'cloud');
         };
         track('launched', 'app');
       },
@@ -228,22 +269,19 @@
       return '<button class="choice" data-profile="' + p.id + '" aria-pressed="' + (S.profile === p.id) + '">' +
         '<span class="ic">' + icon(p.icon) + '</span><span><b>' + p.label + '</b><small>' + p.hint + '</small></span></button>';
     }).join('');
-    var langs = T.languages.map(function (l) {
-      return '<button class="lang" ' + (l.ready ? '' : 'disabled') + ' data-lang="' + l.id + '" aria-pressed="' + (S.lang === l.id) + '"' +
-        (l.id === 'ar' ? ' lang="ar"' : '') + '>' + l.label + (l.ready ? '' : '<small>Phase 2</small>') + '</button>';
-    }).join('');
     return {
-      title: 'Profil',
+      title: _('Profil'),
       full: true,
       html:
         '<div class="onb"><div class="steps" aria-hidden="true"><i class="on"></i><i></i></div>' +
-        '<p class="eyebrow">Étape 1 sur 2</p><h1 class="h-display h1">Qui part en quête ?</h1>' +
-        '<p class="muted small">Le récit, la durée et la difficulté des énigmes s’adaptent au profil.</p>' +
-        '<div class="choice-list" role="group" aria-label="Profil de visite">' + profiles + '</div>' +
-        '<h2 class="h-display h3" style="margin-top:14px">Langue de visite</h2>' +
-        '<div class="lang-grid" role="group" aria-label="Langue">' + langs + '</div>' +
-        '<div class="onb-actions"><a class="btn btn-primary btn-block" href="#/confidentialite">Continuer</a>' +
-        '<a class="btn btn-ghost btn-block" href="#/bienvenue">Retour</a></div></div>',
+        '<p class="eyebrow">' + _('Étape 1 sur 2') + '</p><h1 class="h-display h1">' + _('Qui part en quête ?') + '</h1>' +
+        '<p class="muted small">' + _('Le récit, la durée et la difficulté des énigmes s’adaptent au profil.') + '</p>' +
+        '<div class="choice-list" role="group" aria-label="' + esc(_('Profil de visite')) + '">' + profiles + '</div>' +
+        '<h2 class="h-display h3" style="margin-top:14px">' + _('Langue de visite') + '</h2>' +
+        T.langSwitch('block') +
+        '<p class="muted small" style="margin-top:8px">' + _('Bientôt : darija, tamazight, espagnol.') + '</p>' +
+        '<div class="onb-actions"><a class="btn btn-primary btn-block" href="#/confidentialite">' + _('Continuer') + '</a>' +
+        '<a class="btn btn-ghost btn-block" href="#/bienvenue">' + _('Retour') + '</a></div></div>',
       mount: function (el) {
         el.querySelectorAll('[data-profile]').forEach(function (b) {
           b.onclick = function () {
@@ -271,21 +309,21 @@
 
   function onbPrivacy() {
     return {
-      title: 'Confidentialité',
+      title: _('Confidentialité'),
       full: true,
       html:
         '<div class="onb"><div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i></div>' +
-        '<p class="eyebrow">Étape 2 sur 2</p><h1 class="h-display h1">Ta visite, tes choix</h1>' +
-        '<p class="muted small">Chaque autorisation est facultative : la quête reste jouable sans caméra ni localisation.</p>' +
+        '<p class="eyebrow">' + _('Étape 2 sur 2') + '</p><h1 class="h-display h1">' + _('Ta visite, tes choix') + '</h1>' +
+        '<p class="muted small">' + _('Chaque autorisation est facultative : la quête reste jouable sans caméra ni localisation.') + '</p>' +
         '<div class="card" style="padding:2px 16px;margin-top:12px">' +
-        switchRow('location', 'pin', 'Localisation', 'Déclenche les étapes quand tu t’en approches. Jamais enregistrée.') +
-        switchRow('camera', 'camera', 'Caméra', 'Pour la Lentille du temps (RA). Sinon : mode illustré.') +
-        switchRow('analytics', 'shield', 'Statistiques anonymes', 'Aide le site à améliorer la visite. Aucune donnée personnelle.') +
-        switchRow('largeText', 'text', 'Texte agrandi', 'Confort de lecture.') +
+        switchRow('location', 'pin', _('Localisation'), _('Déclenche les étapes quand tu t’en approches. Jamais enregistrée.')) +
+        switchRow('camera', 'camera', _('Caméra'), _('Pour la Lentille du temps (RA). Sinon : mode illustré.')) +
+        switchRow('analytics', 'shield', _('Statistiques anonymes'), _('Aide le site à améliorer la visite. Aucune donnée personnelle.')) +
+        switchRow('largeText', 'text', _('Texte agrandi'), _('Confort de lecture.')) +
         '</div>' +
-        '<div class="privacy-note">' + icon('shield') + '<span>Aucun compte requis : ta progression reste sur ton téléphone. Traitement conforme à la loi 09-08 (CNDP).</span></div>' +
-        '<div class="onb-actions"><button class="btn btn-primary btn-block" data-act="go">Entrer dans la médersa ' + icon('door') + '</button>' +
-        '<a class="btn btn-ghost btn-block" href="#/profil">Retour</a></div></div>',
+        '<div class="privacy-note">' + icon('shield') + '<span>' + _('Aucun compte requis : ta progression reste sur ton téléphone. Traitement conforme à la loi 09-08 (CNDP).') + '</span></div>' +
+        '<div class="onb-actions"><button class="btn btn-primary btn-block" data-act="go">' + _('Entrer dans la médersa') + ' ' + icon('door') + '</button>' +
+        '<a class="btn btn-ghost btn-block" href="#/profil">' + _('Retour') + '</a></div></div>',
       mount: function (el) {
         bindSwitches(el);
         el.querySelector('[data-act="go"]').onclick = function () {
@@ -293,9 +331,9 @@
           S.startedAt = S.startedAt || Date.now();
           var fresh = award('premier-pas');
           save();
-          track('initialized', 'quest', { profile: S.profile, lang: S.lang });
+          track('initialized', 'quest', { profile: S.profile });
           location.hash = '#/accueil';
-          if (fresh) setTimeout(function () { toast('Badge « Premier pas » obtenu !', 'door'); }, 400);
+          if (fresh) setTimeout(function () { toast(_('Badge « {b} » obtenu !', { b: badgeById('premier-pas').name }), 'door'); }, 400);
         };
       },
     };
@@ -306,8 +344,9 @@
   /* ------------------------------------------------------------------ */
 
   function topbar() {
-    return '<header class="topbar"><a class="brand" href="#/accueil"><img src="assets/img/icon.svg" alt=""><b>Talib 1341</b></a>' +
-      '<a class="xp-pill" href="#/passeport" aria-label="' + S.xp + ' points, voir mon passeport">' + icon('star') + S.xp + ' XP</a></header>';
+    return '<header class="topbar"><a class="brand" href="#/accueil"><img src="assets/img/icon.svg" alt=""><b>' + _('Talib 1341') + '</b></a>' +
+      '<div class="topbar-r">' + langButton() +
+      '<a class="xp-pill" href="#/passeport" aria-label="' + esc(_('{n} points, voir mon passeport', { n: S.xp })) + '">' + icon('star') + '<bdi>' + S.xp + ' XP</bdi></a></div></header>';
   }
 
   function home() {
@@ -316,32 +355,33 @@
     var n = S.pages.length;
     var fact = T.facts[new Date().getDate() % T.facts.length];
     var hero = nx
-      ? '<section class="hero" aria-label="Prochaine étape"><span class="chip dark">' + icon('pin') + 'Étape ' + nx.num + ' / 7</span>' +
-        '<p class="eyebrow">' + (n ? 'Prochain feuillet' : 'Ta quête commence ici') + '</p>' +
+      ? '<section class="hero" aria-label="' + esc(_('Prochaine étape')) + '"><span class="chip dark">' + icon('pin') + _('Étape {n} / 7', { n: nx.num }) + '</span>' +
+        '<p class="eyebrow">' + (n ? _('Prochain feuillet') : _('Ta quête commence ici')) + '</p>' +
         '<h2>' + nx.title + '</h2><p>' + nx.place + ' · ' + nx.typeLabel + ' · ' + nx.duration + '</p>' +
-        '<a class="btn btn-gold" href="#/etape/' + nx.id + '">' + (n ? 'Reprendre la quête' : 'Commencer la quête') + ' ' + icon('chev') + '</a></section>'
-      : '<section class="hero" aria-label="Quête accomplie"><span class="chip dark">' + icon('seal') + 'Quête accomplie</span>' +
-        '<p class="eyebrow">Le Livre des Étoiles est complet</p><h2>Ton Ijaza t’attend</h2><p>Tu as retrouvé les sept feuillets.</p>' +
-        '<a class="btn btn-gold" href="#/ijaza">Voir mon Ijaza ' + icon('chev') + '</a></section>';
-    var greet = S.name ? 'Salam, ' + esc(S.name) + ' !' : 'Salam, jeune talib !';
+        '<a class="btn btn-gold" href="#/etape/' + nx.id + '">' + (n ? _('Reprendre la quête') : _('Commencer la quête')) + ' ' + icon('chev') + '</a></section>'
+      : '<section class="hero" aria-label="' + esc(_('Quête accomplie')) + '"><span class="chip dark">' + icon('seal') + _('Quête accomplie') + '</span>' +
+        '<p class="eyebrow">' + _('Le Livre des Étoiles est complet') + '</p><h2>' + _('Ton Ijaza t’attend') + '</h2><p>' + _('Tu as retrouvé les sept feuillets.') + '</p>' +
+        '<a class="btn btn-gold" href="#/ijaza">' + _('Voir mon Ijaza') + ' ' + icon('chev') + '</a></section>';
+    var greet = S.name ? _('Salam, {name} !', { name: esc(S.name) }) : _('Salam, jeune talib !');
+    var rank = _('Rang : {r}', { r: lv.cur.name }) + (lv.next ? ' · ' + _('encore {n} XP pour « {r} »', { n: lv.next.min - S.xp, r: lv.next.name }) : '');
     return {
-      title: 'Accueil',
+      title: _('Accueil'),
       tab: 'home',
       html:
         '<div>' + topbar() +
-        '<div class="page-head"><p class="eyebrow">Médersa Mérinide · Salé</p><h1 class="h-display h1">' + greet + '</h1></div>' +
+        '<div class="page-head"><p class="eyebrow">' + _('Médersa Mérinide · Salé') + '</p><h1 class="h-display h1">' + greet + '</h1></div>' +
         hero +
         '<div class="progress-strip"><div class="ring" style="--p:' + Math.round((n / 7) * 100) + '"><span>' + n + '/7</span></div>' +
-        '<div><b>Feuillets retrouvés</b><small>Rang : ' + lv.cur.name + (lv.next ? ' · encore ' + (lv.next.min - S.xp) + ' XP pour « ' + lv.next.name + ' »' : '') + '</small></div></div>' +
-        '<div class="section"><div class="section-title"><h2>Explorer</h2></div><div class="quick-grid">' +
-        '<a class="quick" href="#/parcours"><span class="ic green">' + icon('map') + '</span><b>Le parcours</b><small>7 étapes géolocalisées · 45 min</small></a>' +
-        '<a class="quick" href="#/lentille"><span class="ic gold">' + icon('lens') + '</span><b>Lentille du temps</b><small>Voir le portail tel qu’en 1341</small></a>' +
-        '<a class="quick" href="#/nour"><span class="ic terra">' + icon('chat') + '</span><b>Demander à Nour</b><small>Ton compagnon IA, sources vérifiées</small></a>' +
-        '<a class="quick" href="#/passeport"><span class="ic teal">' + icon('seal') + '</span><b>Mon passeport</b><small>Badges, feuillets et Ijaza</small></a>' +
+        '<div><b>' + _('Feuillets retrouvés') + '</b><small>' + rank + '</small></div></div>' +
+        '<div class="section"><div class="section-title"><h2>' + _('Explorer') + '</h2></div><div class="quick-grid">' +
+        '<a class="quick" href="#/parcours"><span class="ic green">' + icon('map') + '</span><b>' + _('Le parcours') + '</b><small>' + _('7 étapes géolocalisées · 45 min') + '</small></a>' +
+        '<a class="quick" href="#/lentille"><span class="ic gold">' + icon('lens') + '</span><b>' + _('Lentille du temps') + '</b><small>' + _('Voir le portail tel qu’en 1341') + '</small></a>' +
+        '<a class="quick" href="#/nour"><span class="ic terra">' + icon('chat') + '</span><b>' + _('Demander à Nour') + '</b><small>' + _('Ton compagnon IA, sources vérifiées') + '</small></a>' +
+        '<a class="quick" href="#/passeport"><span class="ic teal">' + icon('seal') + '</span><b>' + _('Mon passeport') + '</b><small>' + _('Badges, feuillets et Ijaza') + '</small></a>' +
         '</div></div>' +
-        '<div class="section"><div class="fact-card"><span class="ic">' + icon('sparkle') + '</span><p class="eyebrow">Le saviez-vous ?</p><p>' + fact + '</p></div></div>' +
-        '<div class="section"><a class="touraty-card" href="web.html" style="text-decoration:none;color:inherit"><span class="ic">' + icon('panorama') + '</span><div class="txt"><b>Version Web</b>Explore la médersa depuis un ordinateur : idéal pour préparer la visite ou jouer en classe.</div>' + icon('chev', 'style="width:20px;height:20px;color:var(--muted);flex:none"') + '</a></div>' +
-        '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">' + 'Réglages, accessibilité & confidentialité' + '</a></div>' +
+        '<div class="section"><div class="fact-card"><span class="ic">' + icon('sparkle') + '</span><p class="eyebrow">' + _('Le saviez-vous ?') + '</p><p>' + fact + '</p></div></div>' +
+        '<div class="section"><a class="touraty-card" href="web.html" style="text-decoration:none;color:inherit"><span class="ic">' + icon('panorama') + '</span><div class="txt"><b>' + _('Version Web') + '</b>' + _('Explore la médersa depuis un ordinateur : idéal pour préparer la visite ou jouer en classe.') + '</div>' + icon('chev', 'style="width:20px;height:20px;color:var(--muted);flex:none"') + '</a></div>' +
+        '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">' + _('Réglages, langue, accessibilité & confidentialité') + '</a></div>' +
         '</div>',
     };
   }
@@ -355,6 +395,11 @@
     oratoire: [217, 56], cellules: [310, 236], terrasse: [310, 188],
   };
 
+  function svgText(x, y, txt, opts) {
+    opts = opts || {};
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (opts.anchor || 'middle') + '" font-size="' + (opts.size || 8.5) + '" font-weight="700" fill="' + (opts.fill || '#76644F') + '" style="font-family:var(--f-ui)"' + (opts.transform ? ' transform="' + opts.transform + '"' : '') + '>' + esc(txt) + '</text>';
+  }
+
   function planSVG() {
     var path = T.stations.map(function (s) { return PIN_POS[s.id].join(','); }).join(' ');
     var cols = '';
@@ -365,25 +410,26 @@
       var fill = st.done ? '#C99A3B' : st.current ? '#1F6E54' : '#CDBFA5';
       var txt = st.done ? '#2A1D14' : '#fff';
       var pulse = st.current ? '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="none" stroke="#1F6E54" stroke-width="2"><animate attributeName="r" values="13;24" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="1.6s" repeatCount="indefinite"/></circle>' : '';
-      return '<a class="pin" href="#/etape/' + s.id + '" aria-label="Étape ' + s.num + ' : ' + esc(s.title) + (st.done ? ' (terminée)' : st.unlocked ? '' : ' (verrouillée)') + '">' + pulse +
+      var state = st.done ? _('terminée') : st.unlocked ? _('disponible') : _('verrouillée');
+      return '<a class="pin" href="#/etape/' + s.id + '" aria-label="' + esc(_('Étape {n} : {t}', { n: s.num, t: s.title }) + ' (' + state + ')') + '">' + pulse +
         '<circle class="bg" cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="' + fill + '" stroke="#fff" stroke-width="2.5"/>' +
         '<text x="' + p[0] + '" y="' + (p[1] + 4.5) + '" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="800" font-size="12.5" fill="' + txt + '">' + s.num + '</text></a>';
     }).join('');
-    return '<svg viewBox="0 0 340 300" role="img" aria-labelledby="plan-t"><title id="plan-t">Plan schématique de la médersa et des 7 étapes</title>' +
+    return '<svg viewBox="0 0 340 300" role="img" aria-labelledby="plan-t" dir="ltr"><title id="plan-t">' + esc(_('Plan schématique de la médersa et des 7 étapes')) + '</title>' +
       '<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="#CDB98F" stroke-width="2"/></pattern></defs>' +
       '<rect x="8" y="14" width="88" height="238" rx="4" fill="url(#hatch)" stroke="#CDB98F"/>' +
-      '<text x="52" y="136" text-anchor="middle" font-family="Manrope, sans-serif" font-size="10" font-weight="700" fill="#76644F" transform="rotate(-90 52 136)">GRANDE MOSQUÉE</text>' +
+      svgText(52, 136, _('GRANDE MOSQUÉE'), { size: 10, transform: 'rotate(-90 52 136)' }) +
       '<rect x="104" y="14" width="228" height="238" rx="4" fill="#F8F1E2" stroke="#3B2A1E" stroke-width="3"/>' +
       '<rect x="124" y="28" width="188" height="52" fill="#EADCC2" stroke="#B79A72"/>' +
-      '<text x="218" y="43" text-anchor="middle" font-family="Manrope, sans-serif" font-size="8.5" font-weight="700" fill="#76644F">SALLE DE PRIÈRE</text>' +
+      svgText(218, 43, _('SALLE DE PRIÈRE')) +
       '<rect x="140" y="90" width="155" height="125" fill="none" stroke="#B79A72" stroke-dasharray="4 3"/>' +
       '<rect x="160" y="108" width="115" height="88" fill="#DDEBE2" stroke="#1F6E54"/>' +
-      '<text x="250" y="190" text-anchor="middle" font-family="Manrope, sans-serif" font-size="8.5" font-weight="700" fill="#154D3B">COUR</text>' + cols +
+      svgText(250, 190, _('COUR'), { fill: '#154D3B' }) + cols +
       '<rect x="296" y="206" width="30" height="42" fill="url(#hatch)" stroke="#B79A72"/>' +
-      '<text x="311" y="262" text-anchor="middle" font-family="Manrope, sans-serif" font-size="7.5" font-weight="700" fill="#76644F">ESCALIER</text>' +
+      svgText(311, 262, _('ESCALIER'), { size: 7.5 }) +
       '<rect x="196" y="218" width="44" height="34" fill="#EFE4CF" stroke="#B79A72"/>' +
       '<rect x="205" y="249" width="26" height="6" fill="#F8F1E2"/>' +
-      '<text x="120" y="286" font-family="Manrope, sans-serif" font-size="8.5" font-weight="700" fill="#76644F">PARVIS</text>' +
+      svgText(120, 286, _('PARVIS'), { anchor: 'start' }) +
       '<polyline points="' + path + '" fill="none" stroke="#C99A3B" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round"/>' +
       pins + '</svg>';
   }
@@ -394,25 +440,26 @@
     var stateIc = st.done ? 'check' : st.unlocked ? 'chev' : 'lock';
     return '<li><a class="station-item ' + cls + '" href="#/etape/' + s.id + '"><span class="num">' + s.num + '</span>' +
       '<span class="txt"><b>' + s.title + '</b><small>' + s.place + ' · ' + s.typeLabel + ' · ' + s.duration + '</small></span>' +
-      '<span class="state" aria-label="' + (st.done ? 'Terminée' : st.unlocked ? 'Disponible' : 'Verrouillée') + '">' + icon(stateIc) + '</span></a></li>';
+      '<span class="state" aria-label="' + esc(st.done ? _('Terminée') : st.unlocked ? _('Disponible') : _('Verrouillée')) + '">' + icon(stateIc) + '</span></a></li>';
   }
 
   function parcours() {
+    var aria = esc(_('Simuler la présence sur site'));
     var geo = S.located
-      ? '<div class="geo-banner">' + icon('locate') + '<div class="txt"><b>Tu es à la médersa</b>Position simulée pour la démonstration</div>' +
-        '<label class="switch"><input type="checkbox" data-geo checked aria-label="Simuler la présence sur site"><span></span></label></div>'
-      : '<div class="geo-banner off">' + icon('locate') + '<div class="txt"><b>Hors du site</b>Mode à distance : missions en version illustrée</div>' +
-        '<label class="switch"><input type="checkbox" data-geo aria-label="Simuler la présence sur site"><span></span></label></div>';
+      ? '<div class="geo-banner">' + icon('locate') + '<div class="txt"><b>' + _('Tu es à la médersa') + '</b>' + _('Position simulée pour la démonstration') + '</div>' +
+        '<label class="switch"><input type="checkbox" data-geo checked aria-label="' + aria + '"><span></span></label></div>'
+      : '<div class="geo-banner off">' + icon('locate') + '<div class="txt"><b>' + _('Hors du site') + '</b>' + _('Mode à distance : missions en version illustrée') + '</div>' +
+        '<label class="switch"><input type="checkbox" data-geo aria-label="' + aria + '"><span></span></label></div>';
     return {
-      title: 'Parcours',
+      title: _('Parcours'),
       tab: 'map',
       html:
         '<div>' + topbar() +
-        '<div class="page-head"><p class="eyebrow">Parcours gamifié</p><h1 class="h-display h1">Les sept feuillets</h1>' +
-        '<p class="muted small" style="margin:6px 0 12px">Chaque étape cache un feuillet du Livre des Étoiles. Réunis-les pour obtenir ton Ijaza.</p></div>' +
+        '<div class="page-head"><p class="eyebrow">' + _('Parcours gamifié') + '</p><h1 class="h-display h1">' + _('Les sept feuillets') + '</h1>' +
+        '<p class="muted small" style="margin:6px 0 12px">' + _('Chaque étape cache un feuillet du Livre des Étoiles. Réunis-les pour obtenir ton Ijaza.') + '</p></div>' +
         geo +
-        '<div class="plan-card">' + planSVG() + '<div class="plan-legend"><span>Plan schématique, non contractuel</span><span>' + S.pages.length + '/7 feuillets</span></div></div>' +
-        '<div class="section-title" style="padding:0 20px"><h2>Étapes</h2></div>' +
+        '<div class="plan-card">' + planSVG() + '<div class="plan-legend"><span>' + _('Plan schématique, non contractuel') + '</span><span>' + _('{n}/7 feuillets', { n: S.pages.length }) + '</span></div></div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>' + _('Étapes') + '</h2></div>' +
         '<ul class="station-list">' + T.stations.map(stationRow).join('') + '</ul>' +
         '</div>',
       mount: function (el) {
@@ -439,7 +486,7 @@
     var stop = function () { btn.classList.remove('playing'); btn.querySelector('.play').innerHTML = icon('play'); };
     if (synth && window.SpeechSynthesisUtterance) {
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'fr-FR';
+      u.lang = T.langMeta().speech;
       u.rate = 0.95;
       u.onend = stop;
       synth.cancel();
@@ -458,26 +505,26 @@
     var story = s.story.map(function (p) { return '<p>' + p + '</p>'; }).join('');
     var cta;
     if (!st.unlocked) {
-      cta = '<button class="btn btn-primary btn-block" disabled>' + icon('lock') + 'Étape verrouillée</button>' +
-        '<p class="lock-note">' + icon('info') + 'Termine d’abord l’étape ' + (s.num - 1) + '.</p>';
+      cta = '<button class="btn btn-primary btn-block" disabled>' + icon('lock') + _('Étape verrouillée') + '</button>' +
+        '<p class="lock-note">' + icon('info') + _('Termine d’abord l’étape {n}.', { n: s.num - 1 }) + '</p>';
     } else if (st.done) {
-      cta = '<a class="btn btn-ghost btn-block" href="#/mission/' + s.id + '">' + icon('refresh') + 'Rejouer la mission</a>';
+      cta = '<a class="btn btn-ghost btn-block" href="#/mission/' + s.id + '">' + icon('refresh') + _('Rejouer la mission') + '</a>';
     } else {
-      cta = '<a class="btn btn-primary btn-block" href="#/mission/' + s.id + '">' + icon(typeIcon(s.type)) + 'Commencer la mission</a>' +
-        (S.located ? '' : '<p class="lock-note">' + icon('info') + 'Mode à distance : version illustrée de la mission.</p>');
+      cta = '<a class="btn btn-primary btn-block" href="#/mission/' + s.id + '">' + icon(typeIcon(s.type)) + _('Commencer la mission') + '</a>' +
+        (S.located ? '' : '<p class="lock-note">' + icon('info') + _('Mode à distance : version illustrée de la mission.') + '</p>');
     }
     return {
       title: s.title,
       tab: 'map',
       html:
         '<div><div class="st-hero" style="background-image:url(assets/img/' + s.art + ');background-position:' + s.focus + '">' +
-        '<a class="icon-btn" href="#/parcours" aria-label="Retour au parcours">' + icon('back') + '</a>' +
-        '<span class="chip ' + (st.done ? 'gold' : 'green') + '">' + (st.done ? icon('check') + 'Feuillet ' + ROMAN[s.num - 1] + ' trouvé' : 'Étape ' + s.num + ' / 7') + '</span></div>' +
+        '<a class="icon-btn" href="#/parcours" aria-label="' + esc(_('Retour au parcours')) + '">' + icon('back') + '</a>' +
+        '<span class="chip ' + (st.done ? 'gold' : 'green') + '">' + (st.done ? icon('check') + _('Feuillet {r} trouvé', { r: ROMAN[s.num - 1] }) : _('Étape {n} / 7', { n: s.num })) + '</span></div>' +
         '<div class="st-body"><p class="eyebrow">' + s.place + '</p><h1 class="h-display h1">' + s.title + '</h1>' +
-        '<div class="st-meta"><span class="chip green">' + icon(typeIcon(s.type)) + s.typeLabel + '</span><span class="chip">' + s.duration + '</span><span class="chip gold">+' + s.xp + ' XP</span></div>' +
-        '<button class="audio" data-act="audio" aria-label="Écouter le récit">' + '<span class="play">' + icon('play') + '</span><span class="bar"><i></i></span><small>Écouter le récit</small></button>' +
+        '<div class="st-meta"><span class="chip green">' + icon(typeIcon(s.type)) + s.typeLabel + '</span><span class="chip">' + s.duration + '</span><span class="chip gold"><bdi>+' + s.xp + ' XP</bdi></span></div>' +
+        '<button class="audio" data-act="audio" aria-label="' + esc(_('Écouter le récit')) + '"><span class="play">' + icon('play') + '</span><span class="bar"><i></i></span><small>' + _('Écouter le récit') + '</small></button>' +
         '<div class="story">' + story + '</div>' +
-        '<div class="mission-card"><span class="ic">' + icon(typeIcon(s.type)) + '</span><div><b>Ta mission</b><p>' + s.mission + '</p></div></div>' +
+        '<div class="mission-card"><span class="ic">' + icon(typeIcon(s.type)) + '</span><div><b>' + _('Ta mission') + '</b><p>' + s.mission + '</p></div></div>' +
         (st.done ? '<div class="page-quote"><p class="eyebrow">' + s.page.title + '</p><q>' + s.page.quote + '</q></div>' : '') +
         '<div class="st-cta">' + cta + '</div></div></div>',
       mount: function (el) {
@@ -529,15 +576,15 @@
     var all = S.pages.length === T.stations.length;
     var nx = nextStation();
     var gains = '';
-    if (gained) gains += '<span class="gain">' + icon('star') + '+' + gained + ' XP</span>';
-    if (newLevel) gains += '<span class="gain">' + icon('sparkle') + 'Rang : ' + newLevel + '</span>';
+    if (gained) gains += '<span class="gain">' + icon('star') + '<bdi>+' + gained + ' XP</bdi></span>';
+    if (newLevel) gains += '<span class="gain">' + icon('sparkle') + _('Rang : {r}', { r: newLevel }) + '</span>';
     newBadges.forEach(function (b) { var bd = badgeById(b); if (bd) gains += '<span class="gain badge-gain">' + icon(bd.icon) + bd.name + '</span>'; });
-    if (!first) gains += '<span class="gain">' + icon('refresh') + 'Mission rejouée</span>';
+    if (!first) gains += '<span class="gain">' + icon('refresh') + _('Mission rejouée') + '</span>';
     var actions = all
-      ? '<a class="btn btn-gold btn-block" href="#/ijaza">' + icon('seal') + 'Recevoir mon Ijaza</a>'
+      ? '<a class="btn btn-gold btn-block" href="#/ijaza">' + icon('seal') + _('Recevoir mon Ijaza') + '</a>'
       : nx
-        ? '<a class="btn btn-primary btn-block" href="#/etape/' + nx.id + '">Étape suivante ' + icon('chev') + '</a><a class="btn btn-ghost btn-block" href="#/parcours" style="margin-top:8px">Voir le parcours</a>'
-        : '<a class="btn btn-primary btn-block" href="#/parcours">Voir le parcours</a>';
+        ? '<a class="btn btn-primary btn-block" href="#/etape/' + nx.id + '">' + _('Étape suivante') + ' ' + icon('chev') + '</a><a class="btn btn-ghost btn-block" href="#/parcours" style="margin-top:8px">' + _('Voir le parcours') + '</a>'
+        : '<a class="btn btn-primary btn-block" href="#/parcours">' + _('Voir le parcours') + '</a>';
     var m = document.createElement('div');
     m.className = 'modal';
     m.setAttribute('role', 'dialog');
@@ -545,10 +592,10 @@
     m.setAttribute('aria-labelledby', 'reward-title');
     m.innerHTML =
       '<div class="modal-card"><div class="reward-top"><div class="rays"></div>' +
-      '<p class="eyebrow" style="position:relative;color:var(--gold)">Feuillet retrouvé · ' + S.pages.length + '/7</p>' +
-      '<div class="leaf-big"><small>Feuillet</small><span class="n">' + ROMAN[s.num - 1] + '</span>' + icon('star') + '</div></div>' +
+      '<p class="eyebrow" style="position:relative;color:var(--gold)">' + _('Feuillet retrouvé · {n}/7', { n: S.pages.length }) + '</p>' +
+      '<div class="leaf-big"><small>' + _('Feuillet') + '</small><span class="n">' + ROMAN[s.num - 1] + '</span>' + icon('star') + '</div></div>' +
       '<div class="reward-body"><h2 id="reward-title">' + s.page.title + '</h2><q>' + s.page.quote + '</q>' +
-      '<p class="fiction">Livre des Étoiles — récit fictif de la quête</p>' +
+      '<p class="fiction">' + _('Livre des Étoiles — récit fictif de la quête') + '</p>' +
       '<div class="gains">' + gains + '</div>' + actions + '</div></div>';
     document.body.appendChild(m);
     vibrate([30, 60, 30]);
@@ -569,31 +616,31 @@
   function hotspotMission(s, free) {
     var isAR = s.type === 'ar';
     var total = s.hotspots.length;
-    var sceneName = { ar: 'Portail reconnu', hunt: 'Cour reconnue', panorama: 'Panorama calé' }[s.type];
+    var sceneName = { ar: _('Portail reconnu'), hunt: _('Cour reconnue'), panorama: _('Panorama calé') }[s.type];
     var spots = s.hotspots.map(function (h, i) {
-      return '<button class="hotspot" data-spot="' + i + '" style="left:' + h.x + '%;top:' + h.y + '%" aria-label="Zone à explorer ' + (i + 1) + '"></button>';
+      return '<button class="hotspot" data-spot="' + i + '" style="left:' + h.x + '%;top:' + h.y + '%" aria-label="' + esc(_('Zone à explorer {n}', { n: i + 1 })) + '"></button>';
     }).join('');
     var slider = isAR
-      ? '<div class="time-slider"><div class="labels"><span>Aujourd’hui</span><b>' + icon('sparkle', 'style="width:14px;height:14px;display:inline;vertical-align:-2px"') + ' 1341</b></div>' +
-        '<input type="range" min="0" max="100" value="0" data-time aria-label="Remonter le temps : aujourd’hui vers 1341"></div>'
+      ? '<div class="time-slider" dir="ltr"><div class="labels"><span>' + _('Aujourd’hui') + '</span><b>' + icon('sparkle', 'style="width:14px;height:14px;display:inline;vertical-align:-2px"') + ' 1341</b></div>' +
+        '<input type="range" min="0" max="100" value="0" data-time aria-label="' + esc(_('Remonter le temps : aujourd’hui vers 1341')) + '"></div>'
       : '';
+    var hintBtn = '<button class="btn btn-light" data-act="hint">' + icon('bulb') + _('Indice') + '</button>';
     var intro = free
-      ? sheetCard('lens', 'Lentille du temps', 'Fais glisser le curseur pour voir le portail tel qu’en 1341, et touche ses détails pour les découvrir.', s.id === 'portail' && !S.done.portail ? '<a class="btn btn-gold" href="#/mission/portail">Lancer la mission</a>' : '')
-      : sheetCard(typeIcon(s.type), 'Mission', s.mission + (isAR ? ' Astuce : fais glisser le curseur pour remonter le temps.' : ''),
-        '<button class="btn btn-light" data-act="hint">' + icon('bulb') + 'Indice</button>');
+      ? sheetCard('lens', _('Lentille du temps'), _('Fais glisser le curseur pour voir le portail tel qu’en 1341, et touche ses détails pour les découvrir.'), s.id === 'portail' && !S.done.portail ? '<a class="btn btn-gold" href="#/mission/portail">' + _('Lancer la mission') + '</a>' : '')
+      : sheetCard(typeIcon(s.type), _('Mission'), s.mission + (isAR ? ' ' + _('Astuce : fais glisser le curseur pour remonter le temps.') : ''), hintBtn);
     return {
       title: s.typeLabel,
       full: true,
       html:
         '<div class="lens"><div class="lens-top">' +
-        '<a class="icon-btn dark" href="' + (free ? '#/accueil' : '#/etape/' + s.id) + '" aria-label="Quitter">' + icon('close') + '</a>' +
-        '<div class="ttl"><b>' + (free ? 'Lentille du temps' : s.typeLabel) + '</b><small>' + (free ? 'Mode libre · Portail' : s.title) + '</small></div>' +
-        (free ? '<span class="counter">RA</span>' : '<span class="counter" data-count>0/' + total + '</span>') + '</div>' +
-        '<div class="lens-stage-wrap"><div class="lens-stage" data-stage>' +
-        '<img src="assets/img/' + s.art + '" alt="' + esc(s.title) + ' (illustration)">' +
-        (isAR ? '<img class="layer-1341" src="assets/img/' + s.artAlt + '" alt=""><div class="split-line" data-split style="left:0;display:none"></div><span class="restit-tag" data-tag style="display:none">RESTITUTION HYPOTHÉTIQUE · 1341</span>' : '') +
+        '<a class="icon-btn dark" href="' + (free ? '#/accueil' : '#/etape/' + s.id) + '" aria-label="' + esc(_('Quitter')) + '">' + icon('close') + '</a>' +
+        '<div class="ttl"><b>' + (free ? _('Lentille du temps') : s.typeLabel) + '</b><small>' + (free ? _('Mode libre · Portail') : s.title) + '</small></div>' +
+        (free ? '<span class="counter">' + _('RA') + '</span>' : '<span class="counter" data-count>0/' + total + '</span>') + '</div>' +
+        '<div class="lens-stage-wrap" dir="ltr"><div class="lens-stage" data-stage>' +
+        '<img src="assets/img/' + s.art + '" alt="' + esc(_('{t} (illustration)', { t: s.title })) + '">' +
+        (isAR ? '<img class="layer-1341" src="assets/img/' + s.artAlt + '" alt=""><div class="split-line" data-split style="left:0;display:none"></div><span class="restit-tag" data-tag style="display:none">' + _('RESTITUTION HYPOTHÉTIQUE · 1341') + '</span>' : '') +
         spots + '<div class="vignette"></div><div class="grain"></div>' +
-        '<div class="reticle" data-ret><div class="frame"><i></i></div><div class="scanline"></div><div class="scan-label">' + icon('locate', 'style="width:16px;height:16px"') + '<span data-scan>Analyse de la scène…</span></div></div>' +
+        '<div class="reticle" data-ret><div class="frame"><i></i></div><div class="scanline"></div><div class="scan-label">' + icon('locate', 'style="width:16px;height:16px"') + '<span data-scan>' + _('Analyse de la scène…') + '</span></div></div>' +
         '</div></div>' + slider +
         '<div class="lens-sheet" data-sheet>' + intro + '</div></div>',
       mount: function (el) {
@@ -642,9 +689,9 @@
         function finish() {
           if (free) return;
           var perfect = hints === 0;
-          sheet.innerHTML = sheetCard('leaf', 'Feuillet ' + ROMAN[s.num - 1] + ' trouvé !',
-            'Tu as repéré les ' + total + ' éléments' + (perfect ? ' sans aucun indice : bonus +20 XP.' : '.'),
-            '<button class="btn btn-gold" data-act="collect">' + icon('star') + 'Récupérer le feuillet</button>');
+          sheet.innerHTML = sheetCard('leaf', _('Feuillet {r} trouvé !', { r: ROMAN[s.num - 1] }),
+            _('Tu as repéré les {n} éléments.', { n: total }) + (perfect ? ' ' + _('Sans aucun indice : bonus +20 XP.') : ''),
+            '<button class="btn btn-gold" data-act="collect">' + icon('star') + _('Récupérer le feuillet') + '</button>');
           sheet.querySelector('[data-act="collect"]').onclick = function () {
             complete(s, { bonus: perfect ? 20 : 0, badges: perfect ? ['oeil'] : [] });
           };
@@ -693,15 +740,14 @@
             mk.style.top = h.y + '%';
             mk.innerHTML = icon('check');
             stage.appendChild(mk);
-            spot.setAttribute('aria-label', h.label + ' (trouvé)');
+            spot.setAttribute('aria-label', h.label + ' (' + _('trouvé') + ')');
             if (counter) counter.textContent = nFound + '/' + total;
             track('found', 'hotspot:' + s.id + ':' + h.id);
             sfx.found();
           }
           var last = !free && nFound === total;
           sheet.innerHTML = sheetCard('sparkle', h.label, h.fact,
-            last ? '<button class="btn btn-gold" data-act="next">Continuer</button>'
-              : (free ? '' : '<button class="btn btn-light" data-act="hint">' + icon('bulb') + 'Indice</button>'));
+            last ? '<button class="btn btn-gold" data-act="next">' + _('Continuer') + '</button>' : (free ? '' : hintBtn));
           bindHint();
           var nb = sheet.querySelector('[data-act="next"]');
           if (nb) nb.onclick = finish;
@@ -756,7 +802,7 @@
     var optimal = turns.reduce(function (a, t) { return a + ((4 - t) % 4); }, 0);
     var tiles = turns.map(function (t, i) {
       var x = (i % 3) * 100, y = Math.floor(i / 3) * 100;
-      return '<button class="tile' + (i === 4 ? ' fixed' : '') + '" data-tile="' + i + '" aria-label="' + (i === 4 ? 'Pièce centrale, fixe' : 'Carreau ' + (i + 1) + ', toucher pour pivoter') + '"' + (i === 4 ? ' disabled' : '') + '>' +
+      return '<button class="tile' + (i === 4 ? ' fixed' : '') + '" data-tile="' + i + '" aria-label="' + esc(i === 4 ? _('Pièce centrale, fixe') : _('Carreau {n}, toucher pour pivoter', { n: i + 1 })) + '"' + (i === 4 ? ' disabled' : '') + '>' +
         '<svg viewBox="' + x + ' ' + y + ' 100 100" style="transform:rotate(' + t * 90 + 'deg)"><use href="#zpat" width="300" height="300"/></svg></button>';
     }).join('');
     return {
@@ -764,11 +810,11 @@
       full: true,
       html:
         '<div class="game">' + zelligeSymbol() + '<div class="lens-top">' +
-        '<a class="icon-btn dark" href="#/etape/' + s.id + '" aria-label="Quitter">' + icon('close') + '</a>' +
-        '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div><span class="counter" data-moves>0 coup</span></div>' +
-        '<p class="game-help">Touche un carreau pour le faire pivoter d’un quart de tour. La pièce centrale est fixe.</p>' +
-        '<div class="board-wrap"><div><div class="board" data-board>' + tiles + '</div>' +
-        '<div style="text-align:center;margin-top:12px"><button class="btn btn-light" data-act="preview" style="min-height:42px">' + icon('eye') + 'Voir le modèle</button></div>' +
+        '<a class="icon-btn dark" href="#/etape/' + s.id + '" aria-label="' + esc(_('Quitter')) + '">' + icon('close') + '</a>' +
+        '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div><span class="counter" data-moves>' + _('Coups : {n}', { n: 0 }) + '</span></div>' +
+        '<p class="game-help">' + _('Touche un carreau pour le faire pivoter d’un quart de tour. La pièce centrale est fixe.') + '</p>' +
+        '<div class="board-wrap"><div><div class="board" data-board dir="ltr">' + tiles + '</div>' +
+        '<div style="text-align:center;margin-top:12px"><button class="btn btn-light" data-act="preview" style="min-height:42px">' + icon('eye') + _('Voir le modèle') + '</button></div>' +
         '<div class="target-preview" data-preview hidden><svg viewBox="0 0 300 300"><use href="#zpat" width="300" height="300"/></svg></div></div></div>' +
         '<div class="lens-sheet" data-sheet></div></div>',
       mount: function (el) {
@@ -788,7 +834,7 @@
           moves++;
           b.querySelector('svg').style.transform = 'rotate(' + turns[i] * 90 + 'deg)';
           sfx.tap();
-          mv.textContent = moves + (moves > 1 ? ' coups' : ' coup');
+          mv.textContent = _('Coups : {n}', { n: moves });
           vibrate(10);
           if (turns.every(function (t) { return t % 4 === 0; })) {
             solved = true;
@@ -799,8 +845,8 @@
               var perfect = moves === optimal;
               track('solved', 'puzzle:' + s.id, { result: { moves: moves, optimal: optimal } });
               var sheet = el.querySelector('[data-sheet]');
-              sheet.innerHTML = sheetCard('star', 'L’étoile est reformée !', s.fact + (perfect ? ' Aucun tour de trop : bonus +20 XP.' : ''),
-                '<button class="btn btn-gold" data-act="collect">' + icon('star') + 'Récupérer le feuillet</button>');
+              sheet.innerHTML = sheetCard('star', _('L’étoile est reformée !'), s.fact + (perfect ? ' ' + _('Aucun tour de trop : bonus +20 XP.') : ''),
+                '<button class="btn btn-gold" data-act="collect">' + icon('star') + _('Récupérer le feuillet') + '</button>');
               sheet.querySelector('[data-act="collect"]').onclick = function () {
                 complete(s, { bonus: perfect ? 20 : 0, badges: perfect ? ['zelliji'] : [] });
               };
@@ -824,16 +870,16 @@
   function chronoMission(s) {
     var pool = shuffle(s.events);
     if (pool[0].order === 1) pool.push(pool.shift());
-    var slots = s.events.map(function (e, i) { return '<div class="slot" data-slot="' + i + '">' + (i === 0 ? 'Le plus ancien ?' : '…') + '</div>'; }).join('');
+    var slots = s.events.map(function (e, i) { return '<div class="slot" data-slot="' + i + '">' + (i === 0 ? _('Le plus ancien ?') : '…') + '</div>'; }).join('');
     var cards = pool.map(function (e) { return '<button class="ev-card" data-order="' + e.order + '">' + e.label + '</button>'; }).join('');
     return {
       title: s.typeLabel,
       full: true,
       html:
         '<div class="chrono"><div class="lens-top">' +
-        '<a class="icon-btn" href="#/etape/' + s.id + '" aria-label="Quitter">' + icon('close') + '</a>' +
+        '<a class="icon-btn" href="#/etape/' + s.id + '" aria-label="' + esc(_('Quitter')) + '">' + icon('close') + '</a>' +
         '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div><span class="counter" data-c>0/' + s.events.length + '</span></div>' +
-        '<p class="muted small" style="padding:0 20px;margin:0 0 10px">Touche les événements du plus ancien au plus récent. Les dates se révèlent quand l’ordre est juste.</p>' +
+        '<p class="muted small" style="padding:0 20px;margin:0 0 10px">' + _('Touche les événements du plus ancien au plus récent. Les dates se révèlent quand l’ordre est juste.') + '</p>' +
         '<div class="timeline" data-tl>' + slots + '</div><div class="pool" data-pool>' + cards + '</div>' +
         '<div class="lens-sheet" data-sheet style="padding-top:0"></div></div>',
       mount: function (el) {
@@ -857,9 +903,9 @@
               var perfect = errors === 0;
               track('solved', 'timeline:' + s.id, { result: { errors: errors } });
               var sheet = el.querySelector('[data-sheet]');
-              sheet.innerHTML = sheetCard('timeline', 'L’histoire est en ordre !',
-                'La plaque de fondation, en marbre, date l’achèvement de la médersa en 1341-1342.' + (perfect ? ' Sans erreur : bonus +20 XP.' : ''),
-                '<button class="btn btn-gold" data-act="collect">' + icon('star') + 'Récupérer le feuillet</button>');
+              sheet.innerHTML = sheetCard('timeline', _('L’histoire est en ordre !'),
+                _('La plaque de fondation, en marbre, date l’achèvement de la médersa en 1341-1342.') + (perfect ? ' ' + _('Sans erreur : bonus +20 XP.') : ''),
+                '<button class="btn btn-gold" data-act="collect">' + icon('star') + _('Récupérer le feuillet') + '</button>');
               sheet.querySelector('[data-act="collect"]').onclick = function () {
                 complete(s, { bonus: perfect ? 20 : 0, badges: perfect ? ['chroniqueur'] : [] });
               };
@@ -891,15 +937,18 @@
       mount: function (el) {
         var root = el.querySelector('[data-quiz]');
         var qi = 0, score = 0, results = [];
+        var LETTERS = T.lang === 'ar' ? ['أ', 'ب', 'ج', 'د'] : ['A', 'B', 'C', 'D'];
+        function head(counter) {
+          return '<div class="lens-top"><a class="icon-btn" href="#/etape/' + s.id + '" aria-label="' + esc(_('Quitter')) + '">' + icon('close') + '</a>' +
+            '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div>' + (counter ? '<span class="counter">' + counter + '</span>' : '') + '</div>';
+        }
         function draw() {
           var q = s.quiz[qi];
-          var dots = s.quiz.map(function (_, i) { return '<i class="' + (results[i] === true ? 'ok' : results[i] === false ? 'ko' : i === qi ? 'cur' : '') + '"></i>'; }).join('');
-          root.innerHTML =
-            '<div class="lens-top"><a class="icon-btn" href="#/etape/' + s.id + '" aria-label="Quitter">' + icon('close') + '</a>' +
-            '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div><span class="counter">' + (qi + 1) + '/' + s.quiz.length + '</span></div>' +
+          var dots = s.quiz.map(function (_q, i) { return '<i class="' + (results[i] === true ? 'ok' : results[i] === false ? 'ko' : i === qi ? 'cur' : '') + '"></i>'; }).join('');
+          root.innerHTML = head((qi + 1) + '/' + s.quiz.length) +
             '<div class="dots" aria-hidden="true">' + dots + '</div>' +
-            '<div class="q-body"><p class="eyebrow">Question ' + (qi + 1) + '</p><h2>' + q.q + '</h2><div class="options" role="group">' +
-            q.options.map(function (o, i) { return '<button class="option" data-opt="' + i + '"><span class="l">' + 'ABCD'[i] + '</span><span>' + o + '</span></button>'; }).join('') +
+            '<div class="q-body"><p class="eyebrow">' + _('Question {n}', { n: qi + 1 }) + '</p><h2>' + q.q + '</h2><div class="options" role="group">' +
+            q.options.map(function (o, i) { return '<button class="option" data-opt="' + i + '"><span class="l">' + LETTERS[i] + '</span><span>' + o + '</span></button>'; }).join('') +
             '</div><div data-explain></div><div class="q-actions" data-next></div></div>';
           root.querySelector('.options').addEventListener('click', function (ev) {
             var b = ev.target.closest('[data-opt]');
@@ -917,20 +966,18 @@
               if (j === q.answer) x.classList.add('ok');
               else if (j === i) x.classList.add('ko');
             });
-            root.querySelector('[data-explain]').innerHTML = '<div class="explain"><b>' + (ok ? 'Bravo !' : 'Pas tout à fait.') + '</b> ' + q.explain + '</div>';
+            root.querySelector('[data-explain]').innerHTML = '<div class="explain"><b>' + (ok ? _('Bravo !') : _('Pas tout à fait.')) + '</b> ' + q.explain + '</div>';
             var last = qi === s.quiz.length - 1;
-            root.querySelector('[data-next]').innerHTML = '<button class="btn btn-primary btn-block">' + (last ? 'Voir mon résultat' : 'Question suivante') + '</button>';
+            root.querySelector('[data-next]').innerHTML = '<button class="btn btn-primary btn-block">' + (last ? _('Voir mon résultat') : _('Question suivante')) + '</button>';
             root.querySelector('[data-next] .btn').onclick = function () { if (last) end(); else { qi++; draw(); } };
           });
         }
         function end() {
           var perfect = score === s.quiz.length;
-          root.innerHTML =
-            '<div class="lens-top"><a class="icon-btn" href="#/etape/' + s.id + '" aria-label="Quitter">' + icon('close') + '</a>' +
-            '<div class="ttl"><b>' + s.typeLabel + '</b><small>' + s.title + '</small></div></div>' +
-            '<div class="q-body" style="text-align:center"><p class="eyebrow">Résultat</p><h2 style="font-size:3.2rem;margin:10px 0 0">' + score + ' / ' + s.quiz.length + '</h2>' +
-            '<p class="muted">' + (perfect ? 'Le maître est impressionné ! Bonus +25 XP.' : score >= 2 ? 'Le maître hoche la tête : tu progresses.' : 'Le maître sourit : on apprend aussi de ses erreurs.') + '</p>' +
-            '<div class="q-actions"><button class="btn btn-gold btn-block" data-act="collect">' + icon('star') + 'Recevoir le feuillet</button></div></div>';
+          root.innerHTML = head('') +
+            '<div class="q-body" style="text-align:center"><p class="eyebrow">' + _('Résultat') + '</p><h2 style="font-size:3.2rem;margin:10px 0 0" dir="ltr">' + score + ' / ' + s.quiz.length + '</h2>' +
+            '<p class="muted">' + (perfect ? _('Le maître est impressionné ! Bonus +25 XP.') : score >= 2 ? _('Le maître hoche la tête : tu progresses.') : _('Le maître sourit : on apprend aussi de ses erreurs.')) + '</p>' +
+            '<div class="q-actions"><button class="btn btn-gold btn-block" data-act="collect">' + icon('star') + _('Recevoir le feuillet') + '</button></div></div>';
           root.querySelector('[data-act="collect"]').onclick = function () {
             complete(s, { bonus: perfect ? 25 : 0, badges: perfect ? ['savant'] : [] });
           };
@@ -950,9 +997,9 @@
   function answer(q) { return T.nourAnswer(q); }
 
   function msgHTML(m) {
-    if (m.me) return '<div class="msg me">' + esc(m.text) + '</div>';
-    var src = m.src === 'kb' ? '<span class="src">' + icon('shield') + 'Fiche vérifiée · ' + m.ref + '</span>'
-      : m.src === 'out' ? '<span class="src warn">' + icon('info') + 'Hors corpus : pas de réponse inventée</span>' : '';
+    if (m.me) return '<div class="msg me" dir="auto">' + esc(m.text) + '</div>';
+    var src = m.src === 'kb' ? '<span class="src">' + icon('shield') + _('Fiche vérifiée · {id}', { id: m.ref }) + '</span>'
+      : m.src === 'out' ? '<span class="src warn">' + icon('info') + _('Hors corpus : pas de réponse inventée') + '</span>' : '';
     return '<div class="msg bot">' + m.text + src + (m.extra || '') + '</div>';
   }
 
@@ -961,22 +1008,22 @@
     var asked = 0;
     if (!chatLog.length) chatLog.push({ me: false, text: T.nour.intro });
     var banner = missionSt
-      ? '<div class="mission-banner">' + icon('leaf') + '<span>Mission : <span data-mc>0</span>/' + goal + ' questions</span><span class="bar"><i data-mb style="width:0"></i></span></div>'
+      ? '<div class="mission-banner">' + icon('leaf') + '<span>' + _('Mission : {a}/{b} questions', { a: '<span data-mc>0</span>', b: goal }) + '</span><span class="bar"><i data-mb style="width:0"></i></span></div>'
       : '';
     return {
-      title: 'Nour',
+      title: _('Nour'),
       tab: missionSt ? null : 'nour',
       full: !!missionSt,
       html:
         '<div class="chat"><div class="chat-head">' +
-        (missionSt ? '<a class="icon-btn dark" href="#/etape/' + missionSt.id + '" aria-label="Quitter">' + icon('back') + '</a>' : '') +
-        '<span class="avatar" aria-hidden="true">N</span><div class="who"><b>Nour</b><small><i></i>Compagnon IA · réponses sourcées</small></div></div>' +
+        (missionSt ? '<a class="icon-btn dark" href="#/etape/' + missionSt.id + '" aria-label="' + esc(_('Quitter')) + '">' + icon('back') + '</a>' : '') +
+        '<span class="avatar" aria-hidden="true">' + _('N') + '</span><div class="who"><b>' + _('Nour') + '</b><small><i></i>' + _('Compagnon IA · réponses sourcées') + '</small></div>' + (missionSt ? '' : langButton()) + '</div>' +
         banner + '<div class="msgs" data-msgs aria-live="polite">' + chatLog.map(msgHTML).join('') + '</div>' +
         '<div class="suggest" data-sugg>' + T.nour.suggestions.map(function (q) { return '<button>' + q + '</button>'; }).join('') + '</div>' +
-        '<p class="ai-note">Personnage fictif animé par une IA · ne collecte pas tes messages</p>' +
-        '<form class="composer" data-form><button type="button" class="icon-btn" data-act="mic" aria-label="Poser la question à voix haute">' + icon('mic') + '</button>' +
-        '<input type="text" data-input placeholder="Pose ta question à Nour…" aria-label="Ta question" autocomplete="off" maxlength="200">' +
-        '<button type="submit" class="icon-btn send" aria-label="Envoyer">' + icon('send') + '</button></form></div>',
+        '<p class="ai-note">' + _('Personnage fictif animé par une IA · ne collecte pas tes messages') + '</p>' +
+        '<form class="composer" data-form><button type="button" class="icon-btn" data-act="mic" aria-label="' + esc(_('Poser la question à voix haute')) + '">' + icon('mic') + '</button>' +
+        '<input type="text" data-input dir="auto" placeholder="' + esc(_('Pose ta question à Nour…')) + '" aria-label="' + esc(_('Ta question')) + '" autocomplete="off" maxlength="200">' +
+        '<button type="submit" class="icon-btn send" aria-label="' + esc(_('Envoyer')) + '">' + icon('send') + '</button></form></div>',
       mount: function (el) {
         var msgs = el.querySelector('[data-msgs]');
         var input = el.querySelector('[data-input]');
@@ -1007,11 +1054,11 @@
           track('asked', 'nour', { topic: hit ? hit.id : 'hors-corpus' });
           timers.push(setTimeout(function () {
             typing.remove();
-            push(hit ? { me: false, text: hit.a, src: 'kb', ref: hit.id } : { me: false, text: T.nour.fallback, src: 'out' });
+            push(hit ? { me: false, text: hit.a, src: 'kb', ref: '#' + (T.nour.kb.map(function (e) { return e.id; }).indexOf(hit.id) + 1) } : { me: false, text: T.nour.fallback, src: 'out' });
             sfx.blip();
             busy = false;
             S.chatAsked++;
-            if (S.chatAsked >= 5 && award('curieux')) toast('Badge « Curieux » obtenu !', 'chat');
+            if (S.chatAsked >= 5 && award('curieux')) toast(_('Badge « {b} » obtenu !', { b: badgeById('curieux').name }), 'chat');
             save();
             if (missionSt) {
               asked++;
@@ -1020,8 +1067,8 @@
               el.querySelector('[data-mb]').style.width = (c / goal) * 100 + '%';
               if (asked === goal) {
                 timers.push(setTimeout(function () {
-                  push({ me: false, text: 'Merci pour tes questions ! En t’écoutant, je me suis souvenu : le sixième feuillet était glissé sous ma natte.',
-                    extra: '<div style="margin-top:10px"><button class="btn btn-gold" data-act="collect" style="min-height:44px">' + icon('star') + 'Récupérer le feuillet</button></div>' });
+                  push({ me: false, text: _('Merci pour tes questions ! En t’écoutant, je me suis souvenu : le sixième feuillet était glissé sous ma natte.'),
+                    extra: '<div style="margin-top:10px"><button class="btn btn-gold" data-act="collect" style="min-height:44px">' + icon('star') + _('Récupérer le feuillet') + '</button></div>' });
                   var all = msgs.querySelectorAll('[data-act="collect"]');
                   all[all.length - 1].onclick = function () { complete(missionSt, {}); };
                 }, 700));
@@ -1036,7 +1083,7 @@
           if (b) ask(b.textContent);
         });
         el.querySelector('[data-act="mic"]').onclick = function () {
-          toast('Questions à voix haute (français, arabe, darija) : prévues en phase 2.', 'mic');
+          toast(_('Questions à voix haute (français, arabe, darija) : prévues en phase 2.'), 'mic');
         };
       },
     };
@@ -1050,52 +1097,53 @@
     var lv = levelOf(S.xp);
     var leaves = T.stations.map(function (s) {
       var got = S.pages.indexOf(s.id) !== -1;
-      return '<a class="leaf' + (got ? ' got' : '') + '" href="#/etape/' + s.id + '" aria-label="Feuillet ' + ROMAN[s.num - 1] + (got ? ' trouvé' : ' manquant') + '"><span class="n">' + ROMAN[s.num - 1] + '</span>' + (got ? s.title.replace(/^(Le |La |Les |L’)/, '') : '?') + '</a>';
-    }).join('') + '<a class="leaf' + (S.pages.length === 7 ? ' got' : '') + '" href="#/ijaza" aria-label="Ijaza">' + icon('seal', 'style="width:24px;height:24px"') + 'Ijaza</a>';
+      return '<a class="leaf' + (got ? ' got' : '') + '" href="#/etape/' + s.id + '" aria-label="' + esc(got ? _('Feuillet {r} trouvé', { r: ROMAN[s.num - 1] }) : _('Feuillet {r} manquant', { r: ROMAN[s.num - 1] })) + '"><span class="n">' + ROMAN[s.num - 1] + '</span>' + (got ? s.title : '?') + '</a>';
+    }).join('') + '<a class="leaf' + (S.pages.length === 7 ? ' got' : '') + '" href="#/ijaza" aria-label="' + esc(_('Ijaza')) + '">' + icon('seal', 'style="width:24px;height:24px"') + _('Ijaza') + '</a>';
     var badges = T.badges.map(function (b) {
       var got = S.badges.indexOf(b.id) !== -1;
       return '<div class="badge' + (got ? ' got' : '') + '" title="' + esc(b.desc) + '"><span class="medal">' + icon(got ? b.icon : 'lock') + '</span>' + b.name + '</div>';
     }).join('');
     var mins = S.startedAt ? Math.max(1, Math.round((Date.now() - S.startedAt) / 60000)) : 0;
-    var initial = (S.name || 'T').trim().charAt(0).toUpperCase() || 'T';
+    var initial = (S.name || _('Talib')).trim().charAt(0).toUpperCase() || 'T';
+    var hasWeb = S.badges.indexOf('voyageur') !== -1;
     return {
-      title: 'Passeport',
+      title: _('Passeport'),
       tab: 'pass',
       html:
         '<div>' + topbar() +
         '<div class="pass-head"><div class="pass-id"><span class="seal" data-seal>' + esc(initial) + '</span><div style="flex:1">' +
         '<span class="level-name">' + lv.cur.name + '</span>' +
-        '<label class="sr-only" for="pname">Ton prénom (facultatif)</label><input id="pname" data-name value="' + esc(S.name) + '" placeholder="Ton prénom" maxlength="24" autocomplete="off"></div></div>' +
-        '<div class="xpbar"><div class="row"><span>' + S.xp + ' XP</span><span>' + (lv.next ? lv.next.name + ' · ' + lv.next.min + ' XP' : 'Rang maximal') + '</span></div>' +
+        '<label class="sr-only" for="pname">' + _('Ton prénom (facultatif)') + '</label><input id="pname" data-name dir="auto" value="' + esc(S.name) + '" placeholder="' + esc(_('Ton prénom')) + '" maxlength="24" autocomplete="off"></div></div>' +
+        '<div class="xpbar"><div class="row"><span><bdi>' + S.xp + ' XP</bdi></span><span>' + (lv.next ? lv.next.name + ' · <bdi>' + lv.next.min + ' XP</bdi>' : _('Rang maximal')) + '</span></div>' +
         '<div class="track"><i style="width:' + lv.pct + '%"></i></div></div></div>' +
-        '<div class="section"><div class="section-title"><h2>Le Livre des Étoiles</h2><span class="muted small">' + S.pages.length + '/7</span></div><div class="pages-grid">' + leaves + '</div></div>' +
-        '<div class="section"><div class="section-title"><h2>Badges</h2><span class="muted small">' + S.badges.length + '/' + T.badges.length + '</span></div><div class="badges-grid">' + badges + '</div></div>' +
-        '<div class="section"><div class="stats"><div class="stat"><b>' + Object.keys(S.done).length + '</b><small>missions</small></div>' +
-        '<div class="stat"><b>' + S.chatAsked + '</b><small>questions à Nour</small></div><div class="stat"><b>' + mins + '</b><small>minutes</small></div></div></div>' +
-        '<div class="section"><div class="touraty-card" style="flex-wrap:wrap"><span class="ic">' + icon('panorama') + '</span><div class="txt"><b>Joué à la version Web ?</b>' +
-        (S.badges.indexOf('voyageur') !== -1 ? 'Badge « Voyageur du temps » obtenu : bienvenue à la médersa !</div>' :
-          'Entre ton code de passage pour débloquer le badge « Voyageur du temps ».</div>' +
-          '<form data-code style="display:flex;gap:8px;width:100%"><label class="sr-only" for="wcode">Code de passage</label><input id="wcode" data-wcode placeholder="T1341-XXXXX" maxlength="12" autocomplete="off" style="flex:1;min-width:0;height:44px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font:inherit;text-transform:uppercase"><button class="btn btn-primary" style="min-height:44px;padding:0 16px">Valider</button></form>') +
+        '<div class="section"><div class="section-title"><h2>' + _('Le Livre des Étoiles') + '</h2><span class="muted small">' + S.pages.length + '/7</span></div><div class="pages-grid">' + leaves + '</div></div>' +
+        '<div class="section"><div class="section-title"><h2>' + _('Badges') + '</h2><span class="muted small">' + S.badges.length + '/' + T.badges.length + '</span></div><div class="badges-grid">' + badges + '</div></div>' +
+        '<div class="section"><div class="stats"><div class="stat"><b>' + Object.keys(S.done).length + '</b><small>' + _('missions') + '</small></div>' +
+        '<div class="stat"><b>' + S.chatAsked + '</b><small>' + _('questions à Nour') + '</small></div><div class="stat"><b>' + mins + '</b><small>' + _('minutes') + '</small></div></div></div>' +
+        '<div class="section"><div class="touraty-card" style="flex-wrap:wrap"><span class="ic">' + icon('panorama') + '</span><div class="txt"><b>' + _('Joué à la version Web ?') + '</b>' +
+        (hasWeb ? _('Badge « {b} » obtenu : bienvenue à la médersa !', { b: badgeById('voyageur').name }) + '</div>' :
+          _('Entre ton code de passage pour débloquer le badge « {b} ».', { b: badgeById('voyageur').name }) + '</div>' +
+          '<form data-code style="display:flex;gap:8px;width:100%"><label class="sr-only" for="wcode">' + _('Code de passage') + '</label><input id="wcode" data-wcode dir="ltr" placeholder="T1341-XXXXX" maxlength="12" autocomplete="off" style="flex:1;min-width:0;height:44px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font:inherit;text-transform:uppercase"><button class="btn btn-primary" style="min-height:44px;padding:0 16px">' + _('Valider') + '</button></form>') +
         '</div></div>' +
-        '<div class="section"><div class="touraty-card"><span class="ic">' + icon('cloud') + '</span><div class="txt"><b>Garder mes souvenirs</b>Synchronise ton passeport avec Touraty pour le retrouver sur les autres sites du Royaume.</div>' +
-        '<button class="btn btn-ghost" data-act="sync" style="min-height:40px;padding:0 14px">Relier</button></div></div>' +
-        '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">Réglages & confidentialité</a></div></div>',
+        '<div class="section"><div class="touraty-card"><span class="ic">' + icon('cloud') + '</span><div class="txt"><b>' + _('Garder mes souvenirs') + '</b>' + _('Synchronise ton passeport avec Touraty pour le retrouver sur les autres sites du Royaume.') + '</div>' +
+        '<button class="btn btn-ghost" data-act="sync" style="min-height:40px;padding:0 14px">' + _('Relier') + '</button></div></div>' +
+        '<div class="section" style="text-align:center"><a class="link-btn" href="#/apropos">' + _('Réglages & confidentialité') + '</a></div></div>',
       mount: function (el) {
         var inp = el.querySelector('[data-name]');
         inp.oninput = function () {
           S.name = inp.value.trim();
           save();
-          el.querySelector('[data-seal]').textContent = (S.name || 'T').charAt(0).toUpperCase();
+          el.querySelector('[data-seal]').textContent = (S.name || _('Talib')).charAt(0).toUpperCase();
         };
         var cf = el.querySelector('[data-code]');
         if (cf) cf.onsubmit = function (ev) {
           ev.preventDefault();
           var v = el.querySelector('[data-wcode]').value;
-          if (!T.visitCode.valid(v)) { sfx.error(); toast('Code inconnu : vérifie-le sur l’écran de fin de la version Web.', 'info'); return; }
-          if (award('voyageur')) { S.xp += 50; save(); sfx.page(); track('redeemed', 'web-code'); toast('Badge « Voyageur du temps » obtenu : +50 XP !', 'sparkle'); render(); }
+          if (!T.visitCode.valid(v)) { sfx.error(); toast(_('Code inconnu : vérifie-le sur l’écran de fin de la version Web.'), 'info'); return; }
+          if (award('voyageur')) { S.xp += 50; save(); sfx.page(); track('redeemed', 'web-code'); toast(_('Badge « {b} » obtenu : +50 XP !', { b: badgeById('voyageur').name }), 'sparkle'); render(); }
         };
         el.querySelector('[data-act="sync"]').onclick = function () {
-          toast('Synchronisation via l’API Touraty (compte facultatif) : prévue à l’intégration.', 'cloud');
+          toast(_('Synchronisation via l’API Touraty (compte facultatif) : prévue à l’intégration.'), 'cloud');
         };
       },
     };
@@ -1113,39 +1161,39 @@
     if (S.pages.length < T.stations.length) {
       var left = T.stations.length - S.pages.length;
       return {
-        title: 'Ijaza',
+        title: _('Ijaza'),
         tab: 'pass',
-        html: '<div class="ijaza-wrap"><a class="icon-btn dark" href="#/passeport" aria-label="Retour">' + icon('back') + '</a>' +
-          '<div class="ijaza-locked">' + icon('lock', 'style="width:48px;height:48px;margin:0 auto;color:var(--gold)"') + '<h2>Ijaza scellée</h2>' +
-          '<p>Encore ' + left + ' feuillet' + (left > 1 ? 's' : '') + ' à retrouver. L’Ijaza était l’autorisation qu’un maître remettait à son élève pour transmettre un savoir.</p>' +
-          '<a class="btn btn-gold" href="#/parcours">Continuer la quête</a></div></div>',
+        html: '<div class="ijaza-wrap"><a class="icon-btn dark" href="#/passeport" aria-label="' + esc(_('Retour')) + '">' + icon('back') + '</a>' +
+          '<div class="ijaza-locked">' + icon('lock', 'style="width:48px;height:48px;margin:0 auto;color:var(--gold)"') + '<h2>' + _('Ijaza scellée') + '</h2>' +
+          '<p>' + _('Feuillets restants : {n}.', { n: left }) + ' ' + _('L’Ijaza était l’autorisation qu’un maître remettait à son élève pour transmettre un savoir.') + '</p>' +
+          '<a class="btn btn-gold" href="#/parcours">' + _('Continuer la quête') + '</a></div></div>',
       };
     }
     var lv = levelOf(S.xp);
-    var date = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    var date = T.fmtDate(new Date(), { day: 'numeric', month: 'long', year: 'numeric' });
     track('earned', 'ijaza');
     return {
-      title: 'Ijaza',
+      title: _('Ijaza'),
       full: true,
       html:
-        '<div class="ijaza-wrap"><a class="icon-btn dark" href="#/passeport" aria-label="Retour">' + icon('back') + '</a>' +
-        (S.name ? '' : '<label class="sr-only" for="iname">Ton prénom</label><input id="iname" data-iname placeholder="Écris ton prénom pour le certificat" maxlength="24" style="margin-bottom:12px;height:46px;border-radius:12px;border:0;padding:0 14px;font:inherit">') +
-        '<article class="ijaza" aria-label="Certificat Ijaza">' + cornerSVG('tl') + cornerSVG('tr') + cornerSVG('bl') + cornerSVG('br') +
-        '<p class="ar" lang="ar">إجازة</p><h1>Ijaza</h1><p class="sub">Certificat de talib · Médersa Mérinide de Salé</p>' +
-        '<p>Nous attestons que</p><div class="name" data-cname>' + esc(S.name || 'Talib') + '</div>' +
-        '<p>a retrouvé les sept feuillets du Livre des Étoiles et parcouru la médersa fondée par le sultan Abou al-Hassan.</p>' +
-        '<div class="wax">' + '<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="' + star8(20, 20, 17) + '" fill="#E9A493"/><polygon points="' + star8(20, 20, 8) + '" fill="#9E3526"/></svg></div>' +
-        '<p class="meta">Salé, le ' + date + ' · Rang : ' + lv.cur.name + ' · ' + S.xp + ' XP</p></article>' +
-        '<div class="ijaza-actions"><button class="btn btn-gold btn-block" data-act="share">' + icon('share') + 'Partager mon Ijaza</button>' +
-        '<a class="btn btn-light btn-block" href="#/accueil">Retour à l’accueil</a></div></div>',
+        '<div class="ijaza-wrap"><a class="icon-btn dark" href="#/passeport" aria-label="' + esc(_('Retour')) + '">' + icon('back') + '</a>' +
+        (S.name ? '' : '<label class="sr-only" for="iname">' + _('Ton prénom') + '</label><input id="iname" data-iname dir="auto" placeholder="' + esc(_('Écris ton prénom pour le certificat')) + '" maxlength="24" style="margin-bottom:12px;height:46px;border-radius:12px;border:0;padding:0 14px;font:inherit">') +
+        '<article class="ijaza" aria-label="' + esc(_('Certificat Ijaza')) + '">' + cornerSVG('tl') + cornerSVG('tr') + cornerSVG('bl') + cornerSVG('br') +
+        '<p class="ar" lang="ar">إجازة</p><h1>' + _('Ijaza') + '</h1><p class="sub">' + _('Certificat de talib · Médersa Mérinide de Salé') + '</p>' +
+        '<p>' + _('Nous attestons que') + '</p><div class="name" data-cname dir="auto">' + esc(S.name || _('Talib')) + '</div>' +
+        '<p>' + _('a retrouvé les sept feuillets du Livre des Étoiles et parcouru la médersa fondée par le sultan Abou al-Hassan.') + '</p>' +
+        '<div class="wax"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="' + star8(20, 20, 17) + '" fill="#E9A493"/><polygon points="' + star8(20, 20, 8) + '" fill="#9E3526"/></svg></div>' +
+        '<p class="meta">' + _('Salé, le {d}', { d: date }) + ' · ' + _('Rang : {r}', { r: lv.cur.name }) + ' · <bdi>' + S.xp + ' XP</bdi></p></article>' +
+        '<div class="ijaza-actions"><button class="btn btn-gold btn-block" data-act="share">' + icon('share') + _('Partager mon Ijaza') + '</button>' +
+        '<a class="btn btn-light btn-block" href="#/accueil">' + _('Retour à l’accueil') + '</a></div></div>',
       mount: function (el) {
         var ii = el.querySelector('[data-iname]');
-        if (ii) ii.oninput = function () { S.name = ii.value.trim(); save(); el.querySelector('[data-cname]').textContent = S.name || 'Talib'; };
+        if (ii) ii.oninput = function () { S.name = ii.value.trim(); save(); el.querySelector('[data-cname]').textContent = S.name || _('Talib'); };
         el.querySelector('[data-act="share"]').onclick = function () {
-          var text = (S.name || 'Un talib') + ' a obtenu son Ijaza à la Médersa Mérinide de Salé avec Talib 1341 !';
+          var text = _('{name} a obtenu son Ijaza à la Médersa Mérinide de Salé avec Talib 1341 !', { name: S.name || _('Un talib') });
           track('shared', 'ijaza');
-          if (navigator.share) navigator.share({ title: 'Mon Ijaza · Talib 1341', text: text }).catch(function () {});
-          else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Texte copié : colle-le où tu veux !', 'share'); });
+          if (navigator.share) navigator.share({ title: _('Mon Ijaza · Talib 1341'), text: text }).catch(function () {});
+          else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast(_('Texte copié : colle-le où tu veux !'), 'share'); });
           else toast(text, 'share');
         };
       },
@@ -1163,41 +1211,43 @@
 
   function about() {
     return {
-      title: 'Réglages',
+      title: _('Réglages'),
       tab: 'home',
       html:
         '<div>' + topbar() +
-        '<div class="page-head"><p class="eyebrow">Réglages</p><h1 class="h-display h1">Accessibilité & confidentialité</h1></div>' +
-        '<div class="section-title" style="padding:0 20px"><h2>Accessibilité</h2></div>' +
+        '<div class="page-head"><p class="eyebrow">' + _('Réglages') + '</p><h1 class="h-display h1">' + _('Langue, accessibilité & confidentialité') + '</h1></div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>' + _('Langue') + '</h2></div>' +
+        '<div style="padding:0 20px">' + T.langSwitch('block') + '</div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>' + _('Accessibilité') + '</h2></div>' +
         '<div class="settings-card">' +
-        switchRow('largeText', 'text', 'Texte agrandi', 'Augmente la taille de tous les textes.') +
-        switchRow('reduceMotion', 'eye', 'Réduire les animations', 'Pour les personnes sensibles au mouvement.') +
-        switchRow('sound', 'volume', 'Sons', 'Effets sonores discrets, générés sur l’appareil.') +
-        switchRow('audio', 'volume', 'Audio-description', 'Récits lus à voix haute, descriptions des visuels.') + '</div>' +
-        '<div class="section-title" style="padding:0 20px"><h2>Confidentialité</h2></div>' +
+        switchRow('largeText', 'text', _('Texte agrandi'), _('Augmente la taille de tous les textes.')) +
+        switchRow('reduceMotion', 'eye', _('Réduire les animations'), _('Pour les personnes sensibles au mouvement.')) +
+        switchRow('sound', 'volume', _('Sons'), _('Effets sonores discrets, générés sur l’appareil.')) +
+        switchRow('audio', 'volume', _('Audio-description'), _('Récits lus à voix haute, descriptions des visuels.')) + '</div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>' + _('Confidentialité') + '</h2></div>' +
         '<div class="settings-card">' +
-        switchRow('analytics', 'shield', 'Statistiques anonymes', 'Événements d’usage sans identité, pour piloter le site.') +
-        switchRow('location', 'pin', 'Localisation', 'Utilisée sur l’appareil uniquement.') +
-        switchRow('camera', 'camera', 'Caméra', 'Lentille du temps ; aucune image n’est envoyée.') + '</div>' +
-        '<div class="section-title" style="padding:0 20px"><h2>Ce qui est transmis</h2><span class="muted small">démo</span></div>' +
-        '<div class="event-log" data-log>' + (events.length ? events.slice(-14).reverse().map(eventLine).join('') : '<div>Aucun événement pour l’instant.</div>') + '</div>' +
-        '<p class="about-text small muted" style="margin-top:8px">Événements anonymes au format xAPI, destinés au tableau de bord du site via Touraty Morocco. Jamais de nom, de position précise ni de texte libre.</p>' +
-        '<div class="section-title" style="padding:0 20px"><h2>Mode démonstration</h2></div>' +
+        switchRow('analytics', 'shield', _('Statistiques anonymes'), _('Événements d’usage sans identité, pour piloter le site.')) +
+        switchRow('location', 'pin', _('Localisation'), _('Utilisée sur l’appareil uniquement.')) +
+        switchRow('camera', 'camera', _('Caméra'), _('Lentille du temps ; aucune image n’est envoyée.')) + '</div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>' + _('Ce qui est transmis') + '</h2><span class="muted small">' + _('démo') + '</span></div>' +
+        '<div class="event-log" data-log dir="ltr">' + (events.length ? events.slice(-14).reverse().map(eventLine).join('') : '<div>' + _('Aucun événement pour l’instant.') + '</div>') + '</div>' +
+        '<p class="about-text small muted" style="margin-top:8px">' + _('Événements anonymes au format xAPI, destinés au tableau de bord du site via Touraty Morocco. Jamais de nom, de position précise ni de texte libre.') + '</p>' +
+        '<div class="section-title" style="padding:0 20px"><h2>' + _('Mode démonstration') + '</h2></div>' +
         '<div class="settings-card">' +
-        '<div class="toggle-row"><span class="ic">' + icon('lock') + '</span><span class="txt"><b id="lbl-unlock">Débloquer toutes les étapes</b><small>Pour explorer librement la maquette.</small></span>' +
+        '<div class="toggle-row"><span class="ic">' + icon('lock') + '</span><span class="txt"><b id="lbl-unlock">' + _('Débloquer toutes les étapes') + '</b><small>' + _('Pour explorer librement la maquette.') + '</small></span>' +
         '<label class="switch"><input type="checkbox" data-unlock aria-labelledby="lbl-unlock"' + (S.unlockAll ? ' checked' : '') + '><span></span></label></div>' +
-        '<div class="toggle-row"><span class="ic">' + icon('refresh') + '</span><span class="txt"><b>Réinitialiser la quête</b><small>Efface la progression stockée sur cet appareil.</small></span>' +
-        '<button class="btn btn-ghost danger" data-act="reset" style="min-height:40px;padding:0 14px">Effacer</button></div></div>' +
-        '<div class="section-title" style="padding:0 20px"><h2>À propos</h2></div>' +
-        '<div class="about-text"><p><b>Talib 1341</b> est une maquette interactive préparée pour l’AMI « Gamification Lab » (Domaine B) — Médersa Mérinide de Salé.</p>' +
-        '<p>Les illustrations sont des créations stylisées ; la « restitution 1341 » est hypothétique. Les contenus historiques sont issus de sources publiques et seront validés par un comité scientifique avant diffusion. Nour et le Livre des Étoiles sont des fictions pédagogiques.</p></div>' +
-        '<div class="section" style="text-align:center"><a class="link-btn" href="#/bienvenue">Revoir l’écran d’accueil</a></div></div>',
+        '<div class="toggle-row"><span class="ic">' + icon('refresh') + '</span><span class="txt"><b>' + _('Réinitialiser la quête') + '</b><small>' + _('Efface la progression stockée sur cet appareil.') + '</small></span>' +
+        '<button class="btn btn-ghost danger" data-act="reset" style="min-height:40px;padding:0 14px">' + _('Effacer') + '</button></div></div>' +
+        '<div class="section-title" style="padding:0 20px"><h2>' + _('À propos') + '</h2></div>' +
+        '<div class="about-text"><p>' + _('Talib 1341 est une maquette interactive préparée pour l’AMI « Gamification Lab » (Domaine B) — Médersa Mérinide de Salé.') + '</p>' +
+        '<p>' + _('Les illustrations sont des créations stylisées ; la « restitution 1341 » est hypothétique. Les contenus historiques sont issus de sources publiques et seront validés par un comité scientifique avant diffusion. Nour et le Livre des Étoiles sont des fictions pédagogiques.') + '</p></div>' +
+        '<div class="section" style="text-align:center"><a class="link-btn" href="#/bienvenue">' + _('Revoir l’écran d’accueil') + '</a></div></div>',
       mount: function (el) {
         bindSwitches(el);
         var u = el.querySelector('[data-unlock]');
-        u.onchange = function () { S.unlockAll = u.checked; save(); toast(u.checked ? 'Toutes les étapes sont accessibles.' : 'Progression normale rétablie.', 'lock'); };
+        u.onchange = function () { S.unlockAll = u.checked; save(); toast(u.checked ? _('Toutes les étapes sont accessibles.') : _('Progression normale rétablie.'), 'lock'); };
         el.querySelector('[data-act="reset"]').onclick = function () {
-          if (!window.confirm('Effacer toute la progression de cet appareil ?')) return;
+          if (!window.confirm(_('Effacer toute la progression de cet appareil ?'))) return;
           try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
           S = defaults();
           chatLog = [];
@@ -1221,7 +1271,7 @@
     navigator.serviceWorker.register('sw.js').catch(function () { /* hors ligne non critique */ });
   }
 
-  // Pilotage depuis la page de présentation (iframe) : navigation et remise à zéro.
+  // Pilotage depuis la page de présentation (iframe) : navigation, langue et remise à zéro.
   window.addEventListener('message', function (ev) {
     if (window.parent === window || ev.source !== window.parent) return;
     var d = ev.data;
@@ -1231,6 +1281,8 @@
       S.unlockAll = true; // raccourcis de démonstration : toutes les étapes accessibles
       save();
       location.hash = d.hash;
+    } else if (d.type === 'talib:lang' && typeof d.lang === 'string') {
+      T.setLang(d.lang);
     } else if (d.type === 'talib:reset') {
       try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
       S = defaults();

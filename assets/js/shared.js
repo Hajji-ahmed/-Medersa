@@ -84,13 +84,23 @@ window.TALIB = window.TALIB || {};
   };
 
   /* ------------------------- Nour ------------------------- */
+  // Normalisation commune au français, à l'anglais et à l'arabe
+  // (accents, voyelles brèves, formes de l'alif, tâ marbûta, alif maqsûra).
   function norm(t) {
-    return ' ' + String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ') + ' ';
+    return ' ' + String(t).toLowerCase().normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[آأإٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^a-z0-9ء-ي]+/g, ' ') + ' ';
   }
-  var KB = null;
+  var AR = /[ء-ي]/;
+  var KB = null, KBsrc = null;
   // Appariement sur un corpus de fiches vérifiées (maquette). Retourne la fiche, ou null hors corpus.
   T.nourAnswer = function (q) {
-    if (!KB) {
+    if (!KB || KBsrc !== T.nour) {
+      KBsrc = T.nour;
       KB = T.nour.kb.map(function (e) {
         var uniq = function (arr) { var o = {}; arr.forEach(function (k) { o[norm(k).trim()] = 1; }); return Object.keys(o); };
         var strong = uniq(e.strong);
@@ -100,8 +110,10 @@ window.TALIB = window.TALIB || {};
     var n = norm(q), best = null, bs = 0;
     KB.forEach(function (e) {
       var sc = 0;
-      e.strong.forEach(function (k) { if (n.indexOf(' ' + k) !== -1) sc += 2; });
-      e.weak.forEach(function (k) { if (n.indexOf(' ' + k) !== -1) sc += 1; });
+      // Mots arabes : recherche dans le mot (préfixes al-, wa-, bi-…) ; ailleurs : début de mot.
+      var has = function (k) { return AR.test(k) ? n.indexOf(k) !== -1 : n.indexOf(' ' + k) !== -1; };
+      e.strong.forEach(function (k) { if (has(k)) sc += 2; });
+      e.weak.forEach(function (k) { if (has(k)) sc += 1; });
       if (sc > bs) { bs = sc; best = e; }
     });
     return bs >= 2 ? best : null; // un seul mot-clé faible ne suffit pas : mieux vaut avouer ne pas savoir

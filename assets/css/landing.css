@@ -43,6 +43,7 @@ body.landing { background: var(--cream); }
 .phone-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .phone-tools button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font-size: .78rem; font-weight: 700; cursor: pointer; color: var(--ink-2); }
 .phone-tools button:hover { border-color: var(--green); color: var(--green); }
+.phone-tools button[lang="ar"] { font-family: 'IBM Plex Sans Arabic', var(--f-ui); }
 .feed { width: 362px; border-radius: 14px; background: #1E1611; color: #CDE7DA; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .7rem; padding: 10px 12px; height: 118px; overflow: hidden; }
 .feed .h { color: #E9C77A; font-weight: 700; margin-bottom: 4px; font-family: var(--f-ui); font-size: .72rem; letter-spacing: .04em; }
 .feed div.e { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: enter .3s both; }

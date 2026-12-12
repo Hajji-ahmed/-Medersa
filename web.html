@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Talib 1341 · Édition Web · Médersa Mérinide de Salé</title>
-  <meta name="description" content="Jeu d'exploration de la Médersa Mérinide de Salé, version Web : déplacez le talib, parlez aux personnages, résolvez les énigmes et retrouvez les sept feuillets du Livre des Étoiles.">
+  <meta name="description" content="Jeu d'exploration de la Médersa Mérinide de Salé, version Web (français, arabe, anglais) : déplacez le talib, parlez aux personnages, résolvez les énigmes et retrouvez les sept feuillets du Livre des Étoiles.">
   <meta name="theme-color" content="#1A120C">
   <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/web.css">
 </head>
 <body class="web">
-  <main class="stage" id="stage" aria-label="Scène de jeu">
+  <main class="stage" id="stage" dir="ltr" aria-label="Scène de jeu" data-i18n-aria-label="Scène de jeu">
     <div class="world" id="world">
       <div class="layer back" id="layer-back"></div>
       <div class="layer main" id="layer-main"></div>
@@ -19,46 +19,42 @@
   </main>
   <div class="prompt" id="prompt" hidden></div>
 
-  <header class="hud" aria-label="Interface de jeu">
-    <a class="hud-brand" href="index.html" title="Présentation du projet"><img src="assets/img/icon.svg" alt=""><span><b>Talib 1341</b><small>Édition Web</small></span></a>
-    <div class="hud-obj"><div><span>Objectif</span><b id="obj"></b></div></div>
+  <header class="hud" aria-label="Interface de jeu" data-i18n-aria-label="Interface de jeu">
+    <a class="hud-brand" href="index.html"><img src="assets/img/icon.svg" alt=""><span><b id="hud-brand-name">Talib 1341</b><small id="hud-ed">Édition Web</small></span></a>
+    <div class="hud-obj"><div><span data-i18n="Objectif">Objectif</span><b id="obj"></b></div></div>
     <div class="hud-right">
-      <div class="leaves" id="leaves" aria-label="Feuillets retrouvés"></div>
-      <span class="xp-chip" id="xp"></span>
-      <button class="hud-btn" id="btn-nour" title="Demander à Nour (N)" aria-label="Demander à Nour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><kbd>N</kbd></button>
-      <button class="hud-btn" id="btn-journal" title="Journal (J)" aria-label="Journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/></svg><kbd>J</kbd></button>
-      <button class="hud-btn" id="btn-carte" title="Carte (M)" aria-label="Carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><kbd>M</kbd></button>
-      <button class="hud-btn" id="btn-son" title="Son" aria-label="Activer ou couper le son"></button>
-      <button class="hud-btn" id="btn-menu" title="Menu (Échap)" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="leaves" id="leaves" dir="ltr" aria-label="Feuillets retrouvés" data-i18n-aria-label="Feuillets retrouvés"></div>
+      <span class="xp-chip" id="xp" dir="ltr"></span>
+      <button class="hud-btn" id="btn-nour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><kbd>N</kbd></button>
+      <button class="hud-btn" id="btn-journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/></svg><kbd>J</kbd></button>
+      <button class="hud-btn" id="btn-carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><kbd>M</kbd></button>
+      <button class="hud-btn" id="btn-son"></button>
+      <button class="hud-btn hud-lang" id="btn-lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="code">FR</span></button>
+      <button class="hud-btn" id="btn-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </div>
   </header>
-  <div class="hud-hunt" id="hunt" hidden><span id="hunt-txt"></span><button id="hunt-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Indice</button></div>
-  <div class="controls-hint" aria-hidden="true"><span><kbd>←</kbd><kbd>→</kbd> ou <kbd>Q</kbd><kbd>D</kbd> marcher</span><span><kbd>E</kbd> agir</span><span><kbd>J</kbd> journal</span><span><kbd>M</kbd> carte</span><span><kbd>N</kbd> Nour</span><span>ou clic / toucher</span></div>
+  <div class="hud-hunt" id="hunt" hidden><span id="hunt-txt"></span><button id="hunt-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span id="hunt-hint-label">Indice</span></button></div>
+  <div class="controls-hint" id="controls" aria-hidden="true"></div>
 
   <section class="dialog" id="dialog" hidden aria-live="polite">
     <div class="portrait"></div>
-    <div class="body"><div class="who"></div><p class="text"></p><div class="choices"></div><div class="next" hidden>Continuer <kbd>E</kbd></div></div>
+    <div class="body"><div class="who"></div><p class="text"></p><div class="choices"></div><div class="next" hidden><span data-i18n="Continuer">Continuer</span> <kbd>E</kbd></div></div>
   </section>
 
   <div class="fade" id="fade"></div>
 
-  <section class="title" id="title" aria-label="Écran titre">
-    <div>
-      <p class="ar" lang="ar">المدرسة المرينية بسلا</p>
-      <h1>Talib <span>1341</span></h1>
-      <span class="ed">Édition Web · à distance</span>
-      <p class="lead">Salé, 1341. Explore la médersa du sultan Abou al-Hassan, parle à ses habitants, résous leurs énigmes et retrouve les sept feuillets perdus du Livre des Étoiles — avant de venir la découvrir en vrai.</p>
-      <div class="row"><label class="sr-only" for="t-name">Ton prénom</label><input id="t-name" maxlength="24" autocomplete="off" placeholder="Ton prénom (facultatif)"><button class="btn btn-gold" id="t-new">Commencer la quête</button><button class="btn btn-light" id="t-continue" hidden>Continuer</button></div>
-      <div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <kbd>Q</kbd><kbd>D</kbd></span><span>marcher (ou cliquer sur le sol)</span><span><kbd>E</kbd></span><span>parler, observer, entrer</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>journal, carte, demander à Nour</span><span><kbd>Échap</kbd></span><span>menu et pause</span></div>
-      <div class="links"><a href="app.html">Version mobile (visite sur site) →</a><a href="index.html">Présentation du projet</a></div>
-    </div>
+  <section class="title" id="title" aria-label="Écran titre" data-i18n-aria-label="Écran titre">
+    <div id="title-main"></div>
     <div class="cast" id="t-cast" aria-hidden="true"></div>
   </section>
 
-  <div class="rotate-hint"><div><p>La version Web se joue sur ordinateur ou tablette à l’horizontale.</p><p>Sur téléphone, essayez la <a href="app.html">version mobile</a>.</p></div></div>
+  <div class="rotate-hint"><div><p data-i18n="La version Web se joue sur ordinateur ou tablette à l’horizontale.">La version Web se joue sur ordinateur ou tablette à l’horizontale.</p><p><a href="app.html" data-i18n="Sur téléphone, essayez la version mobile →">Sur téléphone, essayez la version mobile →</a></p></div></div>
 
   <noscript><p style="color:#fff;padding:20px">Ce jeu nécessite JavaScript.</p></noscript>
   <script src="assets/js/content.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lang/ar.js"></script>
+  <script src="assets/js/lang/en.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
   <script src="assets/js/web-art.js"></script>

@@ -19,6 +19,9 @@
   document.querySelectorAll('[data-go]').forEach(function (b) {
     b.onclick = function () { send({ type: 'talib:go', hash: b.getAttribute('data-go') }); };
   });
+  document.querySelectorAll('[data-lang]').forEach(function (b) {
+    b.onclick = function () { send({ type: 'talib:lang', lang: b.getAttribute('data-lang') }); };
+  });
   var rs = document.querySelector('[data-reset]');
   if (rs) rs.onclick = function () { send({ type: 'talib:reset' }); feed.innerHTML = ''; };
 

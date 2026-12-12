@@ -35,10 +35,10 @@ TALIB.profiles = [
 
 TALIB.languages = [
   { id: 'fr', label: 'Français', ready: true },
-  { id: 'ar', label: 'العربية', ready: false },
+  { id: 'ar', label: 'العربية', ready: true },
   { id: 'ary', label: 'Darija', ready: false },
   { id: 'zgh', label: 'Tamazight', ready: false },
-  { id: 'en', label: 'English', ready: false },
+  { id: 'en', label: 'English', ready: true },
   { id: 'es', label: 'Español', ready: false },
 ];
 
@@ -262,7 +262,7 @@ TALIB.nour = {
   ],
   fallback: "Bonne question ! Je préfère ne pas inventer : je ne parle que de ce que les historiens du projet ont vérifié. Essaie une question sur le fondateur, les étudiants, le zellige, le cèdre ou la terrasse — ou demande à un médiateur sur place.",
   kb: [
-    { id: 'fondateur', strong: ['fond', 'sultan', 'abou', 'abu', 'hassan', 'hasan', 'construit', 'bâti', 'bati', 'qui a'], weak: ['roi'], a: "La médersa a été fondée par le sultan mérinide Abou al-Hassan Ali, qui a régné de 1331 à 1351. On l'appelle d'ailleurs aussi « médersa Abou al-Hassan »." },
+    { id: 'fondateur', strong: ['fond', 'sultan', 'abou al', 'abu', 'hassan', 'hasan', 'construit', 'bâti', 'bati', 'qui a'], weak: ['roi'], a: "La médersa a été fondée par le sultan mérinide Abou al-Hassan Ali, qui a régné de 1331 à 1351. On l'appelle d'ailleurs aussi « médersa Abou al-Hassan »." },
     { id: 'date', strong: ['quand', 'date', 'année', 'annee', 'siècle', 'siecle', '1341', '1333', 'âge', 'age', 'vieille', 'ancien'], weak: [], a: "D'après les inscriptions, les travaux ont commencé vers 1332-1333 (inscription de l'auvent d'entrée) et se sont achevés en 1341-1342 (plaque de fondation en marbre de la galerie nord-ouest). La médersa a donc près de 700 ans !" },
     { id: 'medersa', strong: ['servait', 'sert', 'rôle', 'role', 'fonction', 'école', 'ecole', 'apprend', 'enseign', 'cours', 'collège', 'college'], weak: ['médersa', 'medersa', 'madrasa'], a: "Une médersa est un collège où logeaient et étudiaient les tolba. On y apprenait le Coran, le droit (fiqh), la grammaire arabe… Les leçons se donnaient dans la salle de prière ou autour de la cour." },
     { id: 'tolba', strong: ['vivai', 'vie', 'chambre', 'cellule', 'dorm', 'loge', 'tolba', 'talib', 'élève', 'eleve', 'nuit', 'mange', 'fenêtre', 'fenetre'], weak: ['étudiant', 'etudiant'], a: "Les tolba logeaient dans de petites cellules aux étages. Particularité de Salé : ces chambres n'ont pas de fenêtres donnant sur la cour. Le logement était gratuit, offert par le sultan aux étudiants venus parfois de loin." },
@@ -280,3 +280,9 @@ TALIB.nour = {
     { id: 'salut', strong: ['bonjour', 'salam', 'salut', 'hello', 'bonsoir', 'merci', 'ça va', 'ca va'], weak: [], a: "Salam ! Ravi de t'accompagner. Pose-moi une question sur la médersa, ses bâtisseurs ou ses étudiants." },
   ],
 };
+
+// Base française figée : les traductions (lang/ar.js, lang/en.js) s'appliquent dessus par identifiant.
+TALIB.BASE = JSON.parse(JSON.stringify({
+  site: TALIB.site, levels: TALIB.levels, profiles: TALIB.profiles, languages: TALIB.languages,
+  badges: TALIB.badges, stations: TALIB.stations, facts: TALIB.facts, nour: TALIB.nour,
+}));

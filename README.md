@@ -9,6 +9,10 @@ La solution existe en **deux versions** qui partagent le récit, les contenus va
 - **Version mobile** (`app.html`), pour la **visite sur site** : étapes géolocalisées, Lentille du temps en réalité augmentée, hors ligne.
 - **Version Web** (`web.html`), pour jouer **à distance** (avant la visite, en classe, depuis l’étranger) : un jeu d’exploration où l’on déplace le talib dans la médersa, avec dialogues à choix et mini-jeux à la souris.
 
+Les deux versions sont **trilingues — français, arabe et anglais** : le visiteur choisit sa langue dès l’écran d’accueil (puis à tout moment dans l’en-tête ou les réglages). L’arabe s’affiche de droite à gauche avec des polices dédiées, et Nour comprend les questions posées dans les trois langues.
+
+![Le même écran en français, en arabe et en anglais](docs/captures/planche-langues.png)
+
 La version Web se termine par un **code de passage** ; saisi sur place dans la version mobile, il débloque le badge « Voyageur du temps », ce qui permet de mesurer les visites générées par le jeu en ligne.
 
 ![Six écrans de la version mobile](docs/captures/planche-maquette.png)
@@ -69,6 +73,20 @@ Le texte de la **note méthodologique** (partie C du dossier, 40 points de la gr
 
 Contrôles : ← → ou Q / D pour marcher, E pour agir, J journal des savoirs, M carte (voyage rapide), N demander à Nour, Échap menu. Tout se joue aussi à la souris ou au doigt. La progression est sauvegardée sur l’appareil. Sons d’ambiance et effets générés par le navigateur (aucun fichier audio).
 
+## Langues
+
+| | Français | العربية | English |
+|---|---|---|---|
+| Interface (505 phrases) | langue source | ✓ (droite à gauche) | ✓ |
+| Récits, missions, quiz, frise, badges | ✓ | ✓ | ✓ |
+| Agent Nour (questions et réponses) | ✓ | ✓ | ✓ |
+
+- Le choix est mémorisé sur l’appareil et partagé entre la version mobile et la version Web.
+- Mise en page miroir en arabe (sens de lecture, flèches, chiffres isolés) ; les décors, le plan, la lentille et le puzzle restent orientés comme le monument.
+- Polices : Amiri (titres) et IBM Plex Sans Arabic (interface) pour l’arabe ; Cormorant Garamond et Manrope pour le français et l’anglais.
+- Ajouter ou relire une langue : `assets/js/lang/<code>.js` (interface indexée sur le texte français, contenus indexés par identifiant), puis `node tools/i18n-check.js` signale toute phrase manquante.
+- Les traductions de la maquette sont à faire relire par des traducteurs natifs avant diffusion ; darija, tamazight et espagnol sont prévus ensuite.
+
 ## Parcours de démonstration (5 min)
 
 1. Ouvrir `index.html` et jouer dans le téléphone (version mobile) : *Commencer l’aventure* → profil → autorisations.
@@ -93,14 +111,17 @@ assets/
   js/content.js         contenus : étapes, missions, quiz, corpus de Nour
   js/app.js             version mobile (routage, état, missions, récompenses, événements)
   js/shared.js          commun aux deux versions : sons, agent Nour, code de passage
+  js/i18n.js            langues : choix, sens d'écriture, application des traductions
+  js/lang/ar.js, en.js  traductions arabe et anglaise (interface + contenus)
   js/web.js             version Web (déplacements, dialogues, mini-jeux, journal, carte)
   js/web-art.js         décors et personnages de la version Web (SVG générés)
   js/icons.js           icônes
   js/dashboard.js       console (données simulées déterministes)
   js/landing.js         page de présentation
   img/                  illustrations SVG originales + icônes
-  fonts/                Cormorant Garamond, Manrope, Amiri (licence OFL)
+  fonts/                Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic (licence OFL)
 tools/generate-illustrations.js   génère les illustrations SVG
+tools/i18n-check.js               vérifie que chaque phrase est traduite
 docs/                   note méthodologique, manifeste Touraty, captures
 ```
 
@@ -124,9 +145,9 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 | Nour | Appariement par mots-clés sur fiches vérifiées | LLM + recherche dans le corpus validé (RAG), garde-fous, citations, voix ; FR, AR, darija |
 | Contenus | `content.js` | CMS (export JSON), validation par le comité scientifique |
 | Données | Événements affichés localement | Collecte xAPI anonyme vers Touraty, agrégation, console du site |
-| Langues | Français | Arabe, darija, tamazight, anglais, espagnol |
+| Langues | Français, arabe, anglais | + darija, tamazight, espagnol ; relecture par des traducteurs natifs |
 
 ## Licences
 
 - Code et illustrations : © [Nom du studio], tous droits réservés (à préciser).
-- Polices : Cormorant Garamond, Manrope et Amiri sous SIL Open Font License 1.1 (voir `assets/fonts/LICENSE-*.txt`).
+- Polices : Cormorant Garamond, Manrope, Amiri et IBM Plex Sans Arabic sous SIL Open Font License 1.1 (voir `assets/fonts/LICENSE-*.txt`).

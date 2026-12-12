@@ -42,7 +42,7 @@ Le tout est porté par un **storytelling** commun et un **parcours gamifié** (p
 
 - **Intégration** : module autonome décrit par un manifeste (`docs/touraty-module.json`), connexion unique Touraty facultative, contenus séparés du code et prêts pour un CMS, événements au format xAPI.
 - **Sécurité et confidentialité** : aucun compte requis, progression stockée sur l’appareil, consentement explicite, statistiques anonymes et désactivables, ni position précise ni texte libre transmis, conformité loi 09-08 (CNDP), hébergement au Maroc `[à confirmer]`.
-- **Accessibilité** : application web installable (PWA) compatible avec tous les smartphones et tablettes, fonctionnement hors ligne, texte agrandi, audio-description, animations réduites, mode sans caméra, langues FR puis AR, darija, tamazight, EN, ES.
+- **Accessibilité** : application web installable (PWA) compatible avec tous les smartphones et tablettes, fonctionnement hors ligne, texte agrandi, audio-description, animations réduites, mode sans caméra ; français, arabe et anglais au choix dès la maquette (arabe en droite à gauche), puis darija, tamazight et espagnol.
 - **Expérience utilisateur** : parcours de 35 à 60 min selon le profil, retour immédiat, aucune impasse (indices, mode à distance), identité visuelle tirée des matières de la médersa.
 
 ## 4. Démarche, phasage et calendrier
