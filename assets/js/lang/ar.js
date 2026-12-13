@@ -675,6 +675,8 @@ TALIB.I18N.ar = {
   "Clique sur les étincelles dorées": "انقر على الشرارات الذهبية",
   "Ce motif ne s’emboîte pas ici… sa case s’allume en doré.": "هذا الشكل لا يتلاءم هنا… خانته تضيء بالذهبي.",
   "Glisse chaque carreau sur la case où son motif apparaît en filigrane : il se tourne tout seul dans le bon sens.": "اسحب كل زليجة إلى الخانة التي يظهر فيها شكلها باهتًا: ستدور وحدها في الاتجاه الصحيح.",
+  "Les trois repères : {n}/3": "المعالم الثلاثة: {n}/3",
+  "Regarde le paysage et clique sur les trois étincelles dorées : le minaret, le fleuve Bou Regreg et la tour de Rabat.": "انظر إلى المنظر وانقر على الشرارات الذهبية الثلاث: الصومعة، ونهر أبي رقراق، وبرج الرباط.",
 };
 
 TALIB.TR.ar = {

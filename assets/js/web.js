@@ -259,6 +259,7 @@
           act: function () {
             if (done('terrasse')) return learn('astrolabe');
             if (!S.flags.astro) return talk([{ who: 'player', t: N_('Un astrolabe ! Nour saura sûrement à quoi il sert.') }]);
+            if (W3) { var nx = SKY.filter(function (x) { return !(S.flags.skyFound && S.flags.skyFound[x.id]); })[0]; if (nx) W3.hint(nx.id); return; }
             astroGame();
           } },
         { id: 'muwaqqit', x: 1430, w: 90, h: 180, label: N_('Parler au muwaqqit'), quest: function () { return !S.flags.metMuwaqqit; }, act: function () { talkMuwaqqit(); } },
@@ -278,6 +279,13 @@
     },
   };
 
+  // Terrasse (3D) : les trois repères à viser, comme la chasse de la cour.
+  var SKY = [{ id: 'minaret' }, { id: 'regreg' }, { id: 'rabat' }];
+  function activeHunt() {
+    if (cur && cur.id === 'cour' && S.flags.hunt && !done('cour')) return { list: HUNT, key: 'huntFound', title: N_('Les quatre arts : {n}/4'), total: 4 };
+    if (W3 && cur && cur.id === 'terrasse' && S.flags.astro && !done('terrasse')) return { list: SKY, key: 'skyFound', title: N_('Les trois repères : {n}/3'), total: 3 };
+    return null;
+  }
   var HUNT = [
     { id: 'zellige', x: 1170, y: 540, riddle: N_('Une colonne habillée de terre émaillée') },
     { id: 'stuc', x: 1040, y: 330, riddle: N_('Un mur sculpté comme une dentelle') },
@@ -864,7 +872,8 @@
       { who: 'nour', t: N_('Le vent a emporté le dernier feuillet… Le muwaqqit a laissé son astrolabe : vise avec l’alidade les trois repères du paysage.') },
       { fn: function () { S.flags.astro = true; save(); learn('astrolabe', true); } },
       { who: 'nour', t: N_('Quand tu les auras trouvés, le feuillet apparaîtra. C’est la règle du Livre !') },
-    ]);
+      { fn: function () { return W3 ? [{ who: 'nour', t: N_('Regarde le paysage et clique sur les trois étincelles dorées : le minaret, le fleuve Bou Regreg et la tour de Rabat.') }] : []; } },
+    ], function () { if (W3) { W3.huntView(); huntSync(); updateHUD(); } });
   }
 
   /* ================================================================== */
@@ -1012,21 +1021,31 @@
   function startHunt() { S.flags.hunt = true; save(); if (W3) W3.huntView(); huntSync(); updateHUD(); track('attempted', 'mission:cour'); }
   // Met à jour la chasse selon la scène : boutons en 2D, objets cliquables en 3D.
   function huntSync() {
-    var on = !!(cur && cur.id === 'cour' && S.flags.hunt && !done('cour'));
     S.flags.huntFound = S.flags.huntFound || {};
     if (W3) {
-      document.body.classList.toggle('hunting', on);
-      W3.setHunt(on ? {
-        left: HUNT.filter(function (x) { return !S.flags.huntFound[x.id]; }).map(function (x) { return x.id; }),
-        found: HUNT.filter(function (x) { return S.flags.huntFound[x.id]; }).map(function (x) { return x.id; }),
+      var ah = activeHunt();
+      document.body.classList.toggle('hunting', !!ah);
+      if (ah) S.flags[ah.key] = S.flags[ah.key] || {};
+      W3.setHunt(ah ? {
+        left: ah.list.filter(function (x) { return !S.flags[ah.key][x.id]; }).map(function (x) { return x.id; }),
+        found: ah.list.filter(function (x) { return S.flags[ah.key][x.id]; }).map(function (x) { return x.id; }),
       } : null);
       return;
     }
     if (cur && cur.id === 'cour') buildHunt(); else { document.body.classList.remove('hunting'); huntEls.forEach(function (e) { e.remove(); }); huntEls = []; }
   }
   // Pendant la chasse, on se retrouve au centre de la cour, face aux quatre arts.
-  function courHuntView() { if (W3 && cur && cur.id === 'cour' && S.flags.hunt && !done('cour')) W3.huntView(); }
+  function courHuntView() { if (W3 && activeHunt()) W3.huntView(); }
   function huntFind(id) {
+    var ah = activeHunt();
+    if (W3 && ah && ah.key === 'skyFound') {
+      if (!canMove() || S.flags.skyFound[id]) return;
+      S.flags.skyFound[id] = true; save();
+      learn(id); track('found', 'hotspot:terrasse:' + id);
+      huntSync(); updateHUD();
+      if (SKY.every(function (x) { return S.flags.skyFound[x.id]; })) setTimeout(function () { completeStation('terrasse', {}); }, 900);
+      return;
+    }
     if (!canMove() || !S.flags.hunt || done('cour')) return;
     S.flags.huntFound = S.flags.huntFound || {};
     if (S.flags.huntFound[id]) return;
@@ -1066,20 +1085,22 @@
       return;
     }
     $('#hunt-hint').hidden = false;
-    var on = cur && cur.id === 'cour' && S.flags.hunt && !done('cour');
-    bar.hidden = !on;
-    if (!on) return;
-    var n = HUNT.filter(function (x) { return S.flags.huntFound && S.flags.huntFound[x.id]; }).length;
-    var next = HUNT.filter(function (x) { return !(S.flags.huntFound && S.flags.huntFound[x.id]); })[0];
-    // les quatre arts nommés, cochés quand ils sont trouvés ; un clic oriente le regard (compte comme indice)
-    $('#hunt-txt').innerHTML = '<b>' + esc(_('Les quatre arts : {n}/4', { n: n })) + '</b> <span class="hunt-tip">' + esc(_('Clique sur les étincelles dorées')) + '</span><span class="hunt-chips">' +
-      HUNT.map(function (x) { var got = S.flags.huntFound && S.flags.huntFound[x.id]; return '<button type="button" data-hunt="' + x.id + '" class="' + (got ? 'got' : '') + '"' + (got ? ' disabled' : '') + '>' + (got ? icon('check') : '') + esc(fact(x.id)[0]) + '</button>'; }).join('') + '</span>';
+    var ah = activeHunt();
+    bar.hidden = !ah;
+    if (!ah) return;
+    var F = S.flags[ah.key] || {}, LIST = ah.list;
+    var n = LIST.filter(function (x) { return F[x.id]; }).length;
+    // les éléments à trouver, nommés et cochés ; un clic oriente le regard (compte comme indice)
+    $('#hunt-txt').innerHTML = '<b>' + esc(_(ah.title, { n: n })) + '</b> <span class="hunt-tip">' + esc(_('Clique sur les étincelles dorées')) + '</span><span class="hunt-chips">' +
+      LIST.map(function (x) { var got = F[x.id]; return '<button type="button" data-hunt="' + x.id + '" class="' + (got ? 'got' : '') + '"' + (got ? ' disabled' : '') + '>' + (got ? icon('check') : '') + esc(fact(x.id)[0]) + '</button>'; }).join('') + '</span>';
     $('#hunt-txt').querySelectorAll('[data-hunt]:not([disabled])').forEach(function (b) {
-      b.onclick = function () { var id = b.getAttribute('data-hunt'); S.flags.huntHints = (S.flags.huntHints || 0) + 1; save(); track('requested', 'hint:cour'); if (W3) W3.hint(id); else { var hx = HUNT.filter(function (x) { return x.id === id; })[0]; target = Math.max(cur.min, Math.min(cur.max, hx.x)); pending = null; } };
+      b.onclick = function () { var id = b.getAttribute('data-hunt'); if (ah.key === 'huntFound') { S.flags.huntHints = (S.flags.huntHints || 0) + 1; save(); } track('requested', 'hint:' + cur.id); if (W3) W3.hint(id); else { var hx = HUNT.filter(function (x) { return x.id === id; })[0]; target = Math.max(cur.min, Math.min(cur.max, hx.x)); pending = null; } };
     });
     $('#hunt-hint-label').textContent = _('Indice');
   }
   $('#hunt-hint').onclick = function () {
+    var ah = activeHunt();
+    if (W3 && ah && ah.key === 'skyFound') { var nx = SKY.filter(function (x) { return !S.flags.skyFound[x.id]; })[0]; if (nx) W3.hint(nx.id); return; }
     var next = HUNT.filter(function (x) { return !S.flags.huntFound[x.id]; })[0];
     if (!next) return;
     S.flags.huntHints = (S.flags.huntHints || 0) + 1; save();

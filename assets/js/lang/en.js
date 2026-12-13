@@ -675,6 +675,8 @@ TALIB.I18N.en = {
   "Clique sur les étincelles dorées": "Click the golden sparkles",
   "Ce motif ne s’emboîte pas ici… sa case s’allume en doré.": "This pattern doesn’t fit here… its square lights up in gold.",
   "Glisse chaque carreau sur la case où son motif apparaît en filigrane : il se tourne tout seul dans le bon sens.": "Drag each tile onto the square where its pattern shows faintly: it turns the right way by itself.",
+  "Les trois repères : {n}/3": "The three landmarks: {n}/3",
+  "Regarde le paysage et clique sur les trois étincelles dorées : le minaret, le fleuve Bou Regreg et la tour de Rabat.": "Look at the landscape and click the three golden sparkles: the minaret, the Bou Regreg river and the tower of Rabat.",
 };
 
 TALIB.TR.en = {

@@ -1036,7 +1036,8 @@ window.TALIB = window.TALIB || {};
       [[5.0, 0.77, 1.5], [5.3, 0.77, 1.62], [5.52, 0.77, 1.45]].forEach(function (p) { var t = box(0.16, 0.02, 0.16, MAT.zellige(), p[0], p[1], p[2]); t.rotation.y = p[0]; });
       var water = MAT.water();
       return {
-        walk: [[-4, -3, 4, 3], [-6.45, -3.05, -4, 5.45], [4, -3.05, 6.45, 5.45], [-6.45, 3, 6.45, 5.45]],
+        walk: [[-4, -3, 4, 3], [-6.45, -3.05, -4, 5.45], [4, -3.05, 6.45, 5.45], [-6.45, 3, 6.45, 5.45], [-1.25, -3.7, 1.25, -2.9]],
+        pass: { oratoire: [-1.6, -3.7, 1.6, -2.7], sortie: [-0.8, 5.1, 0.8, 5.6], escalier: [6.1, -2.6, 6.6, -1.4] },
         block: [[-4.3, -3.6, -3.65, -2.65], [3.65, -3.6, 4.3, -2.65], { x: 0, z: 0, r: 1.12 }, [4.7, 1.25, 5.8, 1.85], [-4.6, 2.65, -3.9, 3.6], [3.9, 2.65, 4.6, 3.6]]
           .concat([-1, 1].map(function (z) { return [-4.6, z - 0.35, -3.9, z + 0.35]; }))
           .concat([-1, 1].map(function (z) { return [3.9, z - 0.35, 4.6, z + 0.35]; }))
@@ -1105,6 +1106,7 @@ window.TALIB = window.TALIB || {};
       box(9, 0.2, 2, MAT.dark(), 0, 0, 7.6);
       return {
         walk: [[-4.25, -5.9, 4.25, 0.7]],
+        pass: { sortie: [-1.2, 0.25, 1.2, 1] },
         block: [{ x: 0, z: -4.3, r: 0.75 }, { x: -1.2, z: -2.4, r: 0.5 }, { x: 0, z: -2.0, r: 0.5 }, { x: 1.2, z: -2.4, r: 0.5 }],
         spawn: { fromCour: [0, -0.3, 0] },
         npc: { maitre: [0, -4.3, 0], eleve1: [-1.2, -2.4, Math.PI - 0.35], eleve2: [0, -2.05, Math.PI], eleve3: [1.2, -2.4, Math.PI + 0.35] },
@@ -1160,6 +1162,7 @@ window.TALIB = window.TALIB || {};
       lamp(-3.8, 2.35, -1.0, 0.8, 5);
       return {
         walk: [[-5.3, -0.95, 5.35, 0.95]],
+        pass: { descendre: [-5.5, -0.7, -4.95, 0.7], echelle: [4.95, -0.7, 5.5, 0.7], cellule: [2.1, -1, 2.9, -0.68] },
         block: [],
         spawn: { fromCour: [-4.7, 0, -Math.PI / 2], fromTerrasse: [4.7, 0.1, Math.PI / 2], fromCellule: [2.5, -0.55, Math.PI] },
         npc: { nour: [1.3, -0.45, 0.4] },
@@ -1203,6 +1206,7 @@ window.TALIB = window.TALIB || {};
       var leaf = mesh(planeGeo(0.2, 0.26), MAT.paper(), -0.5, 0.022, 0.72); leaf.rotation.x = -Math.PI / 2; leaf.rotation.z = 0.5; leaf.userData.only = 'feuillet';
       return {
         walk: [[-1.05, -0.95, 1.05, 1.15]],
+        pass: { sortie: [-0.45, 0.88, 0.45, 1.2] },
         block: [[0.1, -1.05, 1.1, -0.45], [0.55, 0.5, 1.35, 1.0]],
         spawn: { fromEtages: [0.15, 0.9, 0.45, -0.5] },
         anchor: {
@@ -1266,6 +1270,11 @@ window.TALIB = window.TALIB || {};
       var panos = [];
       return {
         walk: [[-6.7, -5.75, 6.7, -3.85], [-6.7, 3.85, 6.7, 5.75], [-6.7, -5.75, -4.55, 5.75], [4.55, -5.75, 6.7, 5.75]],
+        pass: { trappe: [4.8, -5.7, 6.6, -4.0] },
+        // les trois repères du paysage (sur le panorama peint, au loin)
+        huntPos: { minaret: [76, 15, 111.5], regreg: [-8.8, 3, 134.7], rabat: [-89, 25, 101.4] },
+        huntSize: 8,
+        huntView: [0, 4.6, Math.PI, 0.08],
         block: [[5.1, -5.5, 6.3, -4.3], { x: 2.0, z: 4.9, r: 0.45 }],
         spawn: { fromEtages: [5.0, -3.9, 2.45] },
         npc: { nour: [-1.6, 4.6, Math.PI], muwaqqit: [3.0, 4.55, Math.PI] },
@@ -1377,10 +1386,26 @@ window.TALIB = window.TALIB || {};
       return lay;
     }
 
+    // Passages : franchir un arc, une porte, un escalier mène au lieu suivant (une fois par entrée dans la zone).
+    var passIn = null;
+    function passAt(x, z) {
+      var ps = lay && lay.pass; if (!ps) return null;
+      for (var k in ps) { var r = ps[k]; if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return k; }
+      return null;
+    }
+    function checkPass() {
+      var k = passAt(P.x, P.z);
+      if (k && k !== passIn) {
+        passIn = k;
+        var o = objs.filter(function (x) { return x.def.id === k && x.on; })[0];
+        if (o) { keys = {}; walkTo = approachO = null; hooks.interact(o.def); }
+      } else if (!k) passIn = null;
+    }
     function spawn(name) {
       var s = (lay.spawn && (lay.spawn[name] || lay.spawn[Object.keys(lay.spawn)[0]])) || [0, 0, 0];
       P.x = s[0]; P.z = s[1]; P.yaw = s[2]; P.pitch = s[3] != null ? s[3] : -0.04;
       walkTo = approachO = null;
+      passIn = passAt(P.x, P.z);
     }
 
     function refresh() {
@@ -1444,12 +1469,20 @@ window.TALIB = window.TALIB || {};
       if (vx || vz) {
         var nx = P.x + vx * dt, nz = P.z + vz * dt, moved = true;
         if (free(nx, nz)) { P.x = nx; P.z = nz; }
-        else if (free(nx, P.z)) P.x = nx;
-        else if (free(P.x, nz)) P.z = nz;
-        else moved = false;
+        else if (free(nx, P.z) && Math.abs(vx) > 0.05) P.x = nx;
+        else if (free(P.x, nz) && Math.abs(vz) > 0.05) P.z = nz;
+        else {
+          // contourner l'obstacle : essayer en biais, à gauche puis à droite
+          moved = false;
+          [0.8, -0.8, 1.4, -1.4].some(function (a) {
+            var c = Math.cos(a), sn = Math.sin(a), tx = P.x + (vx * c - vz * sn) * dt, tz = P.z + (vx * sn + vz * c) * dt;
+            if (free(tx, tz)) { P.x = tx; P.z = tz; moved = true; return true; }
+            return false;
+          });
+        }
         if (!moved && walkTo) { stuck += dt; if (stuck > 0.5) { if (approachO && distTo(approachO) <= approachO.r + 0.6) arrive(); else { walkTo = approachO = null; } } }
         else stuck = 0;
-        if (moved) { walking = true; stepT += dt; bobPhase += dt * 8.5; if (stepT > 0.46) { stepT = 0; if (hooks.step) hooks.step(); } }
+        if (moved) { checkPass(); walking = true; stepT += dt; bobPhase += dt * 8.5; if (stepT > 0.46) { stepT = 0; if (hooks.step) hooks.step(); } }
       }
       bob = reduceMotion ? 0 : walking ? Math.sin(bobPhase) * 0.022 : bob * 0.85;
     }
@@ -1461,6 +1494,12 @@ window.TALIB = window.TALIB || {};
     function pick(cx, cy, objectsOnly) {
       setNDC(cx, cy);
       raycaster.setFromCamera(ndc, camera);
+      raycaster.far = 400;
+      if (!objectsOnly && hunt) {
+        // les étincelles de la chasse restent cliquables même derrière un muret
+        var hh = raycaster.intersectObjects([proxies], true).filter(function (h) { return h.object.userData.huntProxy; })[0];
+        if (hh) return { hunt: hh.object.userData.huntProxy, point: hh.point };
+      }
       raycaster.far = 60;
       var hits = raycaster.intersectObjects(objectsOnly ? [proxies] : [proxies, world], true);
       for (var i = 0; i < hits.length; i++) {
@@ -1570,14 +1609,15 @@ window.TALIB = window.TALIB || {};
       // une étincelle dorée (cliquable) sur chaque art encore à trouver
       (h.left || []).forEach(function (id) {
         var p = lay.huntPos[id]; if (!p) return;
-        var sp = sparkSprite(0.55); sp.position.set(p[0], p[1], p[2]); sp.userData.huntSpark = true; world.add(sp); huntMarks.push(sp);
-        var px = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshBasicMaterial());
+        var sz = lay.huntSize || 0.55;
+        var sp = sparkSprite(sz); sp.position.set(p[0], p[1], p[2]); sp.userData.huntSpark = sz; world.add(sp); huntMarks.push(sp);
+        var px = new THREE.Mesh(new THREE.SphereGeometry(sz, 10, 8), new THREE.MeshBasicMaterial());
         px.visible = false; px.userData.huntProxy = id; px.position.copy(sp.position); proxies.add(px); huntMarks.push(px);
       });
       (h.found || []).forEach(function (id) {
         var p = lay.huntPos[id]; if (!p) return;
         var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: txCheck(), transparent: true, depthTest: false }));
-        s.scale.set(0.32, 0.32, 1); s.position.set(p[0], p[1], p[2]); s.renderOrder = 11; s.raycast = function () {};
+        var cs = (lay.huntSize || 0.55) * 0.6; s.scale.set(cs, cs, 1); s.position.set(p[0], p[1], p[2]); s.renderOrder = 11; s.raycast = function () {};
         world.add(s); huntMarks.push(s);
       });
     }
@@ -1651,7 +1691,7 @@ window.TALIB = window.TALIB || {};
         n.fig.scale.y = 1 + Math.sin(t * 1.9 + n.phase) * 0.006;
       });
       objs.forEach(function (o) { if (o.marker.visible) o.marker.position.y = o.top + Math.sin(t * 2.4) * 0.06; });
-      huntMarks.forEach(function (m) { if (m.userData.huntSpark) { var k = 0.5 + Math.sin(t * 4) * 0.08; m.scale.set(k, k, 1); } });
+      huntMarks.forEach(function (m) { if (m.userData.huntSpark) { var k = m.userData.huntSpark * (0.9 + Math.sin(t * 4) * 0.15); m.scale.set(k, k, 1); } });
       if (hintS && hintS.visible) { hintT -= dt; var sc = 0.7 + Math.sin(t * 8) * 0.2; hintS.scale.set(sc, sc, 1); if (hintT <= 0) hintS.visible = false; }
       if (ring && ring.visible) { ringT -= dt * 1.5; ring.material.opacity = Math.max(0, ringT); if (ringT <= 0) ring.visible = false; }
       if (candle) { var fl = 0.9 + Math.random() * 0.18; candle.intensity = 1.6 * fl; flame.scale.set(0.085 * fl, 0.13 * fl, 1); }
@@ -1683,7 +1723,7 @@ window.TALIB = window.TALIB || {};
       huntView: function () { if (lay && lay.huntView) { var v = lay.huntView; P.x = v[0]; P.z = v[1]; P.yaw = v[2]; P.pitch = v[3]; walkTo = approachO = null; } }, portrait: portrait, showcase: showcase, resize: resize,
       get id() { return curId; },
       pos: function () { return { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3) }; },
-      setPos: function (p) { if (p && isFinite(p.x) && isFinite(p.z) && insideWalk(p.x, p.z, 0.2)) { P.x = p.x; P.z = p.z; P.yaw = p.yaw || 0; } },
+      setPos: function (p) { if (p && isFinite(p.x) && isFinite(p.z) && insideWalk(p.x, p.z, 0.2)) { P.x = p.x; P.z = p.z; P.yaw = p.yaw || 0; passIn = passAt(P.x, P.z); } },
       interactById: function (id) { var o = objs.filter(function (x) { return x.def.id === id; })[0]; if (o && o.on) { faceTo(o); hooks.interact(o.def); return true; } return false; },
       screenOf: function (id) { var p = lay && lay.huntPos && lay.huntPos[id]; if (!p) return null; tmp.set(p[0], p[1], p[2]).project(camera); var r = cvs.getBoundingClientRect(); return { x: r.left + (tmp.x + 1) / 2 * r.width, y: r.top + (1 - tmp.y) / 2 * r.height }; },
       huntClick: function (id) { if (hunt && hunt.left.indexOf(id) !== -1) { hooks.hunt(id); return true; } return false; },
