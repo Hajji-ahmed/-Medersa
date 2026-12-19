@@ -678,6 +678,7 @@ TALIB.I18N.en = {
   "Les trois repères : {n}/3": "The three landmarks: {n}/3",
   "Regarde le paysage et clique sur les trois étincelles dorées : le minaret, le fleuve Bou Regreg et la tour de Rabat.": "Look at the landscape and click the three golden sparkles: the minaret, the Bou Regreg river and the tower of Rabat.",
   // Visite 3D : photos réelles (Voir en vrai)
+  "Photos réelles du lieu, sous licences libres. Touche une photo pour l’agrandir.": "Real photos of this place, under free licences. Tap a photo to enlarge it.",
   "Voir en vrai": "See it for real",
   "Agrandir la photo réelle": "Enlarge the real photo",
   "Photo réelle": "Real photo",

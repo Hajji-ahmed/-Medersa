@@ -50,6 +50,7 @@ puis ouvrir `http://localhost:8000` (ou l’adresse de l’ordinateur sur le ré
 | Expériences immersives | **Lentille du temps** (RA) : un curseur révèle le portail tel qu’en 1341 (restitution hypothétique) ; panorama commenté depuis la terrasse |
 | Parcours gamifiés | 7 étapes, points, rangs (Visiteur curieux → Talib → Copiste → Lettré de Salé), 7 badges, Ijaza finale |
 | Découverte géolocalisée | Plan des étapes, déclenchement à proximité (simulé), mode à distance |
+| Photos réelles | « La médersa en vrai » : à chaque étape, les vraies photos du lieu (Wikimedia Commons, licences libres, auteurs cités), en plein écran |
 | Storytelling culturel | Récit de Nour par étape, lecture à voix haute (synthèse vocale du navigateur) |
 | Solutions éducatives gamifiées | Puzzle du maâlem (zellige), frise chronologique, cherche-et-trouve, défi du maître (quiz) |
 | Agent conversationnel IA | **Nour** : réponses issues d’un corpus vérifié, fiche source affichée, refus explicite hors corpus |

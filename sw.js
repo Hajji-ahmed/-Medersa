@@ -1,12 +1,12 @@
 /* Service worker : la quête reste jouable sans réseau une fois chargée
    (les sites patrimoniaux ont souvent une couverture mobile faible).
    La version Web et la visite 3D sont mises en cache à la première ouverture. */
-var CACHE = 'talib1341-v6';
+var CACHE = 'talib1341-v7';
 var ASSETS = [
   'app.html', 'manifest.webmanifest',
   'assets/css/base.css', 'assets/css/app.css',
   'assets/js/content.js', 'assets/js/i18n.js', 'assets/js/lang/ar.js', 'assets/js/lang/en.js',
-  'assets/js/icons.js', 'assets/js/shared.js', 'assets/js/app.js',
+  'assets/js/icons.js', 'assets/js/shared.js', 'assets/js/visite-photos.js', 'assets/js/app.js',
   'assets/img/icon.svg', 'assets/img/portail-aujourdhui.svg', 'assets/img/portail-1341.svg',
   'assets/img/cour.svg', 'assets/img/terrasse.svg',
   'assets/fonts/manrope-latin-400-normal.woff2', 'assets/fonts/manrope-latin-500-normal.woff2',

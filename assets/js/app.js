@@ -498,12 +498,81 @@
     track('played', 'audio');
   }
 
+  /* ------------------------------------------------------------------ */
+  /* La médersa en vrai : photos réelles de l'étape (licences libres)    */
+  /* ------------------------------------------------------------------ */
+
+  var STATION_PHOTOS = {
+    portail: ['sale-madrasa-dscf6823', 'sale-madrasa-dscf6826', 'sale-madrasa-dscf6825'],
+    cour: ['sale-madrasa-dscf6640', 'sale-madrasa-dscf6650', 'sale-madrasa-dscf6645', 'sale-madrasa-dscf6663', 'details-arabesques-sale', 'deco-plafond-medersa-de-sale'],
+    colonnes: ['zelliges-medersa-sale', 'architecture-hispano-mauresque-de-la-medersa-de-sale'],
+    plaque: ['stele-medersa-sale'],
+    oratoire: ['mihrab-medersa-sale', 'inside-meridine-medrassa-of-sale'],
+    cellules: ['cellules-des-etudiants-a-la-medersa-de-sale', 'cellules-medersa-sale'],
+  };
+  function stationPhotos(id) {
+    var all = T.visitePhotos || [];
+    return (STATION_PHOTOS[id] || []).map(function (pid) {
+      for (var i = 0; i < all.length; i++) if (all[i].id === pid) return all[i];
+      return null;
+    }).filter(Boolean);
+  }
+  function photoCredit(p) {
+    return esc(_('Photo : {a}', { a: p.author })) + ' · <a href="' + esc(p.licUrl) + '" target="_blank" rel="noopener">' + esc(p.lic) + '</a> · <a href="' + esc(p.page) + '" target="_blank" rel="noopener">Wikimedia Commons</a>';
+  }
+  function photoStrip(list) {
+    if (!list.length) return '';
+    return '<section class="real"><div class="real-h"><b>' + icon('eye') + _('La médersa en vrai') + '</b><small>' + _('Photos réelles du lieu, sous licences libres. Touche une photo pour l’agrandir.') + '</small></div>' +
+      '<div class="real-strip">' + list.map(function (p, i) {
+        return '<button class="real-ph" data-ph="' + i + '"><img loading="lazy" alt="' + esc(_(p.cap)) + '" src="' + esc(p.src) + '"><span>' + esc(_(p.cap)) + '</span></button>';
+      }).join('') + '</div></section>';
+  }
+  function photoViewer(list, start) {
+    var i = start, back = document.activeElement;
+    var v = document.createElement('div');
+    v.className = 'real-view';
+    v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', _('La médersa en vrai'));
+    v.innerHTML = '<button class="icon-btn real-close" aria-label="' + esc(_('Fermer')) + '">' + icon('close') + '</button>' +
+      '<div class="real-img"><img alt=""></div>' +
+      '<div class="real-foot"><b></b><small></small>' + (list.length > 1 ? '<div class="real-nav"><button class="icon-btn" data-d="-1" aria-label="' + esc(_('Photo précédente')) + '">' + icon('back') + '</button><span dir="ltr"></span><button class="icon-btn" data-d="1" aria-label="' + esc(_('Photo suivante')) + '">' + icon('chev') + '</button></div>' : '') + '</div>';
+    document.body.appendChild(v);
+    function show(k) {
+      i = (k + list.length) % list.length;
+      var p = list[i], img = v.querySelector('.real-img img');
+      img.src = p.src; img.alt = _(p.cap);
+      v.querySelector('.real-foot b').textContent = _(p.cap);
+      v.querySelector('.real-foot small').innerHTML = photoCredit(p);
+      var n = v.querySelector('.real-nav span'); if (n) n.textContent = (i + 1) + ' / ' + list.length;
+    }
+    function close() { document.removeEventListener('keydown', key); v.remove(); if (back && back.focus) back.focus(); }
+    function key(e) {
+      var rtl = document.documentElement.dir === 'rtl';
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowRight') show(i + (rtl ? -1 : 1));
+      else if (e.key === 'ArrowLeft') show(i + (rtl ? 1 : -1));
+    }
+    document.addEventListener('keydown', key);
+    v.querySelector('.real-close').onclick = close;
+    [].forEach.call(v.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { show(i + Number(b.getAttribute('data-d'))); }; });
+    var x0 = null, im = v.querySelector('.real-img');
+    im.addEventListener('pointerdown', function (e) { x0 = e.clientX; });
+    im.addEventListener('pointerup', function (e) {
+      if (x0 == null) return; var dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) show(i + ((dx < 0) !== (document.documentElement.dir === 'rtl') ? 1 : -1));
+    });
+    onCleanup(function () { if (v.parentNode) close(); });
+    show(start);
+    v.querySelector('.real-close').focus();
+    track('viewed', 'photos:' + start);
+  }
+
   function station(id) {
     var s = byId(id);
     if (!s) return home();
     var st = stateOf(s);
     track('viewed', 'station:' + s.id);
     var story = s.story.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+    var photos = stationPhotos(s.id);
     var cta;
     if (!st.unlocked) {
       cta = '<button class="btn btn-primary btn-block" disabled>' + icon('lock') + _('Étape verrouillée') + '</button>' +
@@ -525,12 +594,14 @@
         '<div class="st-meta"><span class="chip green">' + icon(typeIcon(s.type)) + s.typeLabel + '</span><span class="chip">' + s.duration + '</span><span class="chip gold"><bdi>+' + s.xp + ' XP</bdi></span></div>' +
         '<button class="audio" data-act="audio" aria-label="' + esc(_('Écouter le récit')) + '"><span class="play">' + icon('play') + '</span><span class="bar"><i></i></span><small>' + _('Écouter le récit') + '</small></button>' +
         '<div class="story">' + story + '</div>' +
+        photoStrip(photos) +
         '<div class="mission-card"><span class="ic">' + icon(typeIcon(s.type)) + '</span><div><b>' + _('Ta mission') + '</b><p>' + s.mission + '</p></div></div>' +
         (st.done ? '<div class="page-quote"><p class="eyebrow">' + s.page.title + '</p><q>' + s.page.quote + '</q></div>' : '') +
         '<div class="st-cta">' + cta + '</div></div></div>',
       mount: function (el) {
         var b = el.querySelector('[data-act="audio"]');
         b.onclick = function () { speak(s.story.join(' '), b); };
+        [].forEach.call(el.querySelectorAll('[data-ph]'), function (ph) { ph.onclick = function () { photoViewer(photos, Number(ph.getAttribute('data-ph'))); }; });
         onCleanup(function () { if (window.speechSynthesis) window.speechSynthesis.cancel(); });
       },
     };

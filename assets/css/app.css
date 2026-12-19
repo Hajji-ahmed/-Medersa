@@ -503,3 +503,26 @@ p { line-height: 1.55; }
 .about-text p { margin: 0 0 10px; }
 .danger { color: var(--terra); }
 html[lang="ar"] .ijaza .ar { display: none; }
+
+/* La médersa en vrai : photos réelles de l'étape */
+.real { margin-top: 18px; }
+.real-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.real-h b { display: flex; align-items: center; gap: 8px; font-size: 1rem; color: var(--ink); }
+.real-h b svg { width: 20px; height: 20px; color: var(--green); }
+.real-h small { font-size: .8rem; color: var(--muted); }
+.real-strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -20px; padding: 2px 20px 8px; scrollbar-width: none; }
+.real-strip::-webkit-scrollbar { display: none; }
+.real-ph { position: relative; flex: none; width: 74%; max-width: 280px; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: var(--r-m); overflow: hidden; background: var(--cedar); cursor: zoom-in; scroll-snap-align: start; box-shadow: var(--shadow-1); }
+.real-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.real-ph span { position: absolute; inset-inline: 0; bottom: 0; padding: 22px 12px 10px; background: linear-gradient(to top, rgba(18, 13, 9, .88), transparent); color: #fff; font-size: .82rem; font-weight: 700; text-align: start; line-height: 1.3; }
+.real-view { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: #0E0A07; color: var(--cream); animation: enter .25s both; }
+.real-close { position: absolute; top: max(14px, env(safe-area-inset-top)); inset-inline-end: 14px; z-index: 2; background: rgba(255, 255, 255, .14); color: #fff; }
+.real-img { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 64px 10px 10px; touch-action: pan-y; }
+.real-img img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; user-select: none; -webkit-user-drag: none; }
+.real-foot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 16px max(18px, env(safe-area-inset-bottom)); text-align: center; }
+.real-foot b { font-size: 1rem; }
+.real-foot small { font-size: .74rem; color: rgba(251, 246, 236, .62); }
+.real-foot a { color: inherit; }
+.real-nav { display: flex; align-items: center; gap: 16px; margin-top: 6px; font-weight: 700; font-size: .9rem; }
+.real-nav .icon-btn { background: rgba(255, 255, 255, .14); color: #fff; }
+html[dir="rtl"] .real-nav svg { transform: scaleX(-1); }
