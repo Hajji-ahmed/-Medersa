@@ -18,11 +18,7 @@
       <nav class="l-nav" aria-label="Sections">
         <a href="#versions">Versions</a>
         <a href="#visite">Visite 3D</a>
-        <a href="#domaine-b">Domaine B</a>
-        <a href="#parcours">Parcours</a>
-        <a href="#integration">Intégration</a>
-        <a href="#demarche">Démarche</a>
-        <a href="dashboard.html">Console</a>
+        <a href="#assistant">Assistante IA</a>
       </nav>
       <a class="btn btn-ghost" href="web.html">Version Web</a>
       <a class="btn btn-primary" href="app.html">Version mobile</a>
@@ -43,11 +39,11 @@
             <a class="btn btn-primary" href="web.html">Jouer à la version Web</a>
             <a class="btn btn-ghost" href="visite.html">Visite virtuelle 3D</a>
             <a class="btn btn-ghost" href="#versions">Les deux versions</a>
-            <a class="btn btn-ghost" href="dashboard.html">Console gestionnaire</a>
+            <a class="btn btn-ghost" href="#assistant">Assistante IA</a>
           </div>
           <div class="figures">
             <div><b>7</b><small>étapes géolocalisées</small></div>
-            <div><b>6</b><small>expériences du Domaine B</small></div>
+            <div><b>6</b><small>lieux à 360° dans la visite 3D</small></div>
             <div><b>2+1</b><small>versions mobile et Web, visite 3D</small></div>
             <div><b>3</b><small>langues : FR · ع · EN</small></div>
           </div>
@@ -109,7 +105,7 @@
             </div>
           </article>
         </div>
-        <div class="bridge"><span class="ic gold" data-icon="sparkle"></span><p><b>Du Web à la visite.</b> La version Web se termine par un <em>code de passage</em> : saisi sur place dans la version mobile, il débloque le badge « Voyageur du temps ». La console du site mesure ainsi combien de joueurs en ligne viennent ensuite visiter la médersa.</p></div>
+        <div class="bridge"><span class="ic gold" data-icon="sparkle"></span><p><b>Du Web à la visite.</b> La version Web se termine par un <em>code de passage</em> : saisi sur place dans la version mobile, il débloque le badge « Voyageur du temps ». On sait ainsi combien de joueurs en ligne viennent ensuite visiter la médersa.</p></div>
       </div>
     </section>
 
@@ -150,174 +146,35 @@
       </div>
     </section>
 
-    <!-- LE SITE -->
-    <section class="l-sec alt" id="site">
-      <div class="wrap site-grid">
-        <div class="site-art" role="img" aria-label="Illustration stylisée de la cour de la médersa"><span>Illustration originale stylisée</span></div>
+    <!-- ASSISTANTE IA -->
+    <section class="l-sec" id="assistant">
+      <div class="wrap ai-grid">
         <div>
           <div class="sec-head">
-            <p class="eyebrow">Le site</p>
-            <h2>Un joyau compact, où tout se joue dans le détail</h2>
-            <p>Voisine de la Grande Mosquée, au cœur de la médina de Salé, la médersa concentre dans un espace réduit les grands arts mérinides. L’enjeu : faire <em>regarder</em> ce que l’œil pressé ne voit pas, et donner envie aux jeunes et aux familles d’y entrer.</p>
+            <p class="eyebrow">Assistante IA</p>
+            <h2>Nour répond, sans rien inventer</h2>
+            <p>Nour, la jeune copiste de la médersa, accompagne le visiteur dans la version mobile comme dans le jeu Web. Elle répond aux questions sur le monument, ses bâtisseurs et ses étudiants, uniquement à partir de fiches vérifiées.</p>
           </div>
-          <div class="facts">
-            <div class="fact"><b>Abou al-Hassan</b><p>Sultan mérinide de 1331 à 1348 (mort en 1351), fondateur de la médersa qui porte aussi son nom.</p></div>
-            <div class="fact"><b>1332 → 1342</b><p>Début des travaux d’après l’inscription de l’auvent ; achèvement daté par la plaque de marbre de la galerie nord-ouest.</p></div>
-            <div class="fact"><b>Zellige, stuc, cèdre</b><p>Colonnes revêtues de zellige, plâtre ciselé, bois de cèdre sculpté autour d’une cour étroite.</p></div>
-            <div class="fact"><b>Chambres des tolba</b><p>Aux étages, des cellules sans fenêtre sur la cour ; une terrasse ouverte sur Salé, le Bou Regreg et Rabat.</p></div>
+          <ul class="ai-list">
+            <li><span class="ic green" data-icon="shield"></span><div><b>Des réponses sourcées</b>Chaque réponse affiche la fiche vérifiée dont elle est tirée.</div></li>
+            <li><span class="ic gold" data-icon="info"></span><div><b>Un refus honnête</b>Hors de son corpus, Nour le dit au lieu d’inventer, et oriente vers un médiateur.</div></li>
+            <li><span class="ic teal" data-icon="chat"></span><div><b>Trois langues</b>Elle comprend les questions en français, en arabe et en anglais.</div></li>
+            <li><span class="ic terra" data-icon="sparkle"></span><div><b>En production</b>Un modèle de langage limité au corpus validé (RAG), avec citations et garde-fous.</div></li>
+          </ul>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="app.html#/nour">Discuter avec Nour (version mobile)</a>
+            <a class="btn btn-ghost" href="web.html">Dans le jeu Web : touche N</a>
           </div>
-          <p class="source-note">Faits issus de sources publiques, à valider par le comité scientifique du projet avant toute diffusion.</p>
         </div>
-      </div>
-    </section>
-
-    <!-- DOMAINE B -->
-    <section class="l-sec" id="domaine-b">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Réponse au Domaine B</p>
-          <h2>Les six expériences attendues, réunies dans une seule quête</h2>
-          <p>Chaque brique est jouable dans la maquette. Elles partagent un même récit, une même progression et un même tableau de bord.</p>
-        </div>
-        <div class="cover-grid">
-          <article class="cover"><div class="top"><span class="ic gold" data-icon="lens"></span><span class="k">Expériences immersives</span></div>
-            <h3>Lentille du temps</h3><p>Réalité augmentée sur le portail : un curseur fait apparaître la restitution hypothétique de 1341 (auvent peint, décors neufs). Panorama commenté depuis la terrasse.</p>
-            <a href="app.html#/lentille">Essayer →</a></article>
-          <article class="cover"><div class="top"><span class="ic green" data-icon="star"></span><span class="k">Parcours gamifiés</span></div>
-            <h3>Sept feuillets à retrouver</h3><p>Missions, points, rangs (Talib → Copiste → Lettré), badges et récompense finale : l’Ijaza, le certificat que les maîtres remettaient à leurs élèves.</p>
-            <a href="app.html#/parcours">Voir le parcours →</a></article>
-          <article class="cover"><div class="top"><span class="ic teal" data-icon="pin"></span><span class="k">Découverte géolocalisée</span></div>
-            <h3>Étapes déclenchées sur place</h3><p>GPS sur le parvis, balises Bluetooth ou QR codes discrets à l’intérieur. Un mode à distance garde l’expérience accessible à qui ne peut pas se déplacer.</p>
-            <a href="app.html#/parcours">Voir le plan →</a></article>
-          <article class="cover"><div class="top"><span class="ic terra" data-icon="book"></span><span class="k">Storytelling culturel</span></div>
-            <h3>Le récit de Nour</h3><p>Une fiction pédagogique ancrée dans les faits : récits courts lus à voix haute, ton adapté au profil (explorateur, famille, classe).</p>
-            <a href="app.html#/etape/portail">Lire une étape →</a></article>
-          <article class="cover"><div class="top"><span class="ic green" data-icon="puzzle"></span><span class="k">Solutions éducatives</span></div>
-            <h3>Jouer pour comprendre</h3><p>Puzzle du maâlem (géométrie du zellige), frise chronologique, cherche-et-trouve, défi du maître. Un mode classe et un kit enseignant prolongent la visite.</p>
-            <a href="app.html#/mission/colonnes">Jouer au puzzle →</a></article>
-          <article class="cover"><div class="top"><span class="ic gold" data-icon="chat"></span><span class="k">Agent conversationnel IA</span></div>
-            <h3>Nour, compagnon IA sourcé</h3><p>Réponses tirées d’un corpus validé (RAG), affichées avec leur fiche source. Hors corpus, Nour le dit au lieu d’inventer — et la question nourrit le contenu.</p>
-            <a href="app.html#/nour">Discuter avec Nour →</a></article>
-        </div>
-      </div>
-    </section>
-
-    <!-- PARCOURS -->
-    <section class="l-sec dark" id="parcours">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Le parcours</p>
-          <h2>Une étape, une mission, un feuillet</h2>
-          <p>Le parcours suit la visite réelle, du parvis au toit-terrasse. Chaque mission fait observer un élément du monument.</p>
-        </div>
-        <div class="stations" id="stations"></div>
-        <div class="loop">
-          <div><b>Observer</b>Chaque mission oblige à regarder le monument réel, pas l’écran.</div>
-          <div><b>Comprendre</b>Un fait vérifié est révélé à chaque réussite.</div>
-          <div><b>Progresser</b>Points, rangs et badges récompensent la curiosité et la précision.</div>
-          <div><b>Partager</b>L’Ijaza finale se partage : la visite devient une recommandation.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PRINCIPES -->
-    <section class="l-sec" id="principes">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Principes directeurs de l’AMI</p>
-          <h2>Conçu pour les quatre exigences</h2>
-        </div>
-        <div class="principles">
-          <div class="pr"><span class="ic teal" data-icon="cloud"></span><h3>Intégration</h3><ul>
-            <li>Module autonome au format Touraty (manifeste, API, événements)</li>
-            <li>Connexion unique Touraty facultative</li>
-            <li>Contenus séparés du code, prêts pour le CMS de la plateforme</li>
-            <li>Profils et récompenses partagés avec les autres sites</li></ul></div>
-          <div class="pr"><span class="ic green" data-icon="shield"></span><h3>Sécurité & confidentialité</h3><ul>
-            <li>Aucun compte requis, progression stockée sur l’appareil</li>
-            <li>Consentement explicite, statistiques anonymes et désactivables</li>
-            <li>Ni position précise, ni image, ni texte libre transmis</li>
-            <li>Conformité loi 09-08 (CNDP), hébergement au Maroc</li></ul></div>
-          <div class="pr"><span class="ic gold" data-icon="eye"></span><h3>Accessibilité</h3><ul>
-            <li>Application web installable (PWA) : tous les smartphones et tablettes, sans store</li>
-            <li>Fonctionne hors ligne une fois chargée</li>
-            <li>Texte agrandi, audio-description, animations réduites</li>
-            <li>Mode sans caméra ; français, arabe et anglais au choix (darija, tamazight, espagnol prévus)</li>
-            <li>Version Web pour qui ne peut pas se déplacer</li></ul></div>
-          <div class="pr"><span class="ic terra" data-icon="sparkle"></span><h3>Expérience utilisateur</h3><ul>
-            <li>Parcours de 35 à 60 min selon le profil</li>
-            <li>Retour immédiat à chaque action, aucune impasse</li>
-            <li>Identité visuelle tirée des matières de la médersa</li>
-            <li>Tests avec familles, classes et touristes pendant le pilote</li></ul></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- INTÉGRATION -->
-    <section class="l-sec alt" id="integration">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Architecture</p>
-          <h2>Un module branché sur Touraty Morocco</h2>
-          <p>La solution s’insère dans l’architecture modulaire de la plateforme nationale (Domaine A) et réutilise ses briques communes.</p>
-        </div>
-        <div class="arch">
-          <div class="box"><small>VISITEUR</small><h3>Application Talib 1341</h3><ul>
-            <li>PWA hors ligne</li><li>Lentille RA (WebXR / suivi d’image)</li><li>Mini-jeux, récit audio</li><li>Interface Nour</li></ul></div>
-          <div class="link"><svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h36M32 3l6 5-6 5M8 3L2 8l6 5"/></svg>HTTPS<br>JSON</div>
-          <div class="box core"><small>MODULE TALIB 1341</small><h3>Moteur de quête & contenus</h3><ul>
-            <li>Missions, règles de progression, récompenses</li><li>Contenus validés (FR/AR/…) et médias</li><li>Agent IA : RAG sur le corpus validé, garde-fous</li><li>Collecte d’événements anonymes</li></ul></div>
-          <div class="link"><svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h36M32 3l6 5-6 5M8 3L2 8l6 5"/></svg>API<br>xAPI</div>
-          <div class="box"><small>PLATEFORME</small><h3>Touraty Morocco</h3><ul>
-            <li>Connexion unique, profils</li><li>Récompenses inter-sites</li><li>Catalogue des sites</li><li>Tableaux de bord nationaux</li></ul></div>
-        </div>
-        <div class="contract">
-          <div><b>Manifeste de module</b>Déclaration du module, de ses écrans et de ses permissions : <code>docs/touraty-module.json</code></div>
-          <div><b>Événements</b>Format xAPI : <code>launched</code>, <code>attempted</code>, <code>completed</code>, <code>earned</code>, <code>asked</code>… sans donnée personnelle.</div>
-          <div><b>Console du site</b>Fréquentation, progression, apprentissages, questions à Nour. <a href="dashboard.html">Voir la console →</a></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- DÉMARCHE -->
-    <section class="l-sec" id="demarche">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Démarche & calendrier</p>
-          <h2>Neuf mois, du cadrage au déploiement</h2>
-          <p>Calendrier indicatif, à préciser lors de la phase de co-construction avec le Gamification Lab.</p>
-        </div>
-        <div class="gantt" role="table" aria-label="Calendrier du projet en mois">
-          <div class="g-row head" role="row"><span role="columnheader" style="text-align:left">PHASE</span><span>M1</span><span>M2</span><span>M3</span><span>M4</span><span>M5</span><span>M6</span><span>M7</span><span>M8</span><span>M9+</span></div>
-          <div class="g-row" role="row"><div class="g-label"><b>0 · Co-construction</b><small>Ateliers Gamification Lab, spécifications</small></div><div class="g-bar p0" style="grid-column:2 / 3"></div></div>
-          <div class="g-row" role="row"><div class="g-label"><b>1 · Recherche & contenus</b><small>Comité scientifique, relevés photo et 3D sur site</small></div><div class="g-bar p1" style="grid-column:2 / 5"></div></div>
-          <div class="g-row" role="row"><div class="g-label"><b>2 · Conception & tests UX</b><small>Prototypes testés avec les publics cibles</small></div><div class="g-bar p2" style="grid-column:3 / 5"></div></div>
-          <div class="g-row" role="row"><div class="g-label"><b>3 · Développement</b><small>App, RA, agent IA, console, intégration</small></div><div class="g-bar p3" style="grid-column:4 / 8"></div></div>
-          <div class="g-row" role="row"><div class="g-label"><b>4 · Pilote sur site</b><small>Familles, classes, touristes ; ajustements</small></div><div class="g-bar p4" style="grid-column:7 / 9"></div></div>
-          <div class="g-row" role="row"><div class="g-label"><b>5 · Déploiement Touraty</b><small>Mise en production, formation des médiateurs</small></div><div class="g-bar p5" style="grid-column:9 / 10"></div></div>
-          <div class="g-row" role="row"><div class="g-label"><b>6 · Exploitation</b><small>Maintenance, analyse, nouvelles missions</small></div><div class="g-bar p6" style="grid-column:10 / 11"></div></div>
-        </div>
-        <div class="deliv">
-          <div><b>Fin M3</b>Scénario validé, corpus scientifique, prototypes testés, spécifications d’intégration.</div>
-          <div><b>Fin M6</b>Version pilote complète : 7 missions, Lentille RA, Nour, console du site.</div>
-          <div><b>Fin M8</b>Version déployée dans Touraty, rapport de pilote et plan d’amélioration.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- IMPACT -->
-    <section class="l-sec dark">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Mesure d’impact</p>
-          <h2>Des objectifs suivis dans la console</h2>
-          <p>Cibles indicatives pour la première année, à confirmer avec le Gamification Lab.</p>
-        </div>
-        <div class="kpi-targets">
-          <div><b>30 %</b><small>des visiteurs du site équipés de la quête</small></div>
-          <div><b>60 %</b><small>des quêtes menées jusqu’à l’Ijaza</small></div>
-          <div><b>4,5 / 5</b><small>de satisfaction en fin de parcours</small></div>
-          <div><b>+15 %</b><small>de visiteurs de moins de 25 ans</small></div>
+        <div class="ai-chat" id="ai-chat">
+          <div class="ai-head"><span class="ai-av" aria-hidden="true">ن</span><div><b>Nour</b><small>Compagnon IA · réponses sourcées</small></div></div>
+          <div class="ai-msgs" data-msgs aria-live="polite"></div>
+          <div class="ai-sugg" data-sugg></div>
+          <form class="ai-form" data-form>
+            <input data-in dir="auto" maxlength="200" autocomplete="off" placeholder="Pose ta question à Nour…" aria-label="Ta question à Nour">
+            <button class="btn btn-primary" type="submit">Envoyer</button>
+          </form>
+          <p class="ai-note">Personnage fictif. Démonstration : réponses tirées des fiches de la maquette. Tes messages ne sont pas conservés.</p>
         </div>
       </div>
     </section>
@@ -332,6 +189,7 @@
 
   <script src="assets/js/content.js"></script>
   <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
   <script src="assets/js/landing.js"></script>
 </body>
 </html>

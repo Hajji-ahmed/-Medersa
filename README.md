@@ -29,11 +29,11 @@ Aucune installation, aucune dépendance : ce sont des pages web statiques.
 
 | Page | Contenu |
 |------|---------|
-| [`index.html`](index.html) | Présentation pour le jury : concept, réponse au Domaine B, principes, intégration, calendrier, avec la maquette jouable dans un cadre de téléphone |
+| [`index.html`](index.html) | Présentation : le jeu (versions Web et mobile), la visite virtuelle 3D et l’assistante IA Nour (qu’on peut interroger directement sur la page), avec la maquette jouable dans un cadre de téléphone |
 | [`app.html`](app.html) | Version mobile : l’application de visite sur site (à ouvrir sur téléphone ou en vue mobile) |
 | [`web.html`](web.html) | Version Web : le jeu d’exploration en 3D à distance (`web.html?mode=2d` pour la version 2D) |
 | [`visite.html`](visite.html) | Visite virtuelle 3D à 360° (ordinateur, tablette ou téléphone ; navigateur compatible WebGL) |
-| [`dashboard.html`](dashboard.html) | La console du site pour les gestionnaires (données simulées) |
+| [`dashboard.html`](dashboard.html) | La console du site pour les gestionnaires (données simulées ; elle n’est plus présentée sur la page d’accueil) |
 
 Double-cliquer sur `index.html` suffit. Pour tester l’installation sur téléphone et le **mode hors ligne**, servir le dossier en HTTP :
 

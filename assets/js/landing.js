@@ -1,4 +1,4 @@
-/* Page de présentation : icônes, étapes, pilotage de la maquette intégrée. */
+/* Page de présentation : icônes, assistante IA, pilotage de la maquette intégrée. */
 (function () {
   'use strict';
   var T = window.TALIB;
@@ -7,11 +7,47 @@
     n.innerHTML = T.icon(n.getAttribute('data-icon'));
   });
 
-  var st = document.getElementById('stations');
-  if (st) {
-    st.innerHTML = T.stations.map(function (s) {
-      return '<div class="st"><span class="n">' + s.num + '</span><b>' + s.title + '</b><small>' + s.place + '</small><span class="type">' + s.typeLabel + '</span></div>';
-    }).join('');
+  /* Assistante IA : Nour répond à partir des fiches vérifiées de la maquette (T.nourAnswer, shared.js). */
+  var chat = document.getElementById('ai-chat');
+  if (chat && T.nour && T.nourAnswer) {
+    var msgs = chat.querySelector('[data-msgs]'), input = chat.querySelector('[data-in]'), busy = false;
+    var say = function (me, text, src) {
+      var m = document.createElement('div');
+      m.className = 'msg ' + (me ? 'me' : 'bot');
+      m.setAttribute('dir', 'auto');
+      m.textContent = text;
+      if (src) {
+        var tag = document.createElement('span');
+        tag.className = 'src' + (src.out ? ' warn' : '');
+        tag.textContent = src.out ? 'Hors corpus : pas de réponse inventée' : 'Fiche vérifiée · #' + src.ref;
+        m.appendChild(tag);
+      }
+      msgs.appendChild(m);
+      msgs.scrollTop = msgs.scrollHeight;
+    };
+    var ask = function (q) {
+      q = String(q || '').trim();
+      if (!q || busy) return;
+      busy = true;
+      say(true, q);
+      input.value = '';
+      var hit = T.nourAnswer(q);
+      setTimeout(function () {
+        if (hit) say(false, hit.a, { ref: T.nour.kb.map(function (e) { return e.id; }).indexOf(hit.id) + 1 });
+        else say(false, T.nour.fallback, { out: true });
+        busy = false;
+      }, 500);
+    };
+    say(false, T.nour.intro);
+    var sugg = chat.querySelector('[data-sugg]');
+    T.nour.suggestions.forEach(function (q) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = q;
+      b.onclick = function () { ask(q); };
+      sugg.appendChild(b);
+    });
+    chat.querySelector('[data-form]').onsubmit = function (e) { e.preventDefault(); ask(input.value); };
   }
 
   var frame = document.getElementById('phone');
