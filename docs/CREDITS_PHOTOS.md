@@ -20,3 +20,7 @@ Les photos réelles de la visite 3D viennent de [Wikimedia Commons](https://comm
 | `assets/img/photos/mihrab-medersa-sale.jpg` | oratoire | Ismael zniber | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mihrab_m%C3%A9dersa_sal%C3%A9.jpg) |
 | `assets/img/photos/cellules-des-etudiants-a-la-medersa-de-sale.jpg` | etages | Ismael zniber | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cellules_des_%C3%A9tudiants_%C3%A0_la_m%C3%A9dersa_de_sal%C3%A9.jpg) |
 | `assets/img/photos/cellules-medersa-sale.jpg` | cellule | Ismael zniber | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cellules_m%C3%A9dersa_sal%C3%A9.jpg) |
+
+## Textures de « Marcher dans la médersa »
+
+Les textures de `assets/img/tex/` sont découpées (et parfois répétées en miroir) dans ces mêmes photos : `portail.jpg` et `auvent.jpg` (R Prazeres, CC BY-SA 4.0), `stuc.jpg` et `cedre-frise.jpg` (Ismael Zniber, *Détails arabesques salé*, CC BY-SA 3.0), `plafond.jpg` (Ismael Zniber, *Déco plafond médersa de salé*, CC BY-SA 3.0), `plaque.jpg` (Ismael Zniber, *Stèle médersa salé*, CC BY-SA 3.0). Comme œuvres dérivées, elles restent sous la même licence CC BY-SA.

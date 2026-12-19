@@ -678,6 +678,13 @@ TALIB.I18N.ar = {
   "Les trois repères : {n}/3": "المعالم الثلاثة: {n}/3",
   "Regarde le paysage et clique sur les trois étincelles dorées : le minaret, le fleuve Bou Regreg et la tour de Rabat.": "انظر إلى المنظر وانقر على الشرارات الذهبية الثلاث: الصومعة، ونهر أبي رقراق، وبرج الرباط.",
   // Visite 3D : photos réelles (Voir en vrai)
+  "Marcher en 3D": "تجوّل ثلاثي الأبعاد",
+  "Marcher dans la médersa": "تجوّل في المدرسة",
+  "Vue 3D : glissez pour regarder, touchez le sol pour marcher": "عرض ثلاثي الأبعاد: اسحب للنظر حولك، والمس الأرض للمشي",
+  "Glissez pour regarder · touchez le sol pour y marcher · ZQSD ou flèches au clavier": "اسحب للنظر · المس الأرض للمشي إليها · مفاتيح الأسهم أو WASD",
+  "Visite en photos": "جولة بالصور",
+  "Promenez-vous librement de la rue au portail, dans la cour, la salle de prière et jusqu’à l’étage des cellules, dans une reconstitution 3D réalisée d’après les photos réelles du monument.": "تجوّل بحرية من الزقاق إلى البوابة، ثم في الصحن وقاعة الصلاة وصولًا إلى طابق غرف الطلبة، في إعادة بناء ثلاثية الأبعاد أُنجزت انطلاقًا من صور حقيقية للمعلمة.",
+  "Reconstitution d’après des photos sous licences libres (Wikimedia Commons) ; dimensions estimées, sans relevé du monument.": "إعادة بناء انطلاقًا من صور بتراخيص حرة (ويكيميديا كومنز)؛ الأبعاد تقديرية، دون مسح للمعلمة.",
   "Glissez pour parcourir la photo · touchez les points i pour en savoir plus": "اسحب لتصفّح الصورة · المس نقاط i لمعرفة المزيد",
   "Vue 3D": "عرض ثلاثي الأبعاد",
   "Vue photo": "عرض الصورة",

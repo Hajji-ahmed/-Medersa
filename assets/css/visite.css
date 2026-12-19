@@ -220,7 +220,7 @@ body.intro-open .hotspots, body.intro-open .vmap, body.intro-open .vactions, bod
   .vmap { display: none; }
   .vactions { inset-inline: 10px; bottom: 10px; max-width: none; justify-content: center; flex-wrap: nowrap; }
   .vbtn { min-height: 44px; padding: 0 14px; font-size: .86rem; }
-  #btn-1341 span, #btn-list span, #btn-photos span:not(.ph-thumb) { display: none; }
+  #btn-1341 span, #btn-list span, #btn-photos span:not(.ph-thumb), .vbtn.walk3d span { display: none; }
   .vbtn.photos { padding-inline-end: 6px; }
   #btn-mode span { display: none; }
   .pv-credit { top: 64px; inset-inline: 10px; max-width: none; text-align: center; font-size: .64rem; }
@@ -248,3 +248,16 @@ body.intro-open .hotspots, body.intro-open .vmap, body.intro-open .vactions, bod
 
 /* Arabe */
 html[lang="ar"] .hs .lbl, html[lang="ar"] .vbtn, html[lang="ar"] .chips button { font-family: 'IBM Plex Sans Arabic', var(--f-ui); }
+
+/* ---------- Marcher dans la médersa (visite3d.html) ---------- */
+.v3d .stage { cursor: crosshair; }
+.v3d .vmap canvas { display: block; width: 100%; height: auto; }
+.walkpad { position: fixed; inset-inline-start: 14px; bottom: 190px; z-index: 10; display: none; flex-direction: column; gap: 8px; }
+.walkpad button { width: 58px; height: 58px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(31, 21, 14, .78); color: #fff; backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); touch-action: none; }
+.walkpad button:active { background: var(--green); }
+.walkpad svg { width: 26px; height: 26px; }
+@media (pointer: coarse) { .walkpad { display: flex; } }
+body.intro-open .walkpad { visibility: hidden; }
+@media (max-width: 860px) { .walkpad { bottom: 130px; } .v3d .vbtn.mode span { display: none; } }
+.vbtn.walk3d { background: var(--gold); color: var(--cedar); text-decoration: none; }
+.vbtn.walk3d:hover { background: #E2B75A; }

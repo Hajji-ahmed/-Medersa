@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Marcher dans la médersa · Médersa Mérinide de Salé · Talib 1341</title>
+  <meta name="description" content="Visite 3D libre de la Médersa Mérinide de Salé, reconstituée d'après des photos réelles : portail, cour, salle de prière et étage des cellules, en français, arabe et anglais.">
+  <meta name="theme-color" content="#1A120C">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/visite.css">
+</head>
+<body class="visite v3d">
+  <main class="stage" id="stage" aria-label="Vue 3D : glissez pour regarder, touchez le sol pour marcher" data-i18n-aria-label="Vue 3D : glissez pour regarder, touchez le sol pour marcher"></main>
+
+  <header class="vhud">
+    <a class="hud-brand" href="index.html" title="Retour à l’accueil" data-i18n-title="Retour à l’accueil">
+      <img src="assets/img/icon.svg" alt="">
+      <span><b data-i18n="Talib 1341">Talib 1341</b><small data-i18n="Marcher dans la médersa">Marcher dans la médersa</small></span>
+    </a>
+    <nav class="chips" id="chips" aria-label="Lieux de la visite" data-i18n-aria-label="Lieux de la visite"></nav>
+    <div class="vhud-r">
+      <button class="hud-btn hud-lang" id="btn-lang" aria-label="Changer de langue" data-i18n-aria-label="Changer de langue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="code" id="lang-code">FR</span></button>
+      <button class="hud-btn" id="btn-full" aria-label="Plein écran" data-i18n-aria-label="Plein écran" title="Plein écran" data-i18n-title="Plein écran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+
+  <div class="place" id="place" aria-live="polite"></div>
+  <p class="hint" id="hint" hidden><span data-i18n="Glissez pour regarder · touchez le sol pour y marcher · ZQSD ou flèches au clavier">Glissez pour regarder · touchez le sol pour y marcher · ZQSD ou flèches au clavier</span></p>
+
+  <aside class="vmap" aria-hidden="true">
+    <canvas id="map3d" width="180" height="150"></canvas>
+    <small data-i18n="Plan schématique, non contractuel">Plan schématique, non contractuel</small>
+  </aside>
+
+  <div class="walkpad" aria-hidden="true">
+    <button id="btn-fwd" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button id="btn-back" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
+
+  <div class="vactions">
+    <a class="vbtn mode" href="visite.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i18n="Visite en photos">Visite en photos</span></a>
+    <button class="vbtn" id="btn-list" aria-label="Points d’intérêt" data-i18n-aria-label="Points d’intérêt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span data-i18n="Points d’intérêt">Points d’intérêt</span></button>
+  </div>
+
+  <section class="card" id="card" hidden role="dialog" aria-labelledby="card-title">
+    <figure class="card-photo" id="card-photo" hidden>
+      <button type="button" tabindex="-1"><img alt=""><span data-i18n="Photo réelle">Photo réelle</span></button>
+      <figcaption></figcaption>
+    </figure>
+    <small id="card-place"></small>
+    <h2 id="card-title"></h2>
+    <p id="card-text"></p>
+    <div class="card-actions">
+      <button class="btn btn-primary" id="card-listen"></button>
+      <button class="btn btn-ghost" id="card-close" data-i18n="Fermer">Fermer</button>
+    </div>
+  </section>
+
+  <section class="list" id="list" hidden role="dialog" aria-labelledby="list-title">
+    <header>
+      <h2 id="list-title" data-i18n="Points d’intérêt">Points d’intérêt</h2>
+      <button class="hud-btn" id="list-close" aria-label="Fermer" data-i18n-aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <ul id="list-items"></ul>
+  </section>
+
+  <section class="intro" id="intro" aria-labelledby="intro-title">
+    <div class="intro-card">
+      <div id="intro-lang"></div>
+      <p class="eyebrow" data-i18n="Médersa Abou al-Hassan">Médersa Abou al-Hassan</p>
+      <h1 id="intro-title" data-i18n="Marcher dans la médersa">Marcher dans la médersa</h1>
+      <p class="lead" data-i18n="Promenez-vous librement de la rue au portail, dans la cour, la salle de prière et jusqu’à l’étage des cellules, dans une reconstitution 3D réalisée d’après les photos réelles du monument.">Promenez-vous librement de la rue au portail, dans la cour, la salle de prière et jusqu’à l’étage des cellules, dans une reconstitution 3D réalisée d’après les photos réelles du monument.</p>
+      <div class="intro-actions">
+        <button class="btn btn-gold" id="intro-go" disabled><span data-i18n="Entrer dans la médersa">Entrer dans la médersa</span></button>
+        <a class="btn btn-light" href="visite.html" data-i18n="Visite en photos">Visite en photos</a>
+      </div>
+      <p class="intro-status" id="intro-status"><i class="spin"></i><span data-i18n="Chargement de la visite…">Chargement de la visite…</span></p>
+      <p class="intro-note" data-i18n="Reconstitution d’après des photos sous licences libres (Wikimedia Commons) ; dimensions estimées, sans relevé du monument.">Reconstitution d’après des photos sous licences libres (Wikimedia Commons) ; dimensions estimées, sans relevé du monument.</p>
+    </div>
+  </section>
+
+  <section class="fallback" id="fallback" hidden>
+    <div class="intro-card">
+      <h1 data-i18n="Marcher dans la médersa">Marcher dans la médersa</h1>
+      <p class="lead" data-i18n="Votre navigateur ne permet pas l’affichage 3D (WebGL). Essayez la version Web ou la version mobile.">Votre navigateur ne permet pas l’affichage 3D (WebGL). Essayez la version Web ou la version mobile.</p>
+      <nav class="intro-links"><a href="visite.html" data-i18n="Visite en photos">Visite en photos</a></nav>
+    </div>
+  </section>
+
+  <script src="assets/vendor/three/three.min.js"></script>
+  <script src="assets/js/content.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/lang/ar.js"></script>
+  <script src="assets/js/lang/en.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/visite-photos.js"></script>
+  <script src="assets/js/medersa3d.js"></script>
+</body>
+</html>

@@ -33,6 +33,7 @@ Aucune installation, aucune dépendance : ce sont des pages web statiques.
 | [`app.html`](app.html) | Version mobile : l’application de visite sur site (à ouvrir sur téléphone ou en vue mobile) |
 | [`web.html`](web.html) | Version Web : le jeu d’exploration en 3D à distance (`web.html?mode=2d` pour la version 2D) |
 | [`visite.html`](visite.html) | Visite virtuelle 3D à 360° (ordinateur, tablette ou téléphone ; navigateur compatible WebGL) |
+| [`visite3d.html`](visite3d.html) | **Marcher dans la médersa** : visite 3D libre à la première personne, reconstituée d’après les photos réelles (rue et portail, cour sous verrière, salle de prière, escalier et étage des cellules) |
 | [`dashboard.html`](dashboard.html) | La console du site pour les gestionnaires (données simulées ; elle n’est plus présentée sur la page d’accueil) |
 
 Double-cliquer sur `index.html` suffit. Pour tester l’installation sur téléphone et le **mode hors ligne**, servir le dossier en HTTP :
@@ -180,6 +181,8 @@ assets/
   js/web-art.js         décors et personnages de la version Web (SVG générés)
   js/visite.js          visite 3D (lieux, regard à 360°, fiches, visite guidée, plan)
   js/visite-art.js      textures des décors 3D (SVG générés à partir de web-art.js)
+  js/medersa3d.js       « Marcher dans la médersa » : modèle 3D d'après les photos, déplacement libre
+  js/visite-photos.js   photos réelles (Wikimedia Commons) : légendes, auteurs, licences
   vendor/three/         three.js r149 (licence MIT)
   js/icons.js           icônes
   js/dashboard.js       console (données simulées déterministes)
