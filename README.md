@@ -120,6 +120,7 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 - **Avancer** : flèches dans la scène, plan cliquable, ou rangée des six lieux.
 - **Écouter** : chaque fiche est lue dans la langue choisie (synthèse vocale de l’appareil) ; la **visite guidée** enchaîne les lieux et les fiches.
 - **Remonter le temps** sur le parvis : le portail de 1341 (restitution hypothétique) apparaît en fondu.
+- **Voir en vrai** : de vraies photos de la médersa (16 photos sous licences libres, Wikimedia Commons) accompagnent chaque lieu, dans une galerie plein écran, et illustrent les fiches (portail, auvent, zellige, stuc, cèdre, plaque, mihrab, cellules). L’auteur et la licence s’affichent sous chaque photo ; la liste complète est dans [`docs/CREDITS_PHOTOS.md`](docs/CREDITS_PHOTOS.md).
 - **Accessibilité** : liste des points d’intérêt utilisable au clavier et au lecteur d’écran, mouvement automatique coupé si l’appareil demande moins d’animations.
 - Rendu WebGL avec [three.js](https://threejs.org) ; les décors sont des reconstitutions stylisées générées à partir des illustrations du projet (`assets/js/visite-art.js`), à remplacer par des photos 360° et un relevé photogrammétrique en production. Les mêmes événements anonymes que la quête sont envoyés (`entered`, `viewed`, `played`, `used`, `changed`).
 
@@ -216,3 +217,4 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 - Code et illustrations : © [Nom du studio], tous droits réservés (à préciser).
 - Polices : Cormorant Garamond, Manrope, Amiri et IBM Plex Sans Arabic sous SIL Open Font License 1.1 (voir `assets/fonts/LICENSE-*.txt`).
 - three.js sous licence MIT (voir `assets/vendor/three/LICENSE`).
+- Photos réelles de la médersa (`assets/img/photos/`) : Wikimedia Commons, licences CC BY 2.0, CC BY-SA 3.0 et CC BY-SA 4.0 ; auteurs et liens dans [`docs/CREDITS_PHOTOS.md`](docs/CREDITS_PHOTOS.md).

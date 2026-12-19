@@ -38,6 +38,7 @@
 
   <div class="vactions">
       <button class="vbtn primary" id="btn-tour" aria-pressed="false"></button>
+      <button class="vbtn photos" id="btn-photos" aria-haspopup="dialog"><span class="ph-thumb" aria-hidden="true"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i18n="Voir en vrai">Voir en vrai</span></button>
       <button class="vbtn gold" id="btn-1341" hidden aria-pressed="false"></button>
       <button class="vbtn" id="btn-list" aria-label="Points d’intérêt" data-i18n-aria-label="Points d’intérêt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span data-i18n="Points d’intérêt">Points d’intérêt</span></button>
       <div class="zoom" role="group" aria-label="Zoom" data-i18n-aria-label="Zoom">
@@ -49,6 +50,10 @@
   <p class="lens-note" id="lens-note" hidden data-i18n="Restitution hypothétique du portail vers 1341 : bois neuf, couleurs vives, inscriptions peintes.">Restitution hypothétique du portail vers 1341 : bois neuf, couleurs vives, inscriptions peintes.</p>
 
   <section class="card" id="card" hidden role="dialog" aria-labelledby="card-title">
+    <figure class="card-photo" id="card-photo" hidden>
+      <button type="button" id="card-photo-open" aria-label="Agrandir la photo réelle" data-i18n-aria-label="Agrandir la photo réelle"><img alt=""><span data-i18n="Photo réelle">Photo réelle</span></button>
+      <figcaption></figcaption>
+    </figure>
     <small id="card-place"></small>
     <h2 id="card-title"></h2>
     <p id="card-text"></p>
@@ -67,6 +72,20 @@
     <p class="list-note" data-i18n="Clavier : flèches pour regarder, + et − pour zoomer, Tab pour parcourir les points.">Clavier : flèches pour regarder, + et − pour zoomer, Tab pour parcourir les points.</p>
   </section>
 
+  <section class="gal" id="gal" hidden role="dialog" aria-modal="true" aria-labelledby="gal-title">
+    <header>
+      <div><small id="gal-place"></small><h2 id="gal-title" data-i18n="La médersa en vrai">La médersa en vrai</h2></div>
+      <button class="hud-btn" id="gal-close" aria-label="Fermer" data-i18n-aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="gal-main">
+      <button class="gal-nav" id="gal-prev" aria-label="Photo précédente" data-i18n-aria-label="Photo précédente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <img id="gal-img" alt="">
+      <button class="gal-nav" id="gal-next" aria-label="Photo suivante" data-i18n-aria-label="Photo suivante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <p class="gal-cap"><b id="gal-cap"></b><span id="gal-credit"></span></p>
+    <div class="gal-thumbs" id="gal-thumbs"></div>
+  </section>
+
   <div class="toast" id="toast" hidden role="status"></div>
   <div class="fade" id="fade"></div>
   <div class="loading" id="loading" hidden><i class="spin"></i><span data-i18n="Chargement de la visite…">Chargement de la visite…</span></div>
@@ -82,7 +101,7 @@
         <button class="btn btn-light" id="intro-free" disabled><span data-i18n="Explorer librement">Explorer librement</span></button>
       </div>
       <p class="intro-status" id="intro-status"><i class="spin"></i><span data-i18n="Chargement de la visite…">Chargement de la visite…</span></p>
-      <p class="intro-note" data-i18n="Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.">Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.</p>
+      <p class="intro-note"><b data-i18n="Voir en vrai : de vraies photos de la médersa accompagnent chaque lieu (Wikimedia Commons, licences libres).">Voir en vrai : de vraies photos de la médersa accompagnent chaque lieu (Wikimedia Commons, licences libres).</b><br><span data-i18n="Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.">Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.</span></p>
       <nav class="intro-links">
         <a href="web.html" data-i18n="Jouer à la version Web">Jouer à la version Web</a>
         <a href="app.html" data-i18n="Version mobile (visite sur site)">Version mobile (visite sur site)</a>
@@ -109,6 +128,7 @@
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/web-art.js"></script>
   <script src="assets/js/visite-art.js"></script>
+  <script src="assets/js/visite-photos.js"></script>
   <script src="assets/js/visite.js"></script>
 </body>
 </html>

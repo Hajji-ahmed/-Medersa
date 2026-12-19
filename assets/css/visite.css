@@ -120,6 +120,43 @@ body.past .stage::after { opacity: 1; }
 .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .card-actions .btn { min-height: 44px; }
 
+/* ---------- Voir en vrai : photos réelles ---------- */
+.vbtn.photos { padding-inline-start: 6px; background: var(--cream); color: var(--ink); }
+.vbtn.photos:hover { background: #fff; }
+.vbtn.photos > svg { display: none; }
+.ph-thumb { width: 36px; height: 36px; border-radius: 50%; flex: none; background: var(--cedar) center / cover no-repeat; box-shadow: 0 0 0 2px var(--gold); }
+.card-photo { margin: -20px -22px 14px; }
+.card-photo button { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #120D09; cursor: zoom-in; border-radius: 20px 20px 0 0; overflow: hidden; }
+.card-photo img { display: block; width: 100%; height: 190px; object-fit: cover; transition: transform .5s var(--ease); }
+.card-photo button:hover img { transform: scale(1.04); }
+.card-photo button span { position: absolute; inset-inline-start: 12px; top: 12px; padding: 4px 9px; border-radius: 999px; background: rgba(18, 13, 9, .78); color: var(--gold-soft); font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.card-photo figcaption, .gal-cap span { font-size: .72rem; line-height: 1.4; color: var(--muted); }
+.card-photo figcaption { padding: 6px 22px 0; }
+.card-photo a, .gal-cap a { color: inherit; }
+.gal { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; gap: 10px; padding: 14px clamp(12px, 3vw, 28px) 16px; background: rgba(14, 10, 7, .96); color: var(--cream); animation: vIn .25s var(--ease) both; }
+.gal header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gal header small { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.gal h2 { margin: 2px 0 0; font-family: var(--f-display); font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.1; color: #fff; }
+.gal .hud-btn { background: rgba(255, 255, 255, .12); color: #fff; }
+.gal-main { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.gal-main img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 12px; box-shadow: 0 18px 60px rgba(0, 0, 0, .6); touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
+.gal-main img.in { animation: galIn .35s var(--ease) both; }
+@keyframes galIn { from { opacity: 0; transform: scale(.985); } }
+.gal-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; width: 48px; height: 48px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(26, 18, 12, .8); color: #fff; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+.gal-nav:hover { background: var(--gold); color: var(--cedar); }
+.gal-nav svg { width: 22px; height: 22px; }
+#gal-prev { inset-inline-start: 0; }
+#gal-next { inset-inline-end: 0; }
+html[dir="rtl"] .gal-nav svg { transform: scaleX(-1); }
+.gal-cap { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.gal-cap b { font-size: 1rem; color: #fff; }
+.gal-cap span { color: rgba(251, 246, 236, .6); }
+.gal-thumbs { display: flex; gap: 8px; justify-content: center; overflow-x: auto; padding: 4px 2px; scrollbar-width: thin; }
+.gal-thumbs button { flex: none; width: 74px; height: 54px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: pointer; opacity: .55; outline-offset: 2px; background: #000; }
+.gal-thumbs button[aria-current="true"] { opacity: 1; outline: 2px solid var(--gold); }
+.gal-thumbs button:hover { opacity: .9; }
+.gal-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
 /* ---------- Liste des points ---------- */
 .list { position: fixed; inset-inline-start: 14px; top: 72px; z-index: 30; width: min(340px, calc(100% - 28px)); max-height: calc(100% - 100px); overflow: auto; padding: 14px; border-radius: 20px; background: var(--cream); color: var(--ink); box-shadow: 0 18px 50px rgba(0, 0, 0, .45); animation: vIn .25s var(--ease) both; }
 .list header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 8px; }
@@ -164,7 +201,11 @@ body.intro-open .hotspots, body.intro-open .vmap, body.intro-open .vactions, bod
   .vmap { display: none; }
   .vactions { inset-inline: 10px; bottom: 10px; max-width: none; justify-content: center; flex-wrap: nowrap; }
   .vbtn { min-height: 44px; padding: 0 14px; font-size: .86rem; }
-  #btn-1341 span, #btn-list span { display: none; }
+  #btn-1341 span, #btn-list span, #btn-photos span:not(.ph-thumb) { display: none; }
+  .vbtn.photos { padding-inline-end: 6px; }
+  .card-photo img { height: 140px; }
+  .gal-nav { width: 42px; height: 42px; }
+  .gal-thumbs { justify-content: flex-start; }
   #btn-1341 .yr { display: inline; }
   .zoom { display: none; }
   .chips { position: fixed; left: 0; right: 0; bottom: 64px; padding: 0 10px; pointer-events: none; }

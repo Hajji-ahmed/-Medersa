@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
 
 function extract() {
   const keys = new Set();
-  const js = ['assets/js/app.js', 'assets/js/web.js', 'assets/js/visite.js', 'assets/js/i18n.js'];
+  const js = ['assets/js/app.js', 'assets/js/web.js', 'assets/js/visite.js', 'assets/js/visite-photos.js', 'assets/js/i18n.js'];
   const re = /\bN?_\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g;
   for (const f of js) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
