@@ -571,6 +571,7 @@
     $('#card-title').textContent = t[0];
     $('#card-text').textContent = t[1];
     var ph = photoFor(hs.id), fig = $('#card-photo');
+    if (ph && photoActive() && VIEWS[nodeId].photo === ph.id) ph = null;
     fig.hidden = !ph;
     if (ph) {
       fig.querySelector('img').src = ph.src;
@@ -702,6 +703,106 @@
     });
   })();
 
+  /* ------------------------------------------------------------------ */
+  /* Vue photo : la vraie photo du lieu devient la vue principale         */
+  /* ------------------------------------------------------------------ */
+
+  // Photo principale de chaque lieu et position des points (en % de la photo).
+  var VIEWS = {
+    parvis: { photo: 'sale-madrasa-dscf6823', spots: { auvent: [45, 20], frise: [45, 45], arc: [45, 60], panneau: [87, 82] }, go: { cour: [43, 76] } },
+    cour: { photo: 'sale-madrasa-dscf6640', spots: { cedre: [62, 15], stuc: [30, 28], zellige: [17, 62], vasque: [51, 86] }, go: { oratoire: [50, 62] } },
+    oratoire: { photo: 'mihrab-medersa-sale', spots: { mihrab: [45, 72] }, go: {} },
+    etages: { photo: 'cellules-des-etudiants-a-la-medersa-de-sale', spots: { cellules: [55, 30] }, go: { cellule: [33, 84] } },
+    cellule: { photo: 'cellules-medersa-sale', spots: { natte: [30, 45] }, go: {} },
+  };
+  var MODE_KEY = 'talib-visite-vue';
+  var mode = 'photo';
+  try { mode = localStorage.getItem(MODE_KEY) || 'photo'; } catch (e) { /* ignore */ }
+  var pv = { pan: 0, min: 0, drag: null };
+  function photoById(id) { for (var i = 0; i < PHOTOS.length; i++) if (PHOTOS[i].id === id) return PHOTOS[i]; return null; }
+  function viewOf(id) { var v = VIEWS[id]; return v && photoById(v.photo) ? v : null; }
+  function photoActive() { return mode === 'photo' && !!nodeId && !!viewOf(nodeId) && !lens.on; }
+  function setMode(m) {
+    mode = m;
+    try { localStorage.setItem(MODE_KEY, m); } catch (e) { /* ignore */ }
+    track('changed', 'vue:' + m);
+    renderPhotoView();
+  }
+  function setModeButton() {
+    var b = $('#btn-mode'), p = photoActive();
+    b.hidden = !viewOf(nodeId) || lens.on;
+    b.innerHTML = p ? icon('cube') + '<span>' + esc(_('Vue 3D')) + '</span>' : icon('eye') + '<span>' + esc(_('Vue photo')) + '</span>';
+    b.setAttribute('aria-pressed', p);
+    b.title = p ? _('Voir la reconstitution en 3D') : _('Voir la vraie photo du lieu');
+  }
+  $('#btn-mode').onclick = function () { stopTour(); setMode(photoActive() ? '3d' : 'photo'); };
+
+  function layoutPhoto() {
+    var v = viewOf(nodeId); if (!v) return;
+    var p = photoById(v.photo), vw = window.innerWidth, vh = window.innerHeight;
+    var sc = vh / p.h, bw = p.w * sc, bh = vh;
+    if (bw < vw && p.w > p.h) { sc = vw / p.w; bw = vw; bh = p.h * sc; } // paysage sur écran large : remplir la largeur
+    var box = $('#pv-box');
+    box.style.width = bw + 'px'; box.style.height = bh + 'px';
+    box.style.top = ((vh - bh) / 2) + 'px';
+    if (bw <= vw) { pv.min = pv.pan = (vw - bw) / 2; }
+    else { pv.min = vw - bw; if (pv.fresh) pv.pan = pv.min / 2; pv.pan = clamp(pv.pan, pv.min, 0); }
+    pv.fresh = false;
+    box.style.transform = 'translateX(' + pv.pan + 'px)';
+  }
+  function renderPhotoView() {
+    var on = photoActive();
+    document.body.classList.toggle('pmode', on);
+    $('#pview').hidden = !on;
+    setModeButton();
+    $('#pv-go').innerHTML = '';
+    if (!on) return;
+    var v = viewOf(nodeId), p = photoById(v.photo), img = $('#pv-img');
+    if (img.getAttribute('src') !== p.src) {
+      img.src = p.src;
+      $('#pv-bg').style.backgroundImage = 'url("' + p.src + '")';
+      pv.fresh = true;
+    }
+    img.alt = _(p.cap);
+    $('#pv-credit').innerHTML = esc(_(p.cap)) + ' — ' + creditHtml(p);
+    var layer = $('#pv-hs');
+    layer.innerHTML = '';
+    hotspots.forEach(function (hs) {
+      var pos = hs.type === 'info' ? v.spots[hs.id] : v.go[hs.to];
+      var b = document.createElement('button');
+      if (hs.type === 'go') {
+        b.className = 'hs go';
+        b.innerHTML = '<span class="ring">' + icon('up') + '</span><span class="lbl">' + esc(goLabel(hs.to)) + '</span>';
+        b.setAttribute('aria-label', goLabel(hs.to));
+        b.onclick = function () { stopTour(); goTo(hs.to); };
+        if (!pos) { b.className = 'vbtn'; b.innerHTML = icon('up') + '<span>' + esc(goLabel(hs.to)) + '</span>'; $('#pv-go').appendChild(b); return; }
+      } else {
+        if (!pos) return;
+        var t = infoText(hs);
+        b.className = 'hs info near' + (seen[hs.id] ? ' seen' : '');
+        b.innerHTML = '<span class="dot">i</span><span class="lbl">' + esc(t[0]) + '</span>';
+        b.setAttribute('aria-label', _('En savoir plus : {t}', { t: t[0] }));
+        b.onclick = function () { stopTour(); openCard(hs); };
+      }
+      b.style.left = pos[0] + '%'; b.style.top = pos[1] + '%';
+      layer.appendChild(b);
+    });
+    if (img.complete) layoutPhoto(); else img.onload = layoutPhoto;
+    layoutPhoto();
+  }
+  window.addEventListener('resize', function () { if (photoActive()) layoutPhoto(); });
+  (function () { // glisser pour parcourir la photo
+    var el = $('#pview');
+    el.addEventListener('pointerdown', function (e) { if (e.target.closest('button,a')) return; pv.drag = { x: e.clientX, p: pv.pan }; userInput(); });
+    window.addEventListener('pointermove', function (e) { if (pv.drag) setPan(pv.drag.p + e.clientX - pv.drag.x); });
+    window.addEventListener('pointerup', function () { pv.drag = null; });
+  })();
+  function setPan(x) {
+    if (pv.min >= 0) return;
+    pv.pan = clamp(x, pv.min, 0);
+    $('#pv-box').style.transform = 'translateX(' + pv.pan + 'px)';
+  }
+
   function renderList() {
     var ul = $('#list-items');
     ul.innerHTML = '';
@@ -781,6 +882,7 @@
       e.preventDefault();
       return;
     }
+    if (photoActive() && (k === 'ArrowLeft' || k === 'ArrowRight')) { setPan(pv.pan + (k === 'ArrowLeft' ? 60 : -60)); e.preventDefault(); return; }
     if (k === 'ArrowLeft') view.yaw += step;
     else if (k === 'ArrowRight') view.yaw -= step;
     else if (k === 'ArrowUp') view.pitch = clamp(view.pitch + step, -1.35, 1.35);
@@ -843,6 +945,7 @@
   $('#btn-1341').onclick = function () {
     lens.on = !lens.on;
     setLensButton();
+    renderPhotoView();
     if (lens.on) { lookAt(camera.position.clone().add(V(0, 2.2, -8)), 800); track('used', 'time-lens'); }
   };
 
@@ -908,7 +1011,7 @@
     $('#chips').querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { stopTour(); goTo(b.getAttribute('data-go')); }; });
   }
   function updateUI() {
-    renderMap(); renderChips(); setTourButton(); setLensButton(); setPhotosButton();
+    renderMap(); renderChips(); setTourButton(); setLensButton(); setPhotosButton(); renderPhotoView();
     $('#btn-gyro').classList.toggle('on', gyro.on);
     $('#btn-gyro').setAttribute('aria-pressed', gyro.on);
   }
@@ -941,6 +1044,7 @@
   document.body.classList.toggle('intro-open', introOpen);
   function showHint() {
     var h = $('#hint');
+    h.firstElementChild.textContent = photoActive() ? _('Glissez pour parcourir la photo · touchez les points i pour en savoir plus') : _('Glissez pour regarder autour de vous · touchez les flèches pour avancer');
     h.hidden = false;
     clearTimeout(showHint.tm);
     showHint.tm = setTimeout(function () { h.hidden = true; }, 7000);
@@ -995,8 +1099,14 @@
     }
     var time = now / 1000;
     tickers.forEach(function (f) { f(time); });
-    renderer.render(scene, camera);
-    if (node) placeHotspots();
+    var ph = photoActive();
+    if (!ph) renderer.render(scene, camera);
+    if (node && !ph) placeHotspots();
+    if (ph && !reduce && !pv.drag && !tour.on && $('#card').hidden && pv.min < 0 && now - lastInput > 4000) {
+      pv.dir = pv.dir || -1;
+      setPan(pv.pan + pv.dir * 0.25);
+      if (pv.pan <= pv.min || pv.pan >= 0) pv.dir = -pv.dir;
+    }
     var w = document.getElementById('wedge');
     if (w && MAP[nodeId]) w.setAttribute('transform', 'translate(' + MAP[nodeId][0] + ' ' + MAP[nodeId][1] + ') rotate(' + (-view.yaw * 180 / Math.PI) + ')');
     requestAnimationFrame(frame);

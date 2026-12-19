@@ -13,6 +13,12 @@
 </head>
 <body class="visite">
   <main class="stage" id="stage" aria-label="Vue à 360° : glissez pour regarder autour de vous" data-i18n-aria-label="Vue à 360° : glissez pour regarder autour de vous"></main>
+  <div class="pview" id="pview" hidden>
+    <div class="pv-bg" id="pv-bg"></div>
+    <div class="pv-box" id="pv-box"><img id="pv-img" alt="" draggable="false"><div class="pv-hs" id="pv-hs"></div></div>
+    <p class="pv-credit" id="pv-credit"></p>
+    <div class="pv-go" id="pv-go"></div>
+  </div>
   <div class="hotspots" id="hotspots"></div>
 
   <header class="vhud">
@@ -38,6 +44,7 @@
 
   <div class="vactions">
       <button class="vbtn primary" id="btn-tour" aria-pressed="false"></button>
+      <button class="vbtn mode" id="btn-mode" hidden aria-pressed="false"></button>
       <button class="vbtn photos" id="btn-photos" aria-haspopup="dialog"><span class="ph-thumb" aria-hidden="true"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i18n="Voir en vrai">Voir en vrai</span></button>
       <button class="vbtn gold" id="btn-1341" hidden aria-pressed="false"></button>
       <button class="vbtn" id="btn-list" aria-label="Points d’intérêt" data-i18n-aria-label="Points d’intérêt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span data-i18n="Points d’intérêt">Points d’intérêt</span></button>
@@ -101,7 +108,7 @@
         <button class="btn btn-light" id="intro-free" disabled><span data-i18n="Explorer librement">Explorer librement</span></button>
       </div>
       <p class="intro-status" id="intro-status"><i class="spin"></i><span data-i18n="Chargement de la visite…">Chargement de la visite…</span></p>
-      <p class="intro-note"><b data-i18n="Voir en vrai : de vraies photos de la médersa accompagnent chaque lieu (Wikimedia Commons, licences libres).">Voir en vrai : de vraies photos de la médersa accompagnent chaque lieu (Wikimedia Commons, licences libres).</b><br><span data-i18n="Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.">Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.</span></p>
+      <p class="intro-note"><b data-i18n="Chaque lieu s’affiche en vraie photo de la médersa (Wikimedia Commons, licences libres) ; le bouton « Vue 3D » montre la reconstitution.">Chaque lieu s’affiche en vraie photo de la médersa (Wikimedia Commons, licences libres) ; le bouton « Vue 3D » montre la reconstitution.</b><br><span data-i18n="Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.">Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.</span></p>
       <nav class="intro-links">
         <a href="web.html" data-i18n="Jouer à la version Web">Jouer à la version Web</a>
         <a href="app.html" data-i18n="Version mobile (visite sur site)">Version mobile (visite sur site)</a>

@@ -120,6 +120,25 @@ body.past .stage::after { opacity: 1; }
 .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .card-actions .btn { min-height: 44px; }
 
+/* ---------- Vue photo : la vraie photo comme vue principale ---------- */
+.pview { position: fixed; inset: 0; z-index: 4; overflow: hidden; background: #120D09; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pview:active { cursor: grabbing; }
+.pv-bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.45); }
+.pv-box { position: absolute; left: 0; top: 0; will-change: transform; animation: pvIn .6s var(--ease) both; }
+@keyframes pvIn { from { opacity: 0; } }
+.pv-box img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.pv-hs { position: absolute; inset: 0; }
+.pv-hs .hs { transform: translate(-50%, -50%); }
+.pv-hs .hs.go .lbl { opacity: 1; }
+.pv-credit { position: fixed; inset-inline-end: 14px; top: 76px; z-index: 6; margin: 0; max-width: min(420px, calc(100% - 28px)); padding: 6px 10px; border-radius: 10px; background: rgba(18, 13, 9, .66); color: rgba(251, 246, 236, .82); font-size: .7rem; line-height: 1.4; text-align: end; backdrop-filter: blur(6px); }
+.pv-credit a { color: inherit; }
+.pv-go { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 9; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 28px); }
+.pv-go:empty { display: none; }
+.vbtn.mode { background: var(--cream); color: var(--ink); }
+.vbtn.mode:hover { background: #fff; }
+body.pmode .zoom, body.pmode #btn-gyro, body.pmode #hotspots { display: none; }
+body.pmode .vmap #wedge { display: none; }
+
 /* ---------- Voir en vrai : photos réelles ---------- */
 .vbtn.photos { padding-inline-start: 6px; background: var(--cream); color: var(--ink); }
 .vbtn.photos:hover { background: #fff; }
@@ -203,6 +222,9 @@ body.intro-open .hotspots, body.intro-open .vmap, body.intro-open .vactions, bod
   .vbtn { min-height: 44px; padding: 0 14px; font-size: .86rem; }
   #btn-1341 span, #btn-list span, #btn-photos span:not(.ph-thumb) { display: none; }
   .vbtn.photos { padding-inline-end: 6px; }
+  #btn-mode span { display: none; }
+  .pv-credit { top: 64px; inset-inline: 10px; max-width: none; text-align: center; font-size: .64rem; }
+  .pv-go { top: 112px; }
   .card-photo img { height: 140px; }
   .gal-nav { width: 42px; height: 42px; }
   .gal-thumbs { justify-content: flex-start; }
