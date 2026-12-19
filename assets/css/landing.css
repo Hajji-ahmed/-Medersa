@@ -80,6 +80,7 @@ body.landing { background: var(--cream); }
 .vis-shot:hover img { transform: scale(1.03); }
 .vis-play { position: absolute; inset-inline-start: 18px; bottom: 18px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: var(--gold); color: var(--cedar); font-weight: 800; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 .vis-play svg { width: 20px; height: 20px; }
+.vis-credit { position: absolute; inset-inline-end: 12px; bottom: 12px; padding: 4px 8px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: rgba(255, 255, 255, .85); font-size: .68rem; font-weight: 600; }
 .vis-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 14px; }
 .vis-list li { color: rgba(251, 246, 236, .82); line-height: 1.55; font-size: .96rem; padding-inline-start: 14px; border-inline-start: 2px solid rgba(201, 154, 59, .55); }
 .vis-list b { color: #fff; }
@@ -136,3 +137,5 @@ body.landing { background: var(--cream); }
   .figures { grid-template-columns: repeat(2, 1fr); }
   .l-top .btn-ghost { display: none; }
 }
+.vis-note { margin: 10px 0 0; font-size: .74rem; color: rgba(251, 246, 236, .55); }
+.vis-note a { color: var(--gold-soft); }
