@@ -16,9 +16,9 @@
     <div class="wrap">
       <a class="l-brand" href="#top"><img src="assets/img/icon.svg" alt=""><b>Talib 1341</b></a>
       <nav class="l-nav" aria-label="Sections">
-        <a href="#versions">Versions</a>
-        <a href="#visite">Visite 3D</a>
-        <a href="#assistant">Assistante IA</a>
+        <a href="#visite">Explorer</a>
+        <a href="#versions">Jouer et découvrir l’histoire</a>
+        <a href="#assistant">Poser une question</a>
       </nav>
       <a class="btn btn-ghost" href="web.html">Version Web</a>
       <a class="btn btn-primary" href="app.html">Version mobile</a>
@@ -36,10 +36,9 @@
           <p class="lead">Une quête immersive qui transforme la visite de la médersa d’Abou al-Hassan en aventure : le visiteur incarne un jeune étudiant arrivé en 1341 et retrouve, étape après étape, les feuillets perdus d’un manuscrit — guidé par Nour, un compagnon IA qui ne répond qu’à partir de sources vérifiées.</p>
           <div class="cta-row">
             <a class="btn btn-primary mobile-open" href="app.html">Essayer la maquette</a>
-            <a class="btn btn-primary" href="web.html">Jouer à la version Web</a>
-            <a class="btn btn-ghost" href="visite.html">Visite virtuelle 3D</a>
-            <a class="btn btn-ghost" href="#versions">Les deux versions</a>
-            <a class="btn btn-ghost" href="#assistant">Assistante IA</a>
+            <a class="btn btn-primary" href="visite.html">Explorer la médersa</a>
+            <a class="btn btn-ghost" href="web.html">Jouer et découvrir l’histoire</a>
+            <a class="btn btn-ghost" href="#assistant">Poser une question</a>
           </div>
           <div class="figures">
             <div><b>7</b><small>étapes géolocalisées</small></div>
@@ -67,12 +66,49 @@
       </div>
     </section>
 
+    <!-- VISITE VIRTUELLE 3D -->
+    <section class="l-sec dark" id="visite">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="eyebrow">Explorer</p>
+          <h2>Entrer dans la médersa, où que l’on soit</h2>
+          <p>Six lieux reconstitués en 3D temps réel, à 360°, du parvis au toit-terrasse : on regarde autour de soi, on avance de salle en salle et l’on écoute les points d’information en français, arabe ou anglais. Directement dans le navigateur, sans installation.</p>
+        </div>
+        <div class="vis-grid">
+          <a class="vis-shot" href="visite.html" aria-label="Ouvrir la visite virtuelle 3D">
+            <img src="docs/captures/visite-02-cour.jpg" alt="Visite virtuelle : la cour de la médersa à 360°, avec les points d’information et le plan" loading="lazy">
+            <span class="vis-play"><span data-icon="cube"></span>Lancer la visite</span>
+          </a>
+          <div class="vis-side">
+            <ul class="vis-list">
+              <li><b>Pour qui ?</b> Les visiteurs qui préparent leur venue, les classes, la diaspora, et les personnes pour qui les étages et la terrasse restent difficiles d’accès.</li>
+              <li><b>Comment ?</b> Glisser, zoomer, gyroscope sur mobile ; visite guidée audio ; plan cliquable et liste des points d’intérêt utilisable au clavier.</li>
+              <li><b>Remonter le temps.</b> Sur le parvis, le portail retrouve ses couleurs supposées de 1341, comme la lentille de la version mobile.</li>
+              <li><b>En production.</b> Photos 360° HDR et relevé photogrammétrique remplacent ces décors stylisés : même moteur, mêmes contenus validés, mêmes événements vers Touraty.</li>
+            </ul>
+            <div class="cta-row">
+              <a class="btn btn-gold" href="visite.html">Lancer la visite virtuelle</a>
+              <a class="btn btn-light" href="https://github.com/Hajji-ahmed/-Medersa/blob/hajji/docs/VISITE_VIRTUELLE.md">Lire le brainstorming</a>
+            </div>
+          </div>
+        </div>
+        <div class="vis-places">
+          <a href="visite.html#parvis"><img src="docs/captures/visite-01-parvis.jpg" alt="" loading="lazy"><span><b>1</b>Le parvis</span></a>
+          <a href="visite.html#cour"><img src="docs/captures/visite-02-cour.jpg" alt="" loading="lazy"><span><b>2</b>La cour</span></a>
+          <a href="visite.html#oratoire"><img src="docs/captures/visite-03-oratoire.jpg" alt="" loading="lazy"><span><b>3</b>La salle de prière</span></a>
+          <a href="visite.html#etages"><img src="docs/captures/visite-04-etages.jpg" alt="" loading="lazy"><span><b>4</b>Les étages</span></a>
+          <a href="visite.html#cellule"><img src="docs/captures/visite-05-cellule.jpg" alt="" loading="lazy"><span><b>5</b>Une cellule</span></a>
+          <a href="visite.html#terrasse"><img src="docs/captures/visite-06-terrasse.jpg" alt="" loading="lazy"><span><b>6</b>La terrasse</span></a>
+        </div>
+      </div>
+    </section>
+
     <!-- DEUX VERSIONS -->
     <section class="l-sec" id="versions">
       <div class="wrap">
         <div class="sec-head">
-          <p class="eyebrow">Deux versions, une seule quête</p>
-          <h2>Sur place avec le téléphone, à distance avec le Web</h2>
+          <p class="eyebrow">Jouer et découvrir l’histoire</p>
+          <h2>Apprendre l’histoire de la médersa en jouant</h2>
           <p>Même récit, mêmes personnages, mêmes contenus validés et mêmes badges, en <b>français, arabe et anglais</b> au choix du visiteur. Chaque version exploite ce que son support fait de mieux.</p>
         </div>
         <div class="versions">
@@ -109,49 +145,12 @@
       </div>
     </section>
 
-    <!-- VISITE VIRTUELLE 3D -->
-    <section class="l-sec dark" id="visite">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Visite virtuelle 3D · brainstorming retenu</p>
-          <h2>Entrer dans la médersa, où que l’on soit</h2>
-          <p>Six lieux reconstitués en 3D temps réel, à 360°, du parvis au toit-terrasse : on regarde autour de soi, on avance de salle en salle et l’on écoute les points d’information en français, arabe ou anglais. Directement dans le navigateur, sans installation.</p>
-        </div>
-        <div class="vis-grid">
-          <a class="vis-shot" href="visite.html" aria-label="Ouvrir la visite virtuelle 3D">
-            <img src="docs/captures/visite-02-cour.jpg" alt="Visite virtuelle : la cour de la médersa à 360°, avec les points d’information et le plan" loading="lazy">
-            <span class="vis-play"><span data-icon="cube"></span>Lancer la visite</span>
-          </a>
-          <div class="vis-side">
-            <ul class="vis-list">
-              <li><b>Pour qui ?</b> Les visiteurs qui préparent leur venue, les classes, la diaspora, et les personnes pour qui les étages et la terrasse restent difficiles d’accès.</li>
-              <li><b>Comment ?</b> Glisser, zoomer, gyroscope sur mobile ; visite guidée audio ; plan cliquable et liste des points d’intérêt utilisable au clavier.</li>
-              <li><b>Remonter le temps.</b> Sur le parvis, le portail retrouve ses couleurs supposées de 1341, comme la lentille de la version mobile.</li>
-              <li><b>En production.</b> Photos 360° HDR et relevé photogrammétrique remplacent ces décors stylisés : même moteur, mêmes contenus validés, mêmes événements vers Touraty.</li>
-            </ul>
-            <div class="cta-row">
-              <a class="btn btn-gold" href="visite.html">Lancer la visite virtuelle</a>
-              <a class="btn btn-light" href="https://github.com/Hajji-ahmed/-Medersa/blob/hajji/docs/VISITE_VIRTUELLE.md">Lire le brainstorming</a>
-            </div>
-          </div>
-        </div>
-        <div class="vis-places">
-          <a href="visite.html#parvis"><img src="docs/captures/visite-01-parvis.jpg" alt="" loading="lazy"><span><b>1</b>Le parvis</span></a>
-          <a href="visite.html#cour"><img src="docs/captures/visite-02-cour.jpg" alt="" loading="lazy"><span><b>2</b>La cour</span></a>
-          <a href="visite.html#oratoire"><img src="docs/captures/visite-03-oratoire.jpg" alt="" loading="lazy"><span><b>3</b>La salle de prière</span></a>
-          <a href="visite.html#etages"><img src="docs/captures/visite-04-etages.jpg" alt="" loading="lazy"><span><b>4</b>Les étages</span></a>
-          <a href="visite.html#cellule"><img src="docs/captures/visite-05-cellule.jpg" alt="" loading="lazy"><span><b>5</b>Une cellule</span></a>
-          <a href="visite.html#terrasse"><img src="docs/captures/visite-06-terrasse.jpg" alt="" loading="lazy"><span><b>6</b>La terrasse</span></a>
-        </div>
-      </div>
-    </section>
-
     <!-- ASSISTANTE IA -->
-    <section class="l-sec" id="assistant">
+    <section class="l-sec alt" id="assistant">
       <div class="wrap ai-grid">
         <div>
           <div class="sec-head">
-            <p class="eyebrow">Assistante IA</p>
+            <p class="eyebrow">Poser une question</p>
             <h2>Nour répond, sans rien inventer</h2>
             <p>Nour, la jeune copiste de la médersa, accompagne le visiteur dans la version mobile comme dans le jeu Web. Elle répond aux questions sur le monument, ses bâtisseurs et ses étudiants, uniquement à partir de fiches vérifiées.</p>
           </div>
