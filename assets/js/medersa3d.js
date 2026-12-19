@@ -391,7 +391,7 @@
   wall(GZ * 2, GH, 0.3, [], MAT.plaster, -GX - 0.15, 0, 0, Math.PI / 2);
   dado(GZ * 2, -GX + 0.005, 0, Math.PI / 2);
   // mur est, avec la porte de l'escalier (z ≈ −4,6)
-  wall(GZ * 2, GH, 0.3, [archPath(4.65, 0.95, 1.9, -0.01)], MAT.plaster, GX + 0.15, 0, 0, -Math.PI / 2);
+  wall(GZ * 2, GH, 0.3, [archPath(-4.65, 0.95, 1.9, -0.01)], MAT.plaster, GX + 0.15, 0, 0, -Math.PI / 2);
   dado(GZ * 2 - 1.6, GX - 0.005, 0.8, -Math.PI / 2);
   // mur nord des galeries, avec la grande porte de la salle de prière
   var hallDoor = archPath(0, 1.9, 2.5, -0.01);
@@ -480,12 +480,12 @@
   // maisons de l'autre côté de la rue
   var R0 = rng(77);
   for (var hx = -14; hx < 14; hx += 3.5) {
-    var hh = 6 + R0() * 4, hm = R0() < 0.5 ? MAT.plaster : MAT.ochre;
+    var hh = 4.5 + R0() * 2.5, hm = R0() < 0.5 ? MAT.plaster : MAT.ochre;
     box(3.5, hh, 1, hm, hx + 1.75, hh / 2, 13.2);
     box(0.9, 2.1, 0.06, MAT.door, hx + 1.75, 1.05, 12.67);
     if (R0() < 0.6) box(0.6, 0.7, 0.06, MAT.dark, hx + 1.75 + (R0() - 0.5), 4 + R0(), 12.67);
   }
-  box(1, 9, 6, MAT.plaster, -14.5, 4.5, 10.6); box(1, 9, 6, MAT.plaster, 14.5, 4.5, 10.6);
+  box(1, 6, 6, MAT.plaster, -14.5, 3, 10.6); box(1, 6, 6, MAT.plaster, 14.5, 3, 10.6);
   // minaret de la Grande Mosquée, visible depuis la rue
   box(3.2, 22, 3.2, MAT.plaster, -10, 11, -4); box(3.4, 0.4, 3.4, MAT.tiles, -10, 22.2, -4);
   box(1.6, 3, 1.6, MAT.plaster, -10, 23.9, -4);
@@ -501,10 +501,11 @@
   var ramp = new THREE.Mesh(new THREE.PlaneGeometry(SX1 - SX0, Math.hypot(SZ1 - SZ0, UP)), std({ visible: false }));
   ramp.rotation.x = -Math.PI / 2 + Math.atan2(UP, SZ1 - SZ0); ramp.position.set((SX0 + SX1) / 2, UP / 2, (SZ0 + SZ1) / 2); ramp.visible = false; world.add(ramp); floors.push(ramp);
   wall(GZ * 2, UP, 0.2, [], MAT.ochre, SX1 + 0.1, 0, 0, Math.PI / 2);         // mur sous l'étage
-  wall(GZ * 2, 8, 0.3, [], MAT.ochre, GX + 0.45, GH, 0, Math.PI / 2);            // mur haut, côté cour
+  wall(GZ * 2, 4.85, 0.3, [], MAT.ochre, GX + 0.45, GH, 0, Math.PI / 2);         // mur haut, côté cour (parapet de la terrasse)
   plane(SX1 - SX0 + 0.3, GZ * 2, MAT.cedar, (SX0 + SX1) / 2, 8, 0, Math.PI / 2);
   // étage : coursive autour d'un puits de lumière ocre, balustrade de bois tourné
   var UX1 = 11, WX0 = 7.6, WX1 = 9.6, WZ0 = -3, WZ1 = 2.9;
+  var ROOF = 8, T0 = 6.5, TX1 = 10.5, T1 = -4.1; // terrasse, escalier de la terrasse (x de T0 à TX1, z < T1)
   floor(SX1, UX1, -GZ, WZ0, UP, MAT.ochre); floor(SX1, UX1, WZ1, GZ, UP, MAT.ochre);
   floor(SX1, WX0, WZ0, WZ1, UP, MAT.ochre); floor(WX1, UX1, WZ0, WZ1, UP, MAT.ochre);
   floor(SX0, SX1, SZ1, GZ, UP, MAT.ochre);
@@ -512,6 +513,12 @@
   box(SX1 - SX0, 0.2, GZ - SZ1, MAT.ochre, (SX0 + SX1) / 2, UP - 0.1, (SZ1 + GZ) / 2);
   [[SX1, UX1, -GZ, WZ0], [SX1, UX1, WZ1, GZ], [SX1, WX0, WZ0, WZ1], [WX1, UX1, WZ0, WZ1]].forEach(function (r) {
     box(r[1] - r[0], 0.2, r[3] - r[2], MAT.ochre, (r[0] + r[1]) / 2, UP - 0.1, (r[2] + r[3]) / 2);
+    if (r[2] === -GZ) { // coursive nord : trémie de l'escalier de la terrasse
+      plane(r[1] - r[0], WZ0 - T1, MAT.cedar, (r[0] + r[1]) / 2, 7.4, (T1 + WZ0) / 2, Math.PI / 2);
+      plane(T0 - r[0], T1 + GZ, MAT.cedar, (r[0] + T0) / 2, 7.4, (T1 - GZ) / 2, Math.PI / 2);
+      plane(r[1] - TX1, T1 + GZ, MAT.cedar, (TX1 + r[1]) / 2, 7.4, (T1 - GZ) / 2, Math.PI / 2);
+      return;
+    }
     plane(r[1] - r[0], r[3] - r[2], MAT.cedar, (r[0] + r[1]) / 2, 7.4, (r[2] + r[3]) / 2, Math.PI / 2);
   });
   // murs du puits (sous la coursive) et murs extérieurs de l'étage
@@ -526,11 +533,33 @@
     fr.position.set(0, 0, 0.02); g.add(fr);
     g.position.set(x, UP, z); g.rotation.y = ry; world.add(g);
   }
-  wall(GZ * 2, 3.6, 0.3, [], MAT.ochre, UX1 + 0.15, UP, 0, -Math.PI / 2);
+  wall(GZ * 2, 3.6, 0.3, [archPath(-1.4, 1.0, 1.55, -0.01)], MAT.ochre, UX1 + 0.15, UP, 0, -Math.PI / 2);
   wall(UX1 - SX0, 3.6, 0.3, [], MAT.ochre, (SX0 + UX1) / 2, UP, -GZ - 0.15);
   wall(UX1 - SX0, 3.6, 0.3, [], MAT.ochre, (SX0 + UX1) / 2, UP, GZ + 0.15, Math.PI);
-  cellDoor(UX1 - 0.01, -1.4, -Math.PI / 2); cellDoor(UX1 - 0.01, 1.4, -Math.PI / 2);
-  cellDoor(8.2, -GZ + 0.01, 0); cellDoor(10.0, -GZ + 0.01, 0); cellDoor(8.6, GZ - 0.01, Math.PI);
+  cellDoor(UX1 - 0.01, -1.4, -Math.PI / 2);
+  cellDoor(7.4, GZ - 0.01, Math.PI); cellDoor(9.2, GZ - 0.01, Math.PI);
+
+  /* ---------- Une cellule de talib, ouverte ---------- */
+  var CL = [UX1 + 0.3, 13.6, 0.1, 2.7], CH = 2.9;
+  floor(UX1, CL[1], CL[2], CL[3], UP, MAT.mat);
+  wall(CL[3] - CL[2], CH, 0.2, [], MAT.plaster, CL[1] + 0.1, UP, (CL[2] + CL[3]) / 2, -Math.PI / 2);
+  wall(CL[1] - UX1, CH, 0.2, [], MAT.plaster, (UX1 + CL[1]) / 2, UP, CL[2] - 0.1);
+  wall(CL[1] - UX1, CH, 0.2, [], MAT.plaster, (UX1 + CL[1]) / 2, UP, CL[3] + 0.1, Math.PI);
+  plane(CL[1] - UX1, CL[3] - CL[2], MAT.cedar, (UX1 + CL[1]) / 2, UP + CH, (CL[2] + CL[3]) / 2, Math.PI / 2);
+  box(CL[1] - UX1 + 0.4, 0.3, CL[3] - CL[2] + 0.4, MAT.ochre, (UX1 + CL[1]) / 2, UP + CH + 0.15, (CL[2] + CL[3]) / 2);
+  box(1.9, 0.08, 0.9, MAT.mat, 12.6, UP + 0.04, 2.15);                       // natte
+  box(1.7, 0.16, 0.7, std({ color: '#7A3B2A', roughness: 1 }), 12.6, UP + 0.12, 2.2); // couverture
+  box(0.6, 0.32, 0.4, MAT.cedar, 13.2, UP + 0.16, 0.6);                       // écritoire basse
+  var book = box(0.26, 0.04, 0.2, std({ color: '#E8DDC2' }), 13.2, UP + 0.34, 0.6); book.rotation.y = 0.3;
+  box(0.05, 0.12, 0.05, MAT.dark, 13.38, UP + 0.38, 0.52);                    // encrier
+  box(0.22, 0.9, 0.62, MAT.dark, 13.5, UP + 1.45, 1.4);                         // niche aux livres
+  ['#7A2E22', '#2F5E4A', '#8C6A2E', '#5A3A6A'].forEach(function (c, i) { box(0.2, 0.26, 0.05 + i * 0.01, std({ color: c, roughness: 0.8 }), 13.42, UP + 1.13, 1.22 + i * 0.09); });
+  box(0.2, 0.05, 0.4, std({ color: '#E8DDC2' }), 13.42, UP + 1.45, 1.45);
+  plane(0.35, 0.45, std({ color: '#FFF4DC', emissive: '#FFE7B0', emissiveIntensity: 0.9 }), 13.49, UP + 2.3, 2.0, 0, -Math.PI / 2, false); // lucarne haute
+  var day = new THREE.PointLight('#FFF1D6', 0.5, 4, 1.5); day.position.set(13.2, UP + 2.3, 2.0); scene.add(day);
+  box(0.12, 0.18, 0.12, std({ color: '#F4EBD8' }), 12.95, UP + 0.41, 0.48);   // bougie
+  var flame = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), MAT.glow); flame.position.set(12.95, UP + 0.53, 0.48); add(flame, false);
+  var candle = new THREE.PointLight('#FFB45A', 0.9, 5, 1.8); candle.position.set(12.95, UP + 0.7, 0.48); scene.add(candle);
   // balustrades de bois tourné (puits de lumière et cage d'escalier)
   var balG = new THREE.CylinderGeometry(0.035, 0.05, 0.85, 6);
   function balustrade(x0, z0, x1, z1) {
@@ -549,12 +578,62 @@
   box(0.7, 0.12, WZ1 - WZ0, MAT.tiles, WX0 + 0.15, 7.5, (WZ0 + WZ1) / 2).rotation.z = 0.35;
   box(0.7, 0.12, WZ1 - WZ0, MAT.tiles, WX1 - 0.15, 7.5, (WZ0 + WZ1) / 2).rotation.z = -0.35;
 
+
+  /* ---------- Escalier et toit-terrasse ---------- */
+  var NST2 = 18;
+  for (var s2i = 0; s2i < NST2; s2i++) {
+    var xx2 = T0 + (s2i + 0.5) * (TX1 - T0) / NST2, yy2 = (s2i + 1) * (ROOF - UP) / NST2;
+    box((TX1 - T0) / NST2, 0.18, 0.85, s2i % 2 ? MAT.ochre : MAT.plaster, xx2, UP + yy2 - 0.09, -GZ + 0.62);
+  }
+  box(TX1 - T0, 0.08, 0.06, MAT.cedar, (T0 + TX1) / 2, (UP + ROOF) / 2 + 0.9, -GZ + 1.08).rotation.z = Math.atan2(ROOF - UP, TX1 - T0);
+  var ramp2 = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(TX1 - T0, ROOF - UP), 0.85), std({ visible: false }));
+  ramp2.rotation.set(-Math.PI / 2, Math.atan2(ROOF - UP, TX1 - T0), 0, 'YXZ'); ramp2.position.set((T0 + TX1) / 2, (UP + ROOF) / 2, -GZ + 0.62);
+  ramp2.visible = false; world.add(ramp2); floors.push(ramp2);
+  // sol de la terrasse (en pièces, autour du puits et de la trémie)
+  [[SX0, T0, -GZ, T1], [TX1, UX1, -GZ, T1], [SX0, UX1, T1, WZ0], [SX0, WX0, WZ0, WZ1], [WX1, UX1, WZ0, WZ1], [SX0, UX1, WZ1, GZ]].forEach(function (r) {
+    box(r[1] - r[0], 0.22, r[3] - r[2], MAT.plaster, (r[0] + r[1]) / 2, ROOF - 0.11, (r[2] + r[3]) / 2);
+    floor(r[0], r[1], r[2], r[3], ROOF + 0.001, MAT.ochre);
+  });
+  // parapets, et muret autour du puits de lumière
+  box(0.25, 1.05, GZ * 2 + 0.5, MAT.ochre, UX1 + 0.15, ROOF + 0.52, 0);
+  box(UX1 - SX0 + 0.3, 1.05, 0.25, MAT.ochre, (SX0 + UX1) / 2, ROOF + 0.52, -GZ - 0.15);
+  box(UX1 - SX0 + 0.3, 1.05, 0.25, MAT.ochre, (SX0 + UX1) / 2, ROOF + 0.52, GZ + 0.15);
+  box(0.2, 0.7, WZ1 - WZ0, MAT.ochre, WX0 - 0.1, ROOF + 0.35, (WZ0 + WZ1) / 2); box(0.2, 0.7, WZ1 - WZ0, MAT.ochre, WX1 + 0.1, ROOF + 0.35, (WZ0 + WZ1) / 2);
+  box(WX1 - WX0 + 0.4, 0.7, 0.2, MAT.ochre, (WX0 + WX1) / 2, ROOF + 0.35, WZ0 - 0.1); box(WX1 - WX0 + 0.4, 0.7, 0.2, MAT.ochre, (WX0 + WX1) / 2, ROOF + 0.35, WZ1 + 0.1);
+  box(TX1 - T0, 0.7, 0.15, MAT.ochre, (T0 + TX1) / 2, ROOF + 0.35, T1 + 0.05);
+  box(0.15, 0.7, T1 + GZ, MAT.ochre, T0 - 0.05, ROOF + 0.35, (T1 - GZ) / 2);
+
+  /* ---------- Paysage : toits de Salé, Bou Regreg, rive de Rabat ---------- */
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), std({ color: '#CDB89A', roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; scene.add(ground);
+  var river = new THREE.Mesh(new THREE.PlaneGeometry(420, 34), std({ color: '#3C7480', roughness: 0.12, metalness: 0.1 }));
+  river.rotation.x = -Math.PI / 2; river.position.set(0, -0.03, 72); scene.add(river);
+  (function () {
+    var R = rng(91), geo = new THREE.BoxGeometry(1, 1, 1), N = 900;
+    var mat = std({ roughness: 0.95 }), city = new THREE.InstancedMesh(geo, mat, N), M4 = new THREE.Matrix4(), col = new THREE.Color(), n = 0;
+    var tones = ['#F1EDE4', '#EDE6D8', '#E4D6BE', '#D8BF97', '#F4F1EA'];
+    for (var i = 0; i < N * 3 && n < N; i++) {
+      var x = (R() - 0.5) * 260, z = (R() - 0.5) * 260;
+      if (Math.abs(x) < 18 && z > -16 && z < 16) continue;      // médersa et rue
+      if (z > 52 && z < 92) continue;                            // fleuve et berges
+      if (Math.hypot(x + 10, z + 4) < 4) continue;               // Grande Mosquée
+      var far2 = Math.hypot(x, z), w = 5 + R() * 8, d = 5 + R() * 8, h = z > 92 ? 5 + R() * 14 : z > 15 ? 2.5 + R() * 2.5 : 3 + R() * (far2 < 40 ? 4 : 6); // côté fleuve : maisons basses, la vue passe
+      M4.makeScale(w, h, d); M4.setPosition(x, h / 2, z);
+      city.setMatrixAt(n, M4); city.setColorAt(n, col.set(tones[(R() * tones.length) | 0])); n++;
+    }
+    city.count = n; city.instanceMatrix.needsUpdate = true; city.receiveShadow = true;
+    scene.add(city);
+  })();
+  // tour Hassan, sur la rive de Rabat
+  var hassan = new THREE.Mesh(new THREE.BoxGeometry(16, 44, 16), std({ map: TX.stone(), roughness: 0.9 }));
+  hassan.position.set(38, 22, 112); scene.add(hassan);
+
   /* ------------------------------------------------------------------ */
   /* Lumière et ciel                                                     */
   /* ------------------------------------------------------------------ */
 
   scene.background = TX.sky();
-  scene.fog = new THREE.Fog('#E6DFD0', 35, 110);
+  scene.fog = new THREE.Fog('#E6DFD0', 70, 300);
   scene.add(new THREE.HemisphereLight('#E8F0F8', '#8A7660', 0.85));
   var sun = new THREE.DirectionalLight('#FFF1D8', 1.25);
   sun.position.set(6, 20, 9); sun.target.position.set(0, 0, 0);
@@ -583,8 +662,17 @@
     { x: [5.0, 7.3], z: [2.9, 5.0], y: UP, zone: 'etages' },
     { x: [5.0, 10.7], z: [3.2, 5.0], y: UP, zone: 'etages' },
     { x: [6.4, 7.3], z: [-5.0, 5.0], y: UP, zone: 'etages' },
-    { x: [6.4, 10.7], z: [-5.0, -3.3], y: UP, zone: 'etages' },
+    { x: [6.4, 10.7], z: [-4.15, -3.3], y: UP, zone: 'etages' },
+    { x: [6.4, 6.6], z: [-5.0, -3.3], y: UP, zone: 'etages' },
     { x: [9.9, 10.7], z: [-5.0, 5.0], y: UP, zone: 'etages' },
+    { x: [10.5, 11.6], z: [1.0, 1.8], y: UP, zone: 'cellule' },
+    { x: [11.3, 13.3], z: [0.4, 2.4], y: UP, zone: 'cellule' },
+    { x: [T0 - 0.1, TX1], z: [-5.0, -4.25], y: function (x) { return UP + (ROOF - UP) * clamp((x - T0) / (TX1 - T0), 0, 1); }, zone: 'terrasse' },
+    { x: [TX1 - 0.1, 10.8], z: [-5.0, -3.3], y: ROOF, zone: 'terrasse' },
+    { x: [5.5, 10.8], z: [-3.9, -3.3], y: ROOF, zone: 'terrasse' },
+    { x: [5.5, 7.35], z: [-3.9, 5.05], y: ROOF, zone: 'terrasse' },
+    { x: [9.85, 10.8], z: [-3.9, 5.05], y: ROOF, zone: 'terrasse' },
+    { x: [5.5, 10.8], z: [3.15, 5.05], y: ROOF, zone: 'terrasse' },
   ];
   var BLOCKS = [{ x: 0, z: 0, r: 0.95 }, { x: -5.2, z: FZ + 0.85, r: 0.5 }];
   Object.keys(seenCol).forEach(function (k) { var p = k.split(','); BLOCKS.push({ x: +p[0], z: +p[1], r: 0.42 }); });
@@ -627,6 +715,11 @@
     { id: 'cedre', p: [0, 7.85, -CZ + 0.5], t: stHs('cour', 'cedre') },
     { id: 'plaque', p: [-GX + 0.35, 2.3, -4.3], t: fx(N_('La plaque de fondation'), N_("Une plaque de marbre, dans la galerie nord-ouest, date l'achèvement de la médersa en 1341-1342.")) },
     { id: 'mihrab', p: [0, 2.3, HZ0 + 0.6], t: fx(N_('Le mihrab'), N_('La niche du mihrab indique la direction de la prière (qibla). Stuc, zellige et calligraphie y sont concentrés.')) },
+    { id: 'natte', p: [12.6, UP + 0.9, 2.1], t: fx(N_('Une cellule de talib'), N_('Les tolba dormaient dans ces petites cellules, logés gratuitement grâce aux biens habous.')) },
+    { id: 'ecritoire', p: [13.2, UP + 0.85, 0.6], t: fx(N_("L'écritoire"), N_('Calame, encrier, papier : on étudiait le Coran, le droit (fiqh) et la grammaire arabe.')) },
+    { id: 'minaret', p: [-10, 25.6, -4], t: stHs('terrasse', 'minaret') },
+    { id: 'regreg', p: [0, 3, 66], t: stHs('terrasse', 'regreg') },
+    { id: 'rabat', p: [38, 48, 112], t: stHs('terrasse', 'rabat') },
     { id: 'cellules', p: [UX1 - 0.4, UP + 1.6, -1.4], t: fx(N_('Des chambres sans vue'), N_("À Salé, les chambres des étudiants n'ont pas de fenêtres donnant sur la cour : une particularité parmi les médersas mérinides.")) },
   ];
   var dotTex = canvasTex(128, 128, function (g, w, h) {
@@ -646,6 +739,7 @@
   INFO.forEach(function (h) {
     var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, depthTest: false, transparent: true }));
     sp.position.set(h.p[0], h.p[1], h.p[2]); sp.scale.set(0.42, 0.42, 1); sp.renderOrder = 10;
+    if (/minaret|regreg|rabat/.test(h.id)) { sp.material.sizeAttenuation = false; sp.scale.set(0.05, 0.05, 1); }
     sp.userData.info = h; h.sprite = sp; scene.add(sp);
   });
 
@@ -655,15 +749,16 @@
 
   var START = {
     parvis: { p: [0, 12.1], yaw: 0, pitch: 0.16 }, cour: { p: [0, 4.2], yaw: 0 }, oratoire: { p: [0, -6.6], yaw: 0 }, etages: { p: [6.9, 4.2], yaw: -0.4 },
+    cellule: { p: [11.6, 1.2], yaw: -Math.PI / 2 + 0.15, pitch: -0.18 }, terrasse: { p: [10.3, 0.5], yaw: 1.2, pitch: 0.05 },
   };
-  var NAMES = { parvis: N_('Le parvis'), cour: N_('La cour de lumière'), oratoire: N_('La salle de prière'), etages: N_('Les étages') };
-  var ORDER = ['parvis', 'cour', 'oratoire', 'etages'];
+  var NAMES = { parvis: N_('Le parvis'), cour: N_('La cour de lumière'), oratoire: N_('La salle de prière'), etages: N_('Les étages'), cellule: N_('Une cellule de talib'), terrasse: N_('La terrasse') };
+  var ORDER = ['parvis', 'cour', 'oratoire', 'etages', 'cellule', 'terrasse'];
   var me = { x: 0, z: 11.2, y: 0, yaw: 0, pitch: -0.02, zone: 'parvis' };
   var keys = {}, target = null, lastInput = performance.now(), walkHold = 0;
   T.m3d = { me: me, standAt: function (x, z, y) { return standAt(x, z, y); } }; // état lisible (tests, débogage)
   function place(id) {
     var s = START[id]; me.x = s.p[0]; me.z = s.p[1]; me.yaw = s.yaw; me.pitch = s.pitch || -0.02;
-    var st = standAt(me.x, me.z, id === 'etages' ? UP : 0); me.y = st ? st.y : 0; target = null;
+    var st = standAt(me.x, me.z, id === 'terrasse' ? ROOF : id === 'etages' || id === 'cellule' ? UP : 0); me.y = st ? st.y : 0; target = null;
     setZone(st ? st.zone : id, true);
   }
   function setZone(z, force) {
@@ -827,9 +922,11 @@
   // aller près d'un point d'information puis l'ouvrir
   function goToInfo(h) {
     var best = null;
-    for (var r = 1.6; r <= 4.6 && !best; r += 0.5) for (var a = 0; a < 16; a++) {
-      var x = h.p[0] + Math.cos(a / 16 * TAU) * r, z = h.p[2] + Math.sin(a / 16 * TAU) * r;
-      var st = standAt(x, z, h.p[1] > 3.6 && h.id !== 'cedre' && h.id !== 'stuc' && h.id !== 'auvent' && h.id !== 'frise' ? UP : 0);
+    var far = /minaret|regreg|rabat/.test(h.id), cx = far ? 9 : h.p[0], cz = far ? 0 : h.p[2];
+    for (var r = far ? 1.2 : 1.0, rmax = far ? 4.2 : 4.6; r <= rmax && !best; r += 0.5) for (var a = 0; a < 16; a++) {
+      var x = cx + Math.cos(a / 16 * TAU) * r, z = cz + Math.sin(a / 16 * TAU) * r;
+      var lvl = /minaret|regreg|rabat/.test(h.id) ? ROOF : (h.id === 'cellules' || h.id === 'natte' || h.id === 'ecritoire') ? UP : 0;
+      var st = standAt(x, z, lvl);
       if (st) { best = { x: x, z: z, st: st }; break; }
     }
     if (best) { me.x = best.x; me.z = best.z; me.y = best.st.y; setZone(best.st.zone); target = null; }
@@ -892,7 +989,7 @@
     R(-13.5, 13.5, 8, 12.4, 'rgba(251,246,236,.10)');
     R(-GX, GX, -GZ, GZ, 'rgba(251,246,236,.22)'); R(-CX, CX, -CZ, CZ, 'rgba(201,154,59,.30)');
     R(-GX, GX, HZ0, HZ1, 'rgba(251,246,236,.18)'); R(-0.9, 0.9, GZ, FZ, 'rgba(251,246,236,.18)');
-    R(SX0, UX1, -GZ, GZ, 'rgba(251,246,236,.12)');
+    R(SX0, UX1, -GZ, GZ, 'rgba(251,246,236,.12)'); R(UX1, CL[1], CL[2], CL[3], 'rgba(251,246,236,.12)');
     c.save(); c.translate(ox + me.x * s, oz + me.z * s); c.rotate(-me.yaw);
     c.fillStyle = 'rgba(201,154,59,.45)'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 22, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); c.closePath(); c.fill();
     c.fillStyle = '#F2D58A'; c.beginPath(); c.arc(0, 0, 4.5, 0, TAU); c.fill(); c.restore();

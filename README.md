@@ -33,7 +33,7 @@ Aucune installation, aucune dépendance : ce sont des pages web statiques.
 | [`app.html`](app.html) | Version mobile : l’application de visite sur site (à ouvrir sur téléphone ou en vue mobile) |
 | [`web.html`](web.html) | Version Web : le jeu d’exploration en 3D à distance (`web.html?mode=2d` pour la version 2D) |
 | [`visite.html`](visite.html) | Visite virtuelle 3D à 360° (ordinateur, tablette ou téléphone ; navigateur compatible WebGL) |
-| [`visite3d.html`](visite3d.html) | **Marcher dans la médersa** : visite 3D libre à la première personne, reconstituée d’après les photos réelles (rue et portail, cour sous verrière, salle de prière, escalier et étage des cellules) |
+| [`visite3d.html`](visite3d.html) | **Marcher dans la médersa** : visite 3D libre à la première personne, reconstituée d’après les photos réelles (rue et portail, cour sous verrière, salle de prière, escalier et étage des cellules, une cellule de talib où l’on entre, toit-terrasse avec vue sur Salé, le Bou Regreg et Rabat) |
 | [`dashboard.html`](dashboard.html) | La console du site pour les gestionnaires (données simulées ; elle n’est plus présentée sur la page d’accueil) |
 
 Double-cliquer sur `index.html` suffit. Pour tester l’installation sur téléphone et le **mode hors ligne**, servir le dossier en HTTP :
