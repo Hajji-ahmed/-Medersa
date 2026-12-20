@@ -746,7 +746,13 @@ window.TALIB = window.TALIB || {};
       th.position.set(0.03 * s, 0.01 * s, 0.015 * s); th.rotation.z = 0.6; h.add(th);
       h.position.copy(p); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize()); g.add(h); return h;
     }
-    var hy, hr = 0.104 * s;
+    var hy, hr = 0.104 * s, arms = [null, null];
+    // Regroupe les pièces ajoutées depuis l'indice k0 dans un groupe qui pivote en « pivot » (épaule, cou).
+    function regroup(k0, pivot) {
+      var grp = new THREE.Group(); grp.position.copy(pivot);
+      g.children.slice(k0).forEach(function (o) { g.remove(o); o.position.sub(pivot); grp.add(o); });
+      g.add(grp); return grp;
+    }
     if (!seated) {
       // djellaba : épaules, poitrine, taille, ourlet ; section ovale (plus large que profonde)
       var prof = [[0.001, 0.02], [0.3, 0.02], [0.295, 0.08], [0.265, 0.42], [0.225, 0.86], [0.205, 1.06], [0.215, 1.24], [0.225, 1.32], [0.19, 1.39], [0.11, 1.43], [0.065, 1.445], [0.001, 1.445]];
@@ -763,10 +769,12 @@ window.TALIB = window.TALIB || {};
       // bras : épaule → coude → poignet, manches larges
       [-1, 1].forEach(function (sd) {
         var sh2 = V(sd * 0.205, 1.31, 0), el = V(sd * 0.265, 1.06, 0.03), wr = f.item && sd > 0 ? V(sd * 0.25, 0.86, 0.15) : V(sd * 0.2, 0.86, 0.16);
+        var k0 = g.children.length;
         limb(sh2, el, 0.072, 0.066, robeM); joint(el, 0.067, robeM);
         var cuff = el.clone().lerp(wr, 0.82);
         limb(el, cuff, 0.068, 0.088, robeM);
         hand(wr, wr.clone().sub(el));
+        arms[sd > 0 ? 1 : 0] = regroup(k0, sh2);
       });
       hy = 1.575 * s;
     } else {
@@ -786,6 +794,7 @@ window.TALIB = window.TALIB || {};
     }
     // cou et tête (crâne + mâchoire), oreilles, nez
     var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.043 * s, 0.05 * s, 0.11 * s, 12), skinM); neck.position.y = hy - hr - 0.03 * s; g.add(neck);
+    var h0 = g.children.length;
     var faceM = std({ map: txFace(f.skin, f.beard, young), roughness: 0.62 });
     // tête d'une seule pièce : le bas est allongé et affiné pour former mâchoire et menton
     var hg = new THREE.SphereGeometry(hr, 36, 28), hp = hg.attributes.position;
@@ -809,6 +818,10 @@ window.TALIB = window.TALIB || {};
       var tc = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.94, 20, 10, 0, TAU, 0, Math.PI * 0.5), capM); tc.position.y = hy + hr * 0.82; tc.scale.set(0.9, 0.6, 0.98); g.add(tc);
     }
     if (f.head === 'hood') { var hd = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.38, 24, 16, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.62), robeM); hd.position.set(0, hy - 0.01, -0.02); g.add(hd); var hd2 = hd.clone(); hd2.material = std({ color: f.robe, roughness: 0.95, side: THREE.BackSide }); g.add(hd2); var tip = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.5, hr * 1.2, 12), robeM); tip.position.set(0, hy + hr * 1.25, -hr * 0.35); tip.rotation.x = -0.5; g.add(tip); }
+    // bouche (s'ouvre quand le personnage parle), posée sur le visage
+    var mouth = new THREE.Mesh(new THREE.CircleGeometry(hr * 0.13, 16), new THREE.MeshBasicMaterial({ color: '#3A140C' }));
+    mouth.position.set(0, hy - hr * 0.43, hr * 0.97); mouth.rotation.x = 0.28; mouth.scale.set(1.1, 0.08, 1); g.add(mouth);
+    var headG = regroup(h0, new THREE.Vector3(0, hy - hr * 0.95, 0));
     // objets tenus
     var it = null, rh = seated ? V(0.11, 0.44, 0.3) : (f.item ? V(0.25, 0.86, 0.15) : V(0.2, 0.86, 0.16));
     if (f.item === 'scroll') { it = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.3, 12), MAT.paper()); it.position.copy(rh).add(V(0, -0.02, 0.04)); it.rotation.x = 0.4; }
@@ -819,9 +832,10 @@ window.TALIB = window.TALIB || {};
       if (seated) { it.position.set(0, 0.47 * s, 0.34 * s); it.rotation.x = -0.35; }
       else { it.position.copy(V(0.18, 0.92, 0.2)); it.rotation.set(-0.5, 0, 0.2); }
     }
-    if (it) g.add(it);
+    if (it) { var hold = arms[it.position.x < 0 ? 0 : 1]; if (f.item === 'staff' || !hold || seated) g.add(it); else { it.position.sub(hold.position); hold.add(it); } } // l'objet suit la main de son côté
     g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    g.userData = { head: hy, seated: seated };
+    mouth.castShadow = false;
+    g.userData = { head: hy, seated: seated, headG: headG, mouth: mouth, arms: arms };
     return g;
   }
 
@@ -1452,6 +1466,37 @@ window.TALIB = window.TALIB || {};
       });
     }
 
+    /* ---------- personnages qui parlent ---------- */
+    // Celui qui parle ouvre la bouche au rythme des syllabes, hoche la tête et fait des gestes ;
+    // les autres respirent, regardent autour d'eux, et acquiescent quand le joueur répond.
+    var speaker = null;
+    function lerp(a, b, k) { return a + (b - a) * k; }
+    function animateTalk(n, t, dt) {
+      var u = n.fig.userData, talking = speaker && n.who === speaker, k = Math.min(1, dt * 8), ph = n.phase;
+      if (u.mouth) {
+        var open = talking ? 0.15 + 0.85 * Math.abs(Math.sin(t * 11 + ph) * Math.sin(t * 4.3 + ph * 2)) : 0.08;
+        u.mouth.scale.y = lerp(u.mouth.scale.y, open, Math.min(1, dt * 18));
+      }
+      if (u.headG) {
+        var nod = talking ? Math.sin(t * 3.1 + ph) * 0.07 + 0.03 : (speaker === 'player' ? Math.max(0, Math.sin(t * 2.2)) * 0.09 : Math.sin(t * 0.7 + ph) * 0.02);
+        var turn = talking ? Math.sin(t * 1.3 + ph) * 0.12 : Math.sin(t * 0.35 + ph) * 0.18;
+        u.headG.rotation.x = lerp(u.headG.rotation.x, nod, k);
+        u.headG.rotation.y = lerp(u.headG.rotation.y, turn, k * 0.5);
+        u.headG.rotation.z = lerp(u.headG.rotation.z, talking ? Math.sin(t * 1.7 + ph) * 0.04 : 0, k);
+      }
+      if (u.arms) u.arms.forEach(function (a, i) {
+        if (!a) return;
+        var side = i ? 1 : -1, lift = 0, out = 0;
+        if (talking && !u.seated) {
+          var w = Math.sin(t * (i ? 2.3 : 1.7) + ph + i);
+          lift = (i ? -0.55 : -0.2) + w * (i ? 0.28 : 0.12);
+          out = side * (0.08 + Math.max(0, w) * (i ? 0.12 : 0.05));
+        }
+        a.rotation.x = lerp(a.rotation.x, lift, k * 0.6);
+        a.rotation.z = lerp(a.rotation.z, out, k * 0.6);
+      });
+    }
+
     /* ---------- chargement d'un lieu ---------- */
 
     function disposeTree(o) {
@@ -1828,6 +1873,7 @@ window.TALIB = window.TALIB || {};
           n.fig.rotation.y += angDiff(n.fig.rotation.y, target) * Math.min(1, dt * 3);
         }
         n.fig.scale.y = 1 + Math.sin(t * 1.9 + n.phase) * 0.006;
+        animateTalk(n, t, dt);
       });
       objs.forEach(function (o) { if (o.marker.visible) o.marker.position.y = o.top + Math.sin(t * 2.4) * 0.06; });
       huntMarks.forEach(function (m) { if (m.userData.huntSpark) { var k = m.userData.huntSpark * (0.9 + Math.sin(t * 4) * 0.15); m.scale.set(k, k, 1); } });
@@ -1860,6 +1906,8 @@ window.TALIB = window.TALIB || {};
       load: load, spawn: spawn, refresh: refresh, frame: frame, key: key, stop: stop, act: act,
       setHunt: setHunt, hint: hint,
       huntView: function () { if (lay && lay.huntView) { var v = lay.huntView; P.x = v[0]; P.z = v[1]; P.yaw = v[2]; P.pitch = v[3]; walkTo = approachO = null; } }, portrait: portrait, showcase: showcase, resize: resize,
+      // personnage qui parle (clé « who »), « player » quand c'est le joueur, null sinon
+      talking: function (who) { speaker = who || null; },
       get id() { return curId; },
       pos: function () { return { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3) }; },
       setPos: function (p) { if (p && isFinite(p.x) && isFinite(p.z) && insideWalk(p.x, p.z, 0.2)) { P.x = p.x; P.z = p.z; P.yaw = p.yaw || 0; passIn = passAt(P.x, P.z); } },

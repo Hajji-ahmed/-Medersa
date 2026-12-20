@@ -661,14 +661,17 @@
     var id = ++D.lineId, voiceOn = S.voice && T.voice.canSpeak;
     D.speaking = voiceOn;
     setVoiceState('');
+    if (W3) W3.talking(who); // le personnage qui parle s'anime (bouche, tête, gestes)
     if (voiceOn) T.voice.speak(D.full, who, function () {
       if (D.lineId !== id || dlg.hidden) return;
       D.speaking = false;
+      if (W3) W3.talking(null);
       if (D.choices) { if (S.mic) listenChoices(); }
       else setTimeout(function () { if (D.lineId === id && !dlg.hidden && !D.choices) { if (D.typing) { clearInterval(D.typing); D.typing = null; } nextLine(); } }, 450);
     });
     var afterType = function () {
       D.typing = null;
+      if (!voiceOn && W3) setTimeout(function () { if (D.lineId === id) W3.talking(null); }, 500);
       if (line.choices) {
         D.choices = true;
         line.choices.forEach(function (c, i) {
@@ -751,6 +754,7 @@
 
   function closeDialog() {
     T.voice.stop(); setVoiceState('');
+    if (W3) W3.talking(null);
     dlg.hidden = true;
     ui.dialog = false;
     D.choices = false;
