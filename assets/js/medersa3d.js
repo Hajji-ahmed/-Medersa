@@ -410,8 +410,8 @@
   var lamp1 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.3, 8), MAT.bronze); lamp1.position.set(0, 3.45, NZ + 0.55); add(lamp1);
   // vestibule : mur nord (vers le portique ouest) et mur sud (vers l'escalier, avec la porte de la première volée)
   seg(WX, VZ0, -CX - 0.17, VZ0, UP, 0.2, [], MAT.plaster);
-  seg(WX, VZ1, -CX - 0.17, VZ1, UP, 0.2, [[0.62, 0.95, 1.9]], MAT.plaster);
-  dadoSeg(WX, VZ0, -CX - 0.17, VZ0, 0, 1, 0.11); dadoSeg(-3.3, VZ1, -CX - 0.17, VZ1, 0, -1, 0.11);
+  seg(WX, VZ1, -CX - 0.17, VZ1, UP, 0.2, [[1.04, 1.5, 2.0]], MAT.plaster);
+  dadoSeg(WX, VZ0, -CX - 0.17, VZ0, 0, 1, 0.11); dadoSeg(-3.0, VZ1, -CX - 0.17, VZ1, 0, -1, 0.11);
   // plafonds de cèdre des portiques et du vestibule
   [[WX, -CX, NZ, VZ1], [-CX, xE(NZ), NZ, -CZ], [CX, XS, -CZ, SZ], [-CX, CX, CZ, SZ]].forEach(function (r) {
     plane(r[1] - r[0], r[3] - r[2], MAT.cedar, (r[0] + r[1]) / 2, GH, (r[2] + r[3]) / 2, Math.PI / 2);
@@ -488,23 +488,23 @@
   /* ---------- Escalier (angle sud-ouest, à côté de l'entrée) ---------- */
   // Cage : x de WX à −CX, z de VZ1 à SZ. Quatre volées droites et raides, deux par niveau.
   var SA = WX, SM = -3.72, SB = -CX - 0.17, SZa = 4.62, SZb = 6.0;
-  function flight(x0, x1, zFrom, zTo, y0, y1, n) {
+  function flight(x0, x1, zFrom, zTo, y0, y1, n, base) {
     for (var i = 0; i < n; i++) {
-      var t = (i + 0.5) / n, zz = zFrom + (zTo - zFrom) * t, yy = y0 + (y1 - y0) * (i + 1) / n;
-      box(x1 - x0, 0.16, Math.abs(zTo - zFrom) / n + 0.02, i % 2 ? MAT.ochre : MAT.plaster, (x0 + x1) / 2, yy - 0.08, zz);
+      var t = (i + 0.5) / n, zz = zFrom + (zTo - zFrom) * t, yy = y0 + (y1 - y0) * (i + 1) / n, hh = yy - base;
+      box(x1 - x0, hh, Math.abs(zTo - zFrom) / n + 0.02, i % 2 ? MAT.ochre : MAT.plaster, (x0 + x1) / 2, base + hh / 2, zz); // marche pleine
     }
     var r = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, Math.hypot(zTo - zFrom, y1 - y0)), std({ visible: false }));
     r.rotation.set(-Math.PI / 2 + Math.sign(zTo - zFrom) * Math.atan2(y1 - y0, Math.abs(zTo - zFrom)), 0, 0);
     r.position.set((x0 + x1) / 2, (y0 + y1) / 2, (zFrom + zTo) / 2); r.visible = false; world.add(r); floors.push(r);
   }
   var YM1 = UP / 2, YM2 = UP + (ROOF - UP) / 2;
-  flight(SA, SM, SZa, SZb, 0, YM1, 9);            // 1re volée, vers le sud
-  box(SB - SA, 0.16, SZ - SZb, MAT.ochre, (SA + SB) / 2, YM1 - 0.08, (SZb + SZ) / 2); // palier
-  flight(SM, SB, SZb, SZa, YM1, UP, 9);           // 2e volée, vers le nord : arrivée à l'étage
+  flight(SA, SM, SZa, SZb, 0, YM1, 9, 0);            // 1re volée, vers le sud
+  box(SB - SA, YM1, SZ - SZb, MAT.ochre, (SA + SB) / 2, YM1 / 2, (SZb + SZ) / 2); // palier
+  flight(SM, SB, SZb, SZa, YM1, UP, 9, 0);           // 2e volée, vers le nord : arrivée à l'étage
   floor(SA, SB, VZ1, SZa, UP, MAT.ochre);         // palier d'arrivée à l'étage
-  flight(SA, SM, SZa, SZb, UP, YM2, 8);           // 3e volée
-  box(SB - SA, 0.16, SZ - SZb, MAT.ochre, (SA + SB) / 2, YM2 - 0.08, (SZb + SZ) / 2);
-  flight(SM, SB, SZb, SZa, YM2, ROOF, 8);         // 4e volée : arrivée sur la terrasse
+  flight(SA, SM, SZa, SZb, UP, YM2, 8, UP);           // 3e volée
+  box(SB - SA, YM2 - UP, SZ - SZb, MAT.ochre, (SA + SB) / 2, (YM2 + UP) / 2, (SZb + SZ) / 2);
+  flight(SM, SB, SZb, SZa, YM2, ROOF, 8, UP);         // 4e volée : arrivée sur la terrasse
   box(0.12, UP, SZb - SZa, MAT.plaster, SM, UP / 2, (SZa + SZb) / 2);                  // mur d'échiffre
   box(0.12, ROOF - UP, SZb - SZa, MAT.plaster, SM, (UP + ROOF) / 2, (SZa + SZb) / 2);
   seg(-CX - 0.17, VZ1, -CX - 0.17, SZ, ROOF, 0.2, [], MAT.plaster);                 // cage fermée côté portique sud
@@ -606,17 +606,17 @@
     { x: [-12.6, -5.45], z: [-14.5, 11.5], y: 0, zone: 'parvis' },
     { x: [-0.6, 0.6], z: [-6.85, -5.4], y: 0, zone: 'oratoire' },
     { x: [-4.5, 3.15], z: [-11.05, -6.85], y: 0, zone: 'oratoire' },
-    { x: [-4.55, -3.85], z: [4.1, 4.65], y: 0, zone: 'etages' },
-    { x: [-4.55, -3.85], z: [4.6, 6.0], y: function (x, z) { return YM1 * clamp((z - SZa) / (SZb - SZa), 0, 1); }, zone: 'etages' },
-    { x: [-4.55, -2.95], z: [5.95, 6.15], y: YM1, zone: 'etages' },
-    { x: [-3.6, -2.95], z: [4.55, 6.0], y: function (x, z) { return YM1 + (UP - YM1) * clamp((SZb - z) / (SZb - SZa), 0, 1); }, zone: 'etages' },
+    { x: [-4.55, -2.95], z: [4.2, 4.65], y: 0, zone: 'etages', stair: 0 },   // tout le fond du vestibule mène à l'escalier
+    { x: [-4.55, -3.85], z: [4.6, 6.0], y: function (x, z) { return YM1 * clamp((z - SZa) / (SZb - SZa), 0, 1); }, zone: 'etages', stair: 0 },
+    { x: [-4.55, -2.95], z: [5.95, 6.15], y: YM1, zone: 'etages', stair: 0 },
+    { x: [-3.6, -2.95], z: [4.55, 6.0], y: function (x, z) { return YM1 + (UP - YM1) * clamp((SZb - z) / (SZb - SZa), 0, 1); }, zone: 'etages', stair: 0 },
     { x: [-4.55, -2.95], z: [-5.65, 4.65], y: UP, zone: 'etages' },
     { x: [-4.55, 3.5], z: [-5.65, -4.8], y: UP, zone: 'etages' },
     { x: [3.0, 3.55], z: [-5.65, 6.1], y: UP, zone: 'etages' },
     { x: [-2.45, 4.1], z: [4.8, 6.1], y: UP, zone: 'etages' },
-    { x: [-4.55, -3.85], z: [4.6, 6.0], y: function (x, z) { return UP + (YM2 - UP) * clamp((z - SZa) / (SZb - SZa), 0, 1); }, zone: 'etages' },
-    { x: [-4.55, -2.95], z: [5.95, 6.15], y: YM2, zone: 'etages' },
-    { x: [-3.6, -2.95], z: [4.55, 6.0], y: function (x, z) { return YM2 + (ROOF - YM2) * clamp((SZb - z) / (SZb - SZa), 0, 1); }, zone: 'terrasse' },
+    { x: [-4.55, -3.85], z: [4.6, 6.0], y: function (x, z) { return UP + (YM2 - UP) * clamp((z - SZa) / (SZb - SZa), 0, 1); }, zone: 'etages', stair: 1 },
+    { x: [-4.55, -2.95], z: [5.95, 6.15], y: YM2, zone: 'etages', stair: 1 },
+    { x: [-3.6, -2.95], z: [4.55, 6.0], y: function (x, z) { return YM2 + (ROOF - YM2) * clamp((SZb - z) / (SZb - SZa), 0, 1); }, zone: 'terrasse', stair: 1 },
     { x: [-3.9, -3.1], z: [-6.25, -5.4], y: UP, zone: 'cellule' },
     { x: [-4.55, -2.55], z: [-8.75, -6.05], y: UP, zone: 'cellule' },
     { x: [-4.55, 3.15], z: [-11.05, -5.65], y: ROOF, zone: 'terrasse' },
@@ -628,6 +628,27 @@
   var BLOCKS = [{ x: 0, z: 0, r: 1.12 }, { x: FX - 0.45, z: FZ0, r: 0.65 }, { x: -HX, z: HMID, r: 0.38 }, { x: HX, z: HMID, r: 0.38 }];
   Object.keys(seenCol).forEach(function (k) { var p = k.split(','); BLOCKS.push({ x: +p[0], z: +p[1], r: 0.42 }); });
 
+  // Escaliers guidés : dès qu'on pose le pied sur une volée, on suit tout l'escalier jusqu'à l'autre niveau.
+  var STAIRS = [
+    [[-4.2, 4.0, 0], [-4.2, SZa, 0], [-4.2, SZb, YM1], [-4.2, 6.08, YM1], [-3.3, 6.08, YM1], [-3.3, SZb, YM1], [-3.3, SZa, UP], [-3.3, 4.25, UP]],
+    [[-4.2, 4.25, UP], [-4.2, SZa, UP], [-4.2, SZb, YM2], [-4.2, 6.08, YM2], [-3.3, 6.08, YM2], [-3.3, SZb, YM2], [-3.3, SZa, ROOF], [-3.3, 4.25, ROOF]],
+  ];
+  function pathLen(pts) { var L = 0; for (var i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); return L; }
+  function pathAt(pts, d) {
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      if (d <= l || i === pts.length - 1) { var t = l ? clamp(d / l, 0, 1) : 1; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, b[0] - a[0], b[1] - a[1]]; }
+      d -= l;
+    }
+    return pts[pts.length - 1];
+  }
+  function startStair(k, fromX, fromZ, fromY) {
+    var pts = STAIRS[k].slice(), a = pts[0], b = pts[pts.length - 1];
+    var da = Math.hypot(fromX - a[0], fromZ - a[1], fromY - a[2]), db = Math.hypot(fromX - b[0], fromZ - b[1], fromY - b[2]);
+    if (db < da) pts.reverse();
+    me.path = { pts: pts, d: 0, len: pathLen(pts) }; target = null;
+  }
+
   function areaY(a, x, z) { return typeof a.y === 'function' ? a.y(x, z) : a.y; }
   function standAt(x, z, curY) {
     for (var i = 0; i < BLOCKS.length; i++) { var b = BLOCKS[i]; if (curY < 1 && Math.hypot(x - b.x, z - b.z) < b.r) return null; }
@@ -636,7 +657,7 @@
       if (x < a.x[0] || x > a.x[1] || z < a.z[0] || z > a.z[1]) return;
       var y = areaY(a, x, z);
       if (Math.abs(y - curY) > 0.75) return;
-      if (!best || Math.abs(y - curY) < Math.abs(best.y - curY)) best = { y: y, zone: a.zone };
+      if (!best || Math.abs(y - curY) < Math.abs(best.y - curY)) best = { y: y, zone: a.zone, stair: a.stair };
     });
     return best;
   }
@@ -687,6 +708,31 @@
   });
   seenTex.wrapS = seenTex.wrapT = THREE.ClampToEdgeWrapping; seenTex.repeat.set(1, 1);
   var seen = {};
+  // Panneaux d'escalier (texte traduit, redessiné au changement de langue)
+  var SIGNS = [
+    { t: N_('Monter à l’étage'), up: true, p: [-3.75, 2.15, 4.3] },
+    { t: N_('Monter à l’étage'), up: true, p: [-2.75, 3.0, 3.65] },
+    { t: N_('Monter sur la terrasse'), up: true, p: [-4.2, UP + 2.2, 4.35] },
+    { t: N_('Descendre'), up: false, p: [-3.3, UP + 2.2, 4.35] },
+    { t: N_('Descendre'), up: false, p: [-3.3, ROOF + 1.9, 4.2] },
+  ];
+  function drawSigns() {
+    SIGNS.forEach(function (sg) {
+      var label = (sg.up ? '↑ ' : '↓ ') + _(sg.t);
+      var tx = canvasTex(512, 128, function (g, w, h) {
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = sg.up ? 'rgba(31,110,84,.92)' : 'rgba(42,29,20,.9)';
+        var r = 30; g.beginPath(); g.moveTo(r, 6); g.lineTo(w - r, 6); g.quadraticCurveTo(w - 6, 6, w - 6, r); g.lineTo(w - 6, h - r); g.quadraticCurveTo(w - 6, h - 6, w - r, h - 6); g.lineTo(r, h - 6); g.quadraticCurveTo(6, h - 6, 6, h - r); g.lineTo(6, r); g.quadraticCurveTo(6, 6, r, 6); g.fill();
+        g.fillStyle = '#FFFFFF'; g.font = '700 52px ' + (T.lang === 'ar' ? '"IBM Plex Sans Arabic",' : '') + 'Manrope, system-ui, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, w / 2, h / 2 + 2, w - 40);
+      });
+      tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.repeat.set(1, 1);
+      if (!sg.sprite) { sg.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false })); sg.sprite.scale.set(1.3, 0.325, 1); sg.sprite.renderOrder = 11; sg.sprite.position.set(sg.p[0], sg.p[1], sg.p[2]); scene.add(sg.sprite); }
+      if (sg.sprite.material.map) sg.sprite.material.map.dispose();
+      sg.sprite.material.map = tx; sg.sprite.material.needsUpdate = true;
+    });
+  }
+  drawSigns();
   INFO.forEach(function (h) {
     var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, depthTest: false, transparent: true }));
     sp.position.set(h.p[0], h.p[1], h.p[2]); sp.scale.set(0.42, 0.42, 1); sp.renderOrder = 10;
@@ -708,6 +754,7 @@
   var keys = {}, target = null, lastInput = performance.now(), walkHold = 0;
   T.m3d = { me: me, standAt: function (x, z, y) { return standAt(x, z, y); } }; // état lisible (tests, débogage)
   function place(id) {
+    me.path = null;
     var s = START[id]; me.x = s.p[0]; me.z = s.p[1]; me.yaw = s.yaw; me.pitch = s.pitch || -0.02;
     var st = standAt(me.x, me.z, id === 'terrasse' ? ROOF : id === 'etages' || id === 'cellule' ? UP : 0); me.y = st ? st.y : 0; target = null;
     setZone(st ? st.zone : id, true);
@@ -717,6 +764,16 @@
     me.zone = z; renderChips(); showTitle(); track('entered', 'zone:' + z);
   }
   function step(dt) {
+    if (me.path) {
+      var P = me.path; P.d += 1.6 * dt;
+      var q = pathAt(P.pts, P.d);
+      me.x = q[0]; me.z = q[1]; me.y = q[2];
+      if (q[3] || q[4]) { var want = Math.atan2(-q[3], -q[4]), dy0 = ((want - me.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; me.yaw += dy0 * Math.min(1, dt * 5); }
+      me.pitch += ((P.pts[P.pts.length - 1][2] > P.pts[0][2] ? 0.25 : -0.3) - me.pitch) * Math.min(1, dt * 3);
+      lastInput = performance.now();
+      if (P.d >= P.len) { me.path = null; keys = {}; walkHold = 0; me.pitch = -0.02; var st0 = standAt(me.x, me.z, me.y); if (st0) setZone(st0.zone); }
+      return;
+    }
     var f = 0, s = 0, turn = 0;
     if (keys.f) f += 1; if (keys.b) f -= 1; if (keys.l) s -= 1; if (keys.r) s += 1;
     if (keys.tl) turn += 1; if (keys.tr) turn -= 1;
@@ -750,7 +807,10 @@
         }
       }
       if (!moved) target = null;
-      if (st) { me.y = st.y; setZone(st.zone); }
+      if (st) {
+        if (st.stair != null) { startStair(st.stair, me.x - dx, me.z - dz, me.y); return; }
+        me.y = st.y; setZone(st.zone);
+      }
     }
   }
 
@@ -901,7 +961,7 @@
     $('#lang-code').textContent = T.langMeta().short;
     $('#intro-lang').innerHTML = T.langSwitch('on-dark');
   }
-  T.onLang(function () { stopSpeech(); renderStatic(); renderChips(); showTitle(); if (cardInfo) openCard(cardInfo); });
+  T.onLang(function () { stopSpeech(); renderStatic(); renderChips(); showTitle(); drawSigns(); if (cardInfo) openCard(cardInfo); });
   $('#btn-full').onclick = function () {
     var d = document;
     if (d.fullscreenElement) d.exitFullscreen && d.exitFullscreen(); else d.documentElement.requestFullscreen && d.documentElement.requestFullscreen();
@@ -950,13 +1010,13 @@
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!introOpen) step(dt);
-    if (look) {
+    if (look && !me.path) {
       var k = Math.min(1, (now - look.t0) / 700), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       me.yaw = look.y0 + (look.y1 - look.y0) * e; me.pitch = look.p0 + (look.p1 - look.p0) * e;
       if (k >= 1 || drag) look = null;
     }
     if (introOpen && !reduce) me.yaw = Math.sin(now / 9000) * 0.35;
-    var moving = keys.f || keys.b || keys.l || keys.r || walkHold || target;
+    var moving = keys.f || keys.b || keys.l || keys.r || walkHold || target || me.path;
     bob = moving && !reduce ? bob + dt * 9 : bob * 0.9;
     camera.position.set(me.x, me.y + EYE + (moving && !reduce ? Math.sin(bob) * 0.025 : 0), me.z);
     camera.rotation.set(me.pitch, me.yaw, 0);

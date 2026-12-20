@@ -678,6 +678,9 @@ TALIB.I18N.en = {
   "Les trois repères : {n}/3": "The three landmarks: {n}/3",
   "Regarde le paysage et clique sur les trois étincelles dorées : le minaret, le fleuve Bou Regreg et la tour de Rabat.": "Look at the landscape and click the three golden sparkles: the minaret, the Bou Regreg river and the tower of Rabat.",
   // Visite 3D : photos réelles (Voir en vrai)
+  "Monter à l’étage": "Go upstairs",
+  "Monter sur la terrasse": "Go up to the terrace",
+  "Descendre": "Go down",
   "Marcher en 3D": "Walk in 3D",
   "Marcher dans la médersa": "Walk through the madrasa",
   "Vue 3D : glissez pour regarder, touchez le sol pour marcher": "3D view: drag to look around, tap the floor to walk",
