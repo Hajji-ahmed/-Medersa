@@ -534,24 +534,68 @@ window.TALIB = window.TALIB || {};
     });
   }
   // Visage simple peint sur la sphère de la tête (face vers +z).
-  function txFace(skin, beard) {
-    return once('face' + skin + beard, function () {
-      var W = 256, H = 128, c = canvas(W, H), g = c.getContext('2d'), cx = W * 0.25, cy = H * 0.5;
+  // Visage peint (sphère : le devant est à u = 0,25) : yeux, sourcils, nez, lèvres, barbe.
+  function txFace(skin, beard, young) {
+    return once('face2' + skin + beard + (young ? 'y' : ''), function () {
+      var W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d'), cx = W * 0.25, cy = H * 0.5, R = rng(7);
+      var base = new THREE.Color(skin), dark = base.clone().multiplyScalar(0.72), light = base.clone().lerp(new THREE.Color('#FFE3C8'), 0.25);
       g.fillStyle = skin; g.fillRect(0, 0, W, H);
-      var sh = g.createRadialGradient(cx, cy, 4, cx, cy, W * 0.24);
-      sh.addColorStop(0, 'rgba(255,230,200,.18)'); sh.addColorStop(1, 'rgba(60,30,10,.18)');
-      g.fillStyle = sh; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#2A1A10';
-      [-1, 1].forEach(function (s) {
-        g.beginPath(); g.ellipse(cx + s * 9, cy - 4, 3.2, 2.2, 0, 0, TAU); g.fill();
-        g.fillRect(cx + s * 9 - 5, cy - 11, 10, 2);
+      // modelé : joues plus claires, tempes et dessous du visage plus sombres
+      var sh = g.createRadialGradient(cx, cy + 6, 8, cx, cy + 6, 90);
+      sh.addColorStop(0, '#' + light.getHexString()); sh.addColorStop(0.55, skin); sh.addColorStop(1, '#' + dark.getHexString());
+      g.fillStyle = sh; g.fillRect(cx - 128, 0, 256, H);
+      [-1, 1].forEach(function (sd) { var b = g.createRadialGradient(cx + sd * 30, cy + 22, 2, cx + sd * 30, cy + 22, 22); b.addColorStop(0, 'rgba(190,80,60,.16)'); b.addColorStop(1, 'rgba(190,80,60,0)'); g.fillStyle = b; g.fillRect(cx + sd * 30 - 22, cy, 44, 44); });
+      // orbites
+      [-1, 1].forEach(function (sd) { var o = g.createRadialGradient(cx + sd * 19, cy - 3, 2, cx + sd * 19, cy - 3, 17); o.addColorStop(0, 'rgba(60,30,15,.28)'); o.addColorStop(1, 'rgba(60,30,15,0)'); g.fillStyle = o; g.fillRect(cx + sd * 19 - 17, cy - 20, 34, 34); });
+      // yeux : blanc, iris, pupille, reflet, paupière
+      [-1, 1].forEach(function (sd) {
+        var ex = cx + sd * 19, ey = cy - 2;
+        g.fillStyle = '#F3EDE4'; g.beginPath(); g.ellipse(ex, ey, 8.5, 4.4, 0, 0, TAU); g.fill();
+        g.fillStyle = '#4A2E1A'; g.beginPath(); g.arc(ex, ey + 0.4, 4.2, 0, TAU); g.fill();
+        g.fillStyle = '#120A05'; g.beginPath(); g.arc(ex, ey + 0.4, 2, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(ex + 1.4, ey - 1, 1, 0, TAU); g.fill();
+        g.strokeStyle = '#2A170C'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(ex, ey + 1.2, 9, 5.6, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+        g.strokeStyle = 'rgba(70,35,20,.35)'; g.lineWidth = 1; g.beginPath(); g.ellipse(ex, ey - 1, 9, 6, 0, Math.PI * 0.12, Math.PI * 0.88); g.stroke();
+        // sourcil
+        g.strokeStyle = beard || '#24160D'; g.lineCap = 'round';
+        for (var k = 0; k < 7; k++) { g.lineWidth = 1.6; g.beginPath(); var bx = ex - sd * 9 + sd * k * 2.6; g.moveTo(bx, ey - 10 - Math.sin(k / 6 * Math.PI) * 2.5); g.lineTo(bx + sd * 3, ey - 12 - Math.sin(k / 6 * Math.PI) * 3); g.stroke(); }
       });
-      g.fillStyle = 'rgba(80,40,20,.35)'; g.fillRect(cx - 1.5, cy - 2, 3, 9);
-      g.fillStyle = 'rgba(110,45,35,.8)'; g.fillRect(cx - 5, cy + 12, 10, 2);
-      if (beard) { g.fillStyle = beard; g.beginPath(); g.ellipse(cx, cy + 22, 22, 16, 0, 0, TAU); g.fill(); g.fillStyle = skin; g.fillRect(cx - 6, cy + 11, 12, 4); g.fillStyle = 'rgba(110,45,35,.8)'; g.fillRect(cx - 5, cy + 12, 10, 2); }
-      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+      // nez : arête et narines
+      g.fillStyle = 'rgba(70,35,18,.22)'; g.beginPath(); g.moveTo(cx - 3, cy + 2); g.lineTo(cx - 6, cy + 18); g.lineTo(cx + 6, cy + 18); g.lineTo(cx + 3, cy + 2); g.fill();
+      g.fillStyle = 'rgba(50,22,10,.55)'; [-1, 1].forEach(function (sd) { g.beginPath(); g.ellipse(cx + sd * 4, cy + 19, 2.4, 1.3, 0, 0, TAU); g.fill(); });
+      // lèvres
+      g.fillStyle = '#' + base.clone().lerp(new THREE.Color('#8A3B2E'), 0.55).getHexString();
+      g.beginPath(); g.moveTo(cx - 11, cy + 30); g.quadraticCurveTo(cx - 4, cy + 26, cx, cy + 28); g.quadraticCurveTo(cx + 4, cy + 26, cx + 11, cy + 30); g.quadraticCurveTo(cx, cy + 32, cx - 11, cy + 30); g.fill();
+      g.fillStyle = '#' + base.clone().lerp(new THREE.Color('#A54E3E'), 0.45).getHexString();
+      g.beginPath(); g.moveTo(cx - 10, cy + 30.5); g.quadraticCurveTo(cx, cy + 38, cx + 10, cy + 30.5); g.quadraticCurveTo(cx, cy + 32.5, cx - 10, cy + 30.5); g.fill();
+      g.strokeStyle = 'rgba(60,20,12,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - 10, cy + 30.5); g.quadraticCurveTo(cx, cy + 32, cx + 10, cy + 30.5); g.stroke();
+      // cheveux courts au-dessus du front, sur les côtés et derrière
+      var hair = beard || '#1E140C';
+      g.fillStyle = hair; g.fillRect(0, 0, W, cy - 36);                       // haut du crâne
+      [-1, 1].forEach(function (sd) {                                          // tempes et nuque, bords adoucis
+        var x0 = cx + sd * 74, gr = g.createLinearGradient(x0, 0, x0 + sd * 26, 0);
+        gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, hair);
+        g.fillStyle = gr; g.fillRect(Math.min(x0, x0 + sd * 26), 0, 26, cy + 6);
+      });
+      g.fillStyle = hair; g.fillRect(cx + 100, 0, W - cx - 228, cy + 16);
+      // barbe et moustache : traits de poils
+      if (beard && !young) {
+        g.strokeStyle = beard; g.lineCap = 'round';
+        for (var i = 0; i < 2600; i++) {
+          // barbe qui suit la mâchoire : des tempes au menton, sous la bouche
+          var x = cx + (R() - 0.5) * 132, y = cy + 10 + R() * 64, dx = (x - cx) / 66, top = cy + 14 + 22 * (1 - Math.abs(dx));
+          if (dx * dx + Math.pow((y - (cy + 40)) / 36, 2) > 1 || y < top) continue;
+          if (Math.abs(x - cx) < 13 && y < cy + 36) continue; // bouche dégagée
+          g.lineWidth = 1 + R(); g.globalAlpha = 0.55 + R() * 0.45;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 2, y + 3 + R() * 4); g.stroke();
+        }
+        for (var m = 0; m < 160; m++) { var mx = cx + (R() - 0.5) * 26, my = cy + 23 + R() * 4; g.lineWidth = 1.2; g.globalAlpha = 0.8; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + (mx < cx ? -3 : 3), my + 3); g.stroke(); }
+        g.globalAlpha = 1;
+      }
+      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
     });
   }
+
 
   /* ================================================================== */
   /* Matériaux                                                          */
@@ -683,49 +727,97 @@ window.TALIB = window.TALIB || {};
     muwaqqit: { robe: '#2E3F6B', skin: '#B07D55', head: 'turban', cap: '#F4F0E6', beard: '#8C8478', h: 1.73 },
   };
   function cloth(color) { return std({ color: color, map: txFabric(), roughness: 0.95 }); }
+  // Personnage : djellaba (capuchon dans le dos, larges manches), bras pliés, mains, babouches,
+  // tête modelée (menton, nez, oreilles), visage peint, barbe en volume.
   function figure(who, override) {
     var f = Object.assign({}, FIG[who] || FIG.nour, override || {}), g = new THREE.Group(), seated = f.pose === 'seated';
-    var s = f.h / 1.7, robeM = cloth(f.robe), skinM = std({ color: f.skin, roughness: 0.7 });
-    var prof = seated
-      ? [[0.001, 0], [0.46, 0], [0.47, 0.08], [0.4, 0.22], [0.24, 0.36], [0.21, 0.62], [0.19, 0.78], [0.15, 0.86], [0.07, 0.9], [0.001, 0.91]]
-      : [[0.001, 0], [0.29, 0], [0.285, 0.08], [0.255, 0.45], [0.215, 0.9], [0.205, 1.18], [0.19, 1.33], [0.15, 1.42], [0.07, 1.47], [0.001, 1.48]];
-    var robe = new THREE.Mesh(new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0] * s, p[1] * s); }), 28), robeM);
-    if (seated) robe.scale.z = 0.82;
-    g.add(robe);
-    if (f.cloak) { var ck = new THREE.Mesh(new THREE.LatheGeometry(prof.slice(2, 8).map(function (p) { return new THREE.Vector2(p[0] * s * 1.06, p[1] * s); }), 28, -Math.PI * 0.55, Math.PI * 1.1), cloth(f.cloak)); ck.rotation.y = Math.PI; g.add(ck); }
-    if (f.apron) { var ap = new THREE.Mesh(planeGeo(0.36, 0.72), std({ color: f.apron, roughness: 0.9, side: THREE.DoubleSide })); ap.position.set(0, 0.62 * s, 0.245 * s); ap.rotation.x = -0.06; g.add(ap); }
-    var hy = (seated ? 1.0 : 1.565) * s, hr = 0.108 * s;
-    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * s, 0.05 * s, 0.1 * s, 10), skinM); neck.position.y = hy - hr - 0.02 * s; g.add(neck);
-    var head = new THREE.Mesh(new THREE.SphereGeometry(hr, 24, 16), std({ map: txFace(f.skin, f.beard), roughness: 0.7 }));
-    head.position.y = hy; head.scale.set(0.92, 1.05, 0.98); g.add(head);
-    var capM = std({ color: f.cap || '#EEE', map: txFabric(), roughness: 0.95 });
-    if (f.head === 'cap') { var cap = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.03, 20, 10, 0, TAU, 0, Math.PI * 0.42), capM); cap.position.y = hy + 0.004; g.add(cap); }
-    if (f.head === 'turban') {
-      var tb = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.98, hr * 0.42, 10, 24), capM); tb.rotation.x = Math.PI / 2; tb.position.y = hy + hr * 0.45; g.add(tb);
-      var tc = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.02, 18, 10, 0, TAU, 0, Math.PI * 0.5), capM); tc.position.y = hy + hr * 0.42; tc.scale.y = 0.7; g.add(tc);
-    }
-    if (f.head === 'hood') { var hd = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.4, 20, 14, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.62), robeM); hd.position.set(0, hy - 0.01, -0.02); hd.material = robeM; g.add(hd); var hd2 = hd.clone(); hd2.material = std({ color: f.robe, roughness: 0.95, side: THREE.BackSide }); g.add(hd2); }
-    // bras (manches) tendus de l'épaule à la main
-    [-1, 1].forEach(function (side) {
-      var a = seated ? new THREE.Vector3(side * 0.19, 0.8, 0.02) : new THREE.Vector3(side * 0.225, 1.38, 0);
-      var b = seated ? new THREE.Vector3(side * 0.12, 0.5, 0.31) : new THREE.Vector3(side * 0.275, 0.86, 0.08);
-      a.multiplyScalar(s); b.multiplyScalar(s);
+    var s = f.h / 1.7, robeM = cloth(f.robe), skinM = std({ color: f.skin, roughness: 0.62 });
+    var young = who === 'nour' || who === 'eleve' || who === 'player';
+    function V(x, y, z) { return new THREE.Vector3(x * s, y * s, z * s); }
+    function limb(a, b, r0, r1, mat) {
       var dir = b.clone().sub(a), len = dir.length();
-      var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * s, 0.055 * s, len, 12), robeM);
-      arm.position.copy(a).add(b).multiplyScalar(0.5);
-      arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize());
-      var hand = new THREE.Mesh(new THREE.SphereGeometry(0.042 * s, 10, 8), skinM);
-      hand.position.copy(b);
-      g.add(arm); g.add(hand);
-    });
-    var it = null;
-    if (f.item === 'scroll') { it = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 10), MAT.paper()); it.position.set(0.28 * s, 0.86 * s, 0.1 * s); it.rotation.x = 0.4; }
-    if (f.item === 'staff') { it = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.7 * s, 8), MAT.cedarDark()); it.position.set(0.3 * s, 0.85 * s, 0.1 * s); }
-    if (f.item === 'hammer') { it = new THREE.Group(); var hh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), MAT.cedarDark()); var hm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.035, 0.035), MAT.iron()); hm.position.y = 0.15; it.add(hh); it.add(hm); it.position.set(-0.29 * s, 0.86 * s, 0.1 * s); }
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(r1 * s, r0 * s, len, 14), mat);
+      m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); g.add(m); return m;
+    }
+    function joint(p, r, mat) { var m = new THREE.Mesh(new THREE.SphereGeometry(r * s, 12, 10), mat); m.position.copy(p); g.add(m); return m; }
+    function hand(p, dir) { // paume aplatie et pouce
+      var h = new THREE.Group(), palm = new THREE.Mesh(new THREE.SphereGeometry(0.045 * s, 12, 10), skinM); palm.scale.set(0.8, 1.35, 0.42); h.add(palm);
+      var th = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.012 * s, 0.035 * s, 4, 8) : new THREE.CylinderGeometry(0.012 * s, 0.012 * s, 0.05 * s, 8), skinM);
+      th.position.set(0.03 * s, 0.01 * s, 0.015 * s); th.rotation.z = 0.6; h.add(th);
+      h.position.copy(p); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize()); g.add(h); return h;
+    }
+    var hy, hr = 0.104 * s;
+    if (!seated) {
+      // djellaba : épaules, poitrine, taille, ourlet ; section ovale (plus large que profonde)
+      var prof = [[0.001, 0.02], [0.3, 0.02], [0.295, 0.08], [0.265, 0.42], [0.225, 0.86], [0.205, 1.06], [0.215, 1.24], [0.225, 1.32], [0.19, 1.39], [0.11, 1.43], [0.065, 1.445], [0.001, 1.445]];
+      var robe = new THREE.Mesh(new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0] * s, p[1] * s); }), 36), robeM);
+      robe.scale.z = 0.74; g.add(robe);
+      if (f.cloak) { var ck = new THREE.Mesh(new THREE.LatheGeometry(prof.slice(2, 9).map(function (p) { return new THREE.Vector2(p[0] * s * 1.07, p[1] * s); }), 30, -Math.PI * 0.55, Math.PI * 1.1), cloth(f.cloak)); ck.rotation.y = Math.PI; ck.scale.z = 0.78; g.add(ck); }
+      if (f.apron) { var ap = new THREE.Mesh(planeGeo(0.36, 0.7), std({ color: f.apron, roughness: 0.9, side: THREE.DoubleSide })); ap.position.set(0, 0.6 * s, 0.215 * s); ap.rotation.x = -0.05; g.add(ap); }
+      // ceinture de tissu
+      var belt = new THREE.Mesh(new THREE.TorusGeometry(0.205 * s, 0.022 * s, 8, 28), std({ color: new THREE.Color(f.robe).multiplyScalar(0.6), roughness: 0.9 })); belt.rotation.x = Math.PI / 2; belt.scale.y = 0.74; belt.position.y = 1.02 * s; g.add(belt);
+      // capuchon de la djellaba, rabattu dans le dos
+      if (f.head !== 'hood') { var qob = new THREE.Mesh(new THREE.ConeGeometry(0.11 * s, 0.32 * s, 14, 1, true), std({ color: f.robe, map: txFabric(), roughness: 0.95, side: THREE.DoubleSide })); qob.position.set(0, 1.27 * s, -0.17 * s); qob.rotation.x = Math.PI - 0.25; qob.scale.z = 0.5; g.add(qob); }
+      // babouches
+      [-1, 1].forEach(function (sd) { var b = new THREE.Mesh(new THREE.SphereGeometry(0.06 * s, 12, 8), std({ color: young ? '#D9B44A' : '#E2C46A', roughness: 0.6 })); b.scale.set(0.75, 0.42, 1.6); b.position.set(sd * 0.085 * s, 0.025 * s, 0.13 * s); g.add(b); });
+      // bras : épaule → coude → poignet, manches larges
+      [-1, 1].forEach(function (sd) {
+        var sh2 = V(sd * 0.205, 1.31, 0), el = V(sd * 0.265, 1.06, 0.03), wr = f.item && sd > 0 ? V(sd * 0.25, 0.86, 0.15) : V(sd * 0.2, 0.86, 0.16);
+        limb(sh2, el, 0.072, 0.066, robeM); joint(el, 0.067, robeM);
+        var cuff = el.clone().lerp(wr, 0.82);
+        limb(el, cuff, 0.068, 0.088, robeM);
+        hand(wr, wr.clone().sub(el));
+      });
+      hy = 1.575 * s;
+    } else {
+      // assis en tailleur : buste, genoux croisés, bras vers le livre
+      var tp = [[0.001, 0.12], [0.24, 0.12], [0.235, 0.32], [0.215, 0.6], [0.23, 0.76], [0.2, 0.82], [0.11, 0.86], [0.001, 0.87]];
+      var torso = new THREE.Mesh(new THREE.LatheGeometry(tp.map(function (p) { return new THREE.Vector2(p[0] * s, p[1] * s); }), 30), robeM); torso.scale.z = 0.76; g.add(torso);
+      var lap = new THREE.Mesh(new THREE.SphereGeometry(0.42 * s, 24, 12), robeM); lap.scale.set(1, 0.32, 0.72); lap.position.set(0, 0.11 * s, 0.1 * s); g.add(lap);
+      [-1, 1].forEach(function (sd) { var k = new THREE.Mesh(new THREE.SphereGeometry(0.1 * s, 14, 10), robeM); k.scale.set(1.3, 0.75, 1); k.position.set(sd * 0.27 * s, 0.13 * s, 0.24 * s); g.add(k); });
+      if (f.head !== 'hood') { var qob2 = new THREE.Mesh(new THREE.ConeGeometry(0.1 * s, 0.28 * s, 14, 1, true), std({ color: f.robe, map: txFabric(), roughness: 0.95, side: THREE.DoubleSide })); qob2.position.set(0, 0.66 * s, -0.16 * s); qob2.rotation.x = Math.PI - 0.25; qob2.scale.z = 0.5; g.add(qob2); }
+      [-1, 1].forEach(function (sd) {
+        var sh3 = V(sd * 0.2, 0.75, 0), el2 = V(sd * 0.25, 0.5, 0.1), wr2 = V(sd * 0.11, 0.44, 0.3);
+        limb(sh3, el2, 0.068, 0.064, robeM); joint(el2, 0.064, robeM);
+        limb(el2, el2.clone().lerp(wr2, 0.8), 0.066, 0.082, robeM);
+        hand(wr2, wr2.clone().sub(el2));
+      });
+      hy = 0.99 * s;
+    }
+    // cou et tête (crâne + mâchoire), oreilles, nez
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.043 * s, 0.05 * s, 0.11 * s, 12), skinM); neck.position.y = hy - hr - 0.03 * s; g.add(neck);
+    var faceM = std({ map: txFace(f.skin, f.beard, young), roughness: 0.62 });
+    // tête d'une seule pièce : le bas est allongé et affiné pour former mâchoire et menton
+    var hg = new THREE.SphereGeometry(hr, 36, 28), hp = hg.attributes.position;
+    for (var vi = 0; vi < hp.count; vi++) {
+      var vy = hp.getY(vi) / hr;
+      if (vy < 0) { var k = -vy; hp.setY(vi, hp.getY(vi) * (1 + 0.28 * k)); hp.setX(vi, hp.getX(vi) * (1 - 0.22 * k * k)); hp.setZ(vi, hp.getZ(vi) * (1 - 0.12 * k * k) + (hp.getZ(vi) > 0 ? 0.06 * hr * k : 0)); }
+    }
+    hg.computeVertexNormals();
+    var head = new THREE.Mesh(hg, faceM); head.position.y = hy; head.scale.set(0.9, 1.05, 1.0); g.add(head);
+    var nose = new THREE.Mesh(new THREE.SphereGeometry(hr, 12, 10), skinM); nose.scale.set(0.11, 0.2, 0.17); nose.position.set(0, hy - hr * 0.16, hr * 0.9); g.add(nose);
+    [-1, 1].forEach(function (sd) { var e = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.24, 10, 8), skinM); e.scale.set(0.45, 1, 0.7); e.position.set(sd * hr * 0.9, hy - hr * 0.02, -hr * 0.02); g.add(e); });
+    if (f.beard && !young) {
+      var bm = std({ color: f.beard, map: txFabric(), roughness: 1 }), bd = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.66, 20, 14, 0, TAU, Math.PI * 0.5, Math.PI * 0.5), bm);
+      bd.position.set(0, hy - hr * 0.72, hr * 0.3); bd.scale.set(0.95, 1.05, 0.85); g.add(bd);
+    }
+    // coiffes
+    var capM = std({ color: f.cap || '#EEE', map: txFabric(), roughness: 0.95 });
+    if (f.head === 'cap') { var cap = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.02, 24, 12, 0, TAU, 0, Math.PI * 0.36), capM); cap.position.y = hy + hr * 0.3; cap.scale.set(0.92, 1, 1.0); g.add(cap); }
+    if (f.head === 'turban') {
+      [0.58, 0.86].forEach(function (k, i) { var tb = new THREE.Mesh(new THREE.TorusGeometry(hr * (0.96 - i * 0.1), hr * 0.27, 12, 28), capM); tb.rotation.x = Math.PI / 2 + (i ? 0.14 : -0.12); tb.scale.set(0.92, 1, 1); tb.position.y = hy + hr * k; g.add(tb); });
+      var tc = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.94, 20, 10, 0, TAU, 0, Math.PI * 0.5), capM); tc.position.y = hy + hr * 0.82; tc.scale.set(0.9, 0.6, 0.98); g.add(tc);
+    }
+    if (f.head === 'hood') { var hd = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.38, 24, 16, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.62), robeM); hd.position.set(0, hy - 0.01, -0.02); g.add(hd); var hd2 = hd.clone(); hd2.material = std({ color: f.robe, roughness: 0.95, side: THREE.BackSide }); g.add(hd2); var tip = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.5, hr * 1.2, 12), robeM); tip.position.set(0, hy + hr * 1.25, -hr * 0.35); tip.rotation.x = -0.5; g.add(tip); }
+    // objets tenus
+    var it = null, rh = seated ? V(0.11, 0.44, 0.3) : (f.item ? V(0.25, 0.86, 0.15) : V(0.2, 0.86, 0.16));
+    if (f.item === 'scroll') { it = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.3, 12), MAT.paper()); it.position.copy(rh).add(V(0, -0.02, 0.04)); it.rotation.x = 0.4; }
+    if (f.item === 'staff') { it = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 1.75 * s, 8), MAT.cedarDark()); it.position.copy(rh); it.position.y = 0.87 * s; }
+    if (f.item === 'hammer') { it = new THREE.Group(); var hh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), MAT.cedarDark()); var hm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.035, 0.035), MAT.iron()); hm.position.y = 0.15; it.add(hh); it.add(hm); it.position.copy(V(-0.2, 0.86, 0.16)); }
     if (f.item === 'book' || f.item === 'tablet' || f.item === 'register') {
       it = new THREE.Mesh(new THREE.BoxGeometry(f.item === 'tablet' ? 0.26 : 0.24, f.item === 'tablet' ? 0.012 : 0.04, 0.18), f.item === 'tablet' ? MAT.cedar() : std({ color: f.item === 'register' ? '#5A2A1E' : '#7E2C22', roughness: 0.8 }));
       if (seated) { it.position.set(0, 0.47 * s, 0.34 * s); it.rotation.x = -0.35; }
-      else { it.position.set(0.2 * s, 0.95 * s, 0.17 * s); it.rotation.set(-0.5, 0, 0.2); }
+      else { it.position.copy(V(0.18, 0.92, 0.2)); it.rotation.set(-0.5, 0, 0.2); }
     }
     if (it) g.add(it);
     g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -1778,5 +1870,5 @@ window.TALIB = window.TALIB || {};
     };
   }
 
-  T.monde3d = { supported: supported, create: create };
+  T.monde3d = { supported: supported, create: create, figure: figure }; // figure : aussi utile pour les essais
 })();
