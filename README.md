@@ -83,6 +83,14 @@ Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue
 
 Contrôles en 3D : ZQSD / WASD ou flèches pour marcher, glisser la souris ou le doigt pour regarder, clic sur le sol pour y aller, clic ou E sur un personnage ou un objet pour agir, J journal, M carte (voyage rapide), N demander à Idriss, Échap menu. En 2D : ← → ou Q / D, E. La progression est sauvegardée sur l’appareil. Sons d’ambiance et pas générés par le navigateur (aucun fichier audio).
 
+### Parler avec les personnages
+
+Les dialogues se font **à la voix** : chaque personnage dit ses répliques (synthèse vocale du navigateur, avec un timbre propre à chacun : le maître grave et posé, le marchand vif…), puis le dialogue avance tout seul. Pour répondre, on touche **« Répondre à voix haute »** et l’on dit sa réponse (ou son numéro) ; le jeu la reconnaît parmi les choix et continue d’écouter aux questions suivantes. On peut aussi poser ses questions à Idriss à voix haute (touche N, bouton micro), et il répond oralement. Les sous-titres et les boutons restent disponibles (accessibilité, navigateurs sans reconnaissance vocale, lieux bruyants), et un bouton coupe les voix.
+
+- **Confidentialité** : la reconnaissance vocale est celle du navigateur ; selon le navigateur, l’audio est traité par son éditeur (par exemple Google pour Chrome). Le joueur en est informé avant d’activer le micro ; le jeu n’enregistre ni ne conserve la voix.
+- **Navigateurs** : voix des personnages partout ; réponse à voix haute dans Chrome, Edge et Safari (pas Firefox). La qualité et la langue des voix dépendent de l’appareil.
+- **En production** : voix enregistrées par des comédiens en français, arabe (et darija) et anglais.
+
 ### Apprendre l’histoire en jouant
 
 Chaque rencontre ajoute une page à la **chronique** (journal, touche J), avec sa date, son récit et la réponse à « Comment le sait-on ? » (inscription, plaque, chroniques…) :

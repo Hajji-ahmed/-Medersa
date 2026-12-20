@@ -127,6 +127,83 @@ window.TALIB = window.TALIB || {};
     return bs >= 2 ? best : null; // un seul mot-clé faible ne suffit pas : mieux vaut avouer ne pas savoir
   };
 
+  /* ------------------------- Voix ------------------------- */
+  // Les personnages parlent (synthèse vocale du navigateur) et le joueur peut répondre à voix haute
+  // (reconnaissance vocale du navigateur). En production : voix enregistrées par des comédiens.
+  var synth = window.speechSynthesis || null;
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var LOCALE = { fr: 'fr-FR', ar: 'ar-SA', en: 'en-GB' };
+  // timbre de chaque personnage : hauteur, débit, et rang de voix parmi celles de la langue
+  var CAST = {
+    nour: { pitch: 1.05, rate: 1.02, v: 0 }, maitre: { pitch: 0.78, rate: 0.88, v: 1 }, gardien: { pitch: 0.7, rate: 0.92, v: 1 },
+    marchand: { pitch: 1.12, rate: 1.08, v: 2 }, maalem: { pitch: 0.88, rate: 0.95, v: 1 }, nadhir: { pitch: 0.92, rate: 0.95, v: 2 },
+    muwaqqit: { pitch: 0.82, rate: 0.9, v: 0 }, eleve: { pitch: 1.3, rate: 1.05, v: 0 }, player: { pitch: 1.1, rate: 1.05, v: 0 },
+  };
+  var voicesCache = null;
+  function voicesFor(lang) {
+    if (!synth) return [];
+    var all = synth.getVoices(); if (!all.length) return [];
+    var code = (LOCALE[lang] || lang).slice(0, 2).toLowerCase();
+    var list = all.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf(code) === 0; });
+    // voix masculines connues d'abord, quand le système en donne le nom
+    var male = /male|homme|thomas|daniel|paul|henri|nicolas|maged|tarik|naayf|hamed|george|arthur|rayan/i;
+    list.sort(function (a, b) { return (male.test(b.name) ? 1 : 0) - (male.test(a.name) ? 1 : 0); });
+    return list;
+  }
+  if (synth && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = function () { voicesCache = null; };
+  var utt = null, rec = null;
+  T.voice = {
+    canSpeak: !!synth,
+    canListen: !!Rec,
+    // Dit une réplique ; cb est appelé à la fin (ou tout de suite si la voix est indisponible).
+    speak: function (text, who, cb) {
+      if (!synth || !text) { if (cb) setTimeout(cb, 0); return; }
+      synth.cancel();
+      var c = CAST[who] || CAST.nour, u = new SpeechSynthesisUtterance(String(text).replace(/[«»“”]/g, ''));
+      u.lang = LOCALE[T.lang] || 'fr-FR';
+      var vs = voicesFor(T.lang); if (vs.length) u.voice = vs[c.v % vs.length];
+      u.pitch = c.pitch; u.rate = c.rate;
+      var done = false, fin = function () { if (done) return; done = true; if (utt === u) utt = null; if (cb) cb(); };
+      u.onend = fin; u.onerror = fin;
+      utt = u; synth.speak(u);
+      // filet de sécurité : certains navigateurs n'envoient pas « onend »
+      setTimeout(function () { if (!done && !synth.speaking) fin(); }, 1500 + String(text).length * 90);
+    },
+    stop: function () { if (synth) synth.cancel(); utt = null; T.voice.stopListening(); },
+    // Écoute une réponse ; onText(texte) en cas de succès, onEnd() quand l'écoute s'arrête.
+    listen: function (onText, onEnd) {
+      if (!Rec) { if (onEnd) onEnd('unsupported'); return; }
+      T.voice.stopListening();
+      var r = new Rec(), got = false;
+      r.lang = LOCALE[T.lang] || 'fr-FR'; r.interimResults = false; r.maxAlternatives = 3; r.continuous = false;
+      r.onresult = function (e) {
+        var alts = []; for (var i = 0; i < e.results[0].length; i++) alts.push(e.results[0][i].transcript);
+        got = true; onText(alts);
+      };
+      r.onerror = function (e) { if (onEnd) onEnd(e.error || 'error'); onEnd = null; };
+      r.onend = function () { if (rec === r) rec = null; if (onEnd) onEnd(got ? 'ok' : 'nothing'); onEnd = null; };
+      rec = r;
+      try { r.start(); } catch (err) { rec = null; if (onEnd) onEnd('error'); }
+    },
+    stopListening: function () { if (rec) { try { rec.abort(); } catch (e) { /* ignore */ } rec = null; } },
+    // Retrouve, parmi les réponses proposées, celle que le joueur a dite (mots en commun, ou son numéro).
+    match: function (alts, options) {
+      var NUM = [['1', 'un', 'une', 'premier', 'premiere', 'one', 'first', 'واحد', 'الاول', 'الأول'], ['2', 'deux', 'deuxieme', 'second', 'two', 'اثنان', 'الثاني'], ['3', 'trois', 'troisieme', 'three', 'third', 'ثلاثة', 'الثالث'], ['4', 'quatre', 'four', 'اربعة', 'أربعة']];
+      var best = -1, bs = 0;
+      alts.forEach(function (said) {
+        var n = norm(said), words = n.trim().split(' ');
+        NUM.forEach(function (forms, i) { if (i < options.length && words.length <= 3 && forms.some(function (f) { return words.indexOf(norm(f).trim()) !== -1; })) { if (bs < 5) { bs = 5; best = i; } } });
+        options.forEach(function (o, i) {
+          var ow = norm(o).trim().split(' ').filter(function (w) { return w.length > 2; }), sc = 0;
+          ow.forEach(function (w) { if (n.indexOf(' ' + w.slice(0, Math.max(4, w.length - 2))) !== -1) sc++; });
+          var score = ow.length ? sc / Math.min(ow.length, 4) * 4 : 0;
+          if (score > bs) { bs = score; best = i; }
+        });
+      });
+      return bs >= 1 ? best : -1;
+    },
+  };
+
   /* ---------------- Code de passage (Web → visite sur site) ---------------- */
   var AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function check(body) {

@@ -120,6 +120,19 @@ body.hunting .stage { cursor: zoom-in; }
 .dialog .choices button { text-align: start; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: .92rem; cursor: pointer; display: flex; gap: 10px; align-items: center; color: var(--ink); }
 .dialog .choices button:hover, .dialog .choices button:focus-visible { border-color: var(--green); background: var(--green-soft); }
 .dialog .choices kbd { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--paper); font: 800 .75rem var(--f-ui); }
+.dialog .vrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 0; }
+.dialog .vrow:empty { display: none; }
+.dialog .v-mic { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--green); background: #fff; color: var(--green-deep); border-radius: 999px; padding: 6px 12px; font: 700 .82rem var(--f-ui); cursor: pointer; }
+.dialog .v-mic svg, .dialog .v-mute svg { width: 18px; height: 18px; }
+.dialog.listening .v-mic { background: var(--green); color: #fff; animation: micPulse 1.2s ease-in-out infinite; }
+@keyframes micPulse { 50% { box-shadow: 0 0 0 6px rgba(31, 110, 84, .18); } }
+.dialog .v-state { flex: 1; min-width: 0; font-size: .8rem; color: var(--muted); font-style: italic; }
+.dialog .v-mute { margin-inline-start: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink-2); cursor: pointer; }
+.dialog .v-mute.off { color: var(--muted); opacity: .6; }
+.dialog .v-mute.off .w { display: none; }
+.chat-mic { width: 46px; padding: 0; justify-content: center; flex: none; }
+.chat-mic svg { width: 20px; height: 20px; }
+.chat-mic.on { background: var(--green); color: #fff; }
 .dialog .next { display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; color: var(--muted); }
 .dialog .next kbd { padding: 1px 6px; border-radius: 4px; background: var(--paper); font: 800 .7rem var(--f-ui); }
 

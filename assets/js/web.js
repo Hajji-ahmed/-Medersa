@@ -35,7 +35,7 @@
   /* ================================================================== */
 
   function defaults() {
-    return { v: 1, started: false, name: '', xp: 0, pages: [], badges: [], facts: [], chrono: [], flags: {}, visited: {}, scene: 'parvis', x: 260, p3: null, sound: true, chatAsked: 0, code: null, startedAt: null };
+    return { v: 1, voice: true, mic: false, started: false, name: '', xp: 0, pages: [], badges: [], facts: [], chrono: [], flags: {}, visited: {}, scene: 'parvis', x: 260, p3: null, sound: true, chatAsked: 0, code: null, startedAt: null };
   }
   function load() {
     try {
@@ -654,9 +654,19 @@
     $('.portrait', dlg).innerHTML = pimg ? '<img alt="" src="' + pimg + '">' : A.portrait(who);
     $('.who', dlg).textContent = who === 'player' ? (S.name || _(NAMES.player)) : _(NAMES[who] || who);
     var txt = $('.text', dlg), ch = $('.choices', dlg), nx = $('.next', dlg);
-    ch.innerHTML = ''; nx.hidden = true; D.choices = false;
+    ch.innerHTML = ''; nx.hidden = true; D.choices = false; micButton();
     D.full = _(line.t, line.v);
     if (line.fn) line.fn();
+    // la réplique est dite à voix haute ; sans choix, le dialogue avance tout seul à la fin
+    var id = ++D.lineId, voiceOn = S.voice && T.voice.canSpeak;
+    D.speaking = voiceOn;
+    setVoiceState('');
+    if (voiceOn) T.voice.speak(D.full, who, function () {
+      if (D.lineId !== id || dlg.hidden) return;
+      D.speaking = false;
+      if (D.choices) { if (S.mic) listenChoices(); }
+      else setTimeout(function () { if (D.lineId === id && !dlg.hidden && !D.choices) { if (D.typing) { clearInterval(D.typing); D.typing = null; } nextLine(); } }, 450);
+    });
     var afterType = function () {
       D.typing = null;
       if (line.choices) {
@@ -665,6 +675,7 @@
           var b = h('button', null, '<kbd>' + (i + 1) + '</kbd><span>' + esc(_(c.t)) + '</span>');
           b.onclick = function () {
             sfx.tap();
+            T.voice.stop(); setVoiceState('');
             D.choices = false;
             ch.innerHTML = '';
             var add = [];
@@ -676,7 +687,9 @@
           ch.appendChild(b);
         });
         var first = ch.querySelector('button'); if (first) first.focus({ preventScroll: true });
+        if (S.mic && !D.speaking) listenChoices();
       } else showNext();
+      micButton();
     };
     if (reduceMotion) { txt.textContent = D.full; afterType(); return; }
     txt.textContent = '';
@@ -689,7 +702,47 @@
     D.after = afterType;
   }
   function showNext() { $('.next', dlg).hidden = D.choices; }
+
+  /* ---------------- Voix : réplique dite, réponse à voix haute ---------------- */
+  D.lineId = 0;
+  function setVoiceState(t, on) { var el = $('.v-state', dlg); el.textContent = t || ''; dlg.classList.toggle('listening', !!on); }
+  function micButton() { $('.v-mic', dlg).hidden = !(T.voice.canListen && D.choices); }
+  function voiceButton() { var b = $('.v-mute', dlg); b.setAttribute('aria-pressed', String(!!S.voice)); b.classList.toggle('off', !S.voice); }
+  var heard = 0;
+  function listenChoices() {
+    if (!D.choices || !T.voice.canListen) return;
+    var btns = [].slice.call($('.choices', dlg).querySelectorAll('button')), opts = btns.map(function (b) { return b.textContent.replace(/^\d+/, ''); });
+    setVoiceState(_('J’écoute… dis ta réponse.'), true);
+    T.voice.listen(function (alts) {
+      var i = T.voice.match(alts, opts);
+      if (i >= 0 && btns[i] && D.choices) { heard = 0; setVoiceState('« ' + alts[0] + ' »'); btns[i].click(); return; }
+      setVoiceState(_('Je n’ai pas compris « {t} ». Redis ta réponse, ou touche-la.', { t: alts[0] }));
+      if (++heard < 2) setTimeout(function () { if (D.choices) listenChoices(); }, 700); else heard = 0;
+    }, function (why) {
+      dlg.classList.remove('listening');
+      if (why === 'not-allowed' || why === 'service-not-allowed') { S.mic = false; save(); setVoiceState(_('Micro refusé : touche ta réponse.')); }
+      else if (why === 'nothing' && D.choices && $('.v-state', dlg).textContent === _('J’écoute… dis ta réponse.')) setVoiceState(_('Je n’ai rien entendu. Touche le micro pour réessayer.'));
+    });
+  }
+  $('.v-mic', dlg).onclick = function (e) {
+    e.stopPropagation();
+    if (S.micOk) { S.mic = true; save(); return listenChoices(); }
+    var m = modal({ kicker: _('Voix'), title: _('Répondre à voix haute') });
+    m.body.innerHTML = '<p style="margin:0 0 12px;line-height:1.55">' + _('Quand les réponses apparaissent, dis simplement celle que tu choisis (ou son numéro).') + '</p>' +
+      '<p style="margin:0 0 16px;font-size:.86rem;color:var(--muted);line-height:1.5">' + _('Ta voix est transcrite par le service de reconnaissance vocale de ton navigateur (par exemple Google pour Chrome). Le jeu ne l’enregistre pas et ne la conserve pas. Tu peux toujours toucher les réponses.') + '</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-ok>' + icon('chat') + _('Activer le micro') + '</button><button class="btn btn-ghost" data-no>' + _('Plus tard') + '</button></div>';
+    m.body.querySelector('[data-ok]').onclick = function () { S.micOk = true; S.mic = true; save(); m.close(); listenChoices(); };
+    m.body.querySelector('[data-no]').onclick = function () { m.close(); };
+  };
+  $('.v-mute', dlg).onclick = function (e) {
+    e.stopPropagation();
+    S.voice = !S.voice; save(); voiceButton();
+    if (!S.voice) { T.voice.stop(); D.speaking = false; showNext(); if (D.choices && S.mic) listenChoices(); }
+  };
+  voiceButton();
+
   function advance() {
+    if (D.speaking && !D.typing) { T.voice.stop(); D.speaking = false; }
     if (D.typing) { clearInterval(D.typing); D.typing = null; $('.text', dlg).textContent = D.full; if (D.after) D.after(); return; }
     if (D.choices) return;
     nextLine();
@@ -697,6 +750,7 @@
   dlg.addEventListener('click', function (ev) { if (!ev.target.closest('button')) advance(); });
 
   function closeDialog() {
+    T.voice.stop(); setVoiceState('');
     dlg.hidden = true;
     ui.dialog = false;
     D.choices = false;
@@ -1508,7 +1562,7 @@
     }
     m.body.innerHTML = '<div class="wchat"><div class="msgs" data-msgs aria-live="polite">' + chatLog.map(line).join('') + '</div>' +
       '<div class="sugg">' + T.nour.suggestions.map(function (q) { return '<button>' + esc(q) + '</button>'; }).join('') + '</div>' +
-      '<form data-f><input data-in dir="auto" maxlength="200" autocomplete="off" placeholder="' + esc(_('Pose ta question à Idriss…')) + '" aria-label="' + esc(_('Ta question')) + '"><button class="btn btn-primary" type="submit">' + icon('send') + _('Envoyer') + '</button></form>' +
+      '<form data-f>' + (T.voice.canListen ? '<button class="btn btn-ghost chat-mic" type="button" data-mic aria-label="' + esc(_('Poser ta question à voix haute')) + '" title="' + esc(_('Poser ta question à voix haute')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<input data-in dir="auto" maxlength="200" autocomplete="off" placeholder="' + esc(_('Pose ta question à Idriss…')) + '" aria-label="' + esc(_('Ta question')) + '"><button class="btn btn-primary" type="submit">' + icon('send') + _('Envoyer') + '</button></form>' +
       '<p style="margin:0;font-size:.74rem;color:var(--muted)">' + _('Personnage fictif animé par une IA. En production : modèle de langage limité à un corpus validé (RAG), avec citations et refus hors corpus. Tes messages ne sont pas conservés.') + '</p></div>';
     var msgs = m.body.querySelector('[data-msgs]'), input = m.body.querySelector('[data-in]'), busy = false;
     msgs.scrollTop = msgs.scrollHeight;
@@ -1520,6 +1574,7 @@
       track('asked', 'nour', { topic: hit ? hit.id : 'hors-corpus' });
       var tm = setTimeout(function () {
         push(hit ? { me: false, text: hit.a, src: 'kb', ref: '#' + (T.nour.kb.map(function (e) { return e.id; }).indexOf(hit.id) + 1) } : { me: false, text: T.nour.fallback, src: 'out' });
+        if (S.voice) T.voice.speak(hit ? hit.a : T.nour.fallback, 'nour');
         sfx.blip();
         busy = false;
         S.chatAsked++;
@@ -1529,6 +1584,12 @@
       m.cleanup(function () { clearTimeout(tm); });
     }
     m.body.querySelector('[data-f]').onsubmit = function (e) { e.preventDefault(); ask(input.value); };
+    var micB = m.body.querySelector('[data-mic]');
+    if (micB) micB.onclick = function () {
+      T.voice.stop(); micB.classList.add('on'); input.placeholder = _('J’écoute… pose ta question.');
+      T.voice.listen(function (alts) { input.value = alts[0]; ask(alts[0]); }, function () { micB.classList.remove('on'); input.placeholder = _('Pose ta question à Idriss…'); });
+    };
+    m.cleanup(function () { T.voice.stop(); });
     m.body.querySelector('.sugg').onclick = function (e) { var b = e.target.closest('button'); if (b) ask(b.textContent); };
     input.focus();
   }
