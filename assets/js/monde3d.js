@@ -474,6 +474,20 @@ window.TALIB = window.TALIB || {};
       var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
     });
   }
+  // Sol de zellige en damier noir et blanc, comme dans la cour (photos de la médersa)
+  function txChecker() {
+    return once('checker', function () {
+      var S = 256, c = canvas(S), g = c.getContext('2d'), n = 4, q = S / n, R = rng(17);
+      for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
+        var v = R() * 12;
+        g.fillStyle = (i + j) % 2 ? 'rgb(' + (230 + v / 2) + ',' + (228 + v / 2) + ',' + (220 + v / 2) + ')' : 'rgb(' + (26 + v) + ',' + (30 + v) + ',' + (32 + v) + ')';
+        g.fillRect(i * q, j * q, q, q);
+      }
+      g.strokeStyle = 'rgba(150,140,125,.8)'; g.lineWidth = 2;
+      for (var k = 0; k <= n; k++) { g.beginPath(); g.moveTo(k * q, 0); g.lineTo(k * q, S); g.stroke(); g.beginPath(); g.moveTo(0, k * q); g.lineTo(S, k * q); g.stroke(); }
+      return { map: tex(c, true, [0.5, 0.5]) };
+    });
+  }
   function txCheck() {
     return once('check', function () {
       var S = 96, c = canvas(S), g = c.getContext('2d');
@@ -543,6 +557,7 @@ window.TALIB = window.TALIB || {};
     stuccoOchre: function () { return M('stuccoO', function () { return surf(txStucco('sto', '#C2914F', '#E4BD82', 6, [0.7, 0.7]), { bumpScale: 0.012 }); }); },
     epigraph: function () { return M('epi', function () { return surf(txEpigraph(), { bumpScale: 0.008 }); }); },
     zellige: function () { return M('zel', function () { return surf(txZellige(), { bumpScale: 0.002, roughness: 0.32 }); }); },
+    checker: function () { return M('checker', function () { return std({ map: txChecker().map, roughness: 0.4 }); }); },
     zelFloor: function () { return M('zelF', function () { var t = txZellige(); return std({ map: retile(t.map, [0.9, 0.9]), bumpMap: retile(t.bump, [0.9, 0.9]), bumpScale: 0.0015, roughness: 0.4 }); }); },
     zelCol: function () { return M('zcol', function () { return surf(txZelCol(), { bumpScale: 0.002, roughness: 0.3 }); }); },
     bejmat: function () { return M('bej', function () { return surf(txBejmat(), { bumpScale: 0.003, roughness: 0.55 }); }); },
@@ -937,10 +952,12 @@ window.TALIB = window.TALIB || {};
     function courSide(len, arches, piers, opts) {
       opts = opts || {};
       var g = new THREE.Group(), H1 = 4.2;
-      var aw = archWall(len, H1, 0.5, arches, MAT.stucco(), 0, 0, 0, 0, g);
+      var aw = archWall(len, H1, opts.round ? 0.34 : 0.5, arches, MAT.stucco(), 0, 0, 0, 0, g);
       aw.userData.hunt = 'stuc';
       piers.forEach(function (x) {
-        var c = box(0.64, 2.3, 0.64, MAT.zelCol(), x, 0, 0, 0, g); c.userData.hunt = 'zellige';
+        // colonnes : rondes et revêtues de zellige (photos de la cour), ou piliers carrés
+        var c = opts.round ? mesh(new THREE.CylinderGeometry(0.23, 0.25, 2.3, 18), MAT.zelCol(), x, 1.15, 0, 0, g) : box(0.64, 2.3, 0.64, MAT.zelCol(), x, 0, 0, 0, g);
+        c.userData.hunt = 'zellige';
         box(0.7, 0.24, 0.7, MAT.stucco(), x, 2.3, 0, 0, g);
         box(0.7, 0.08, 0.7, MAT.marble(), x, 0, 0, 0, g);
       });
@@ -978,144 +995,152 @@ window.TALIB = window.TALIB || {};
       return g;
     }
 
-    // La cour : 8 × 6 m, galeries sur trois côtés, salle de prière au nord.
+    // La cour, d'après le plan de 1921 (J. de La Nézière, fig. 32) : patio de 5,2 × 8,7 m, plus long que large,
+    // portiques sur les quatre côtés, bassin carré, salle de prière au nord, entrée et escalier à l'angle sud-ouest.
     B.cour = function () {
-      sky('day'); preset('day', { sun: [3.5, 16, 9], R: 11, center: [0, 3, 0] });
-      floor(8, 6, MAT.zelFloor(), 0, 0.005, 0).userData.hunt = 'zellige';
-      floor(13, 11.2, MAT.bejmat(), 0, 0, 1.1);
-      // façades ouest et est : arcs centrés sur z = -2, 0, 2 ; piliers en z = -3, -1, 1, 3
-      var archesZ = [-2, 0, 2], piersZ = [-3, -1, 1, 3];
-      var W = courSide(6.5, archesZ.map(function (z) { return { x: 0.25 - z, w: 1.3, s: 2.5 }; }), piersZ.map(function (z) { return 0.25 - z; }), { cells: [-2, 0, 2] });
-      W.position.set(-4.25, 0, 0.25); W.rotation.y = Math.PI / 2; add(W);
-      var E = courSide(6.5, archesZ.map(function (z) { return { x: z - 0.25, w: 1.3, s: 2.5 }; }), piersZ.map(function (z) { return z - 0.25; }), { cells: [-2, 0, 2], backOpen: [{ x: -2.25, w: 1.1, s: 2.1 }] });
-      E.position.set(4.25, 0, 0.25); E.rotation.y = -Math.PI / 2; add(E);
-      var S = courSide(8.5, [{ x: -2.75, w: 1.6, s: 2.45 }, { x: 0, w: 1.7, s: 2.5, lobes: 5 }, { x: 2.75, w: 1.6, s: 2.45 }], [-4, -1.4, 1.4, 4], { cells: [-3, -1, 1, 3] });
-      S.position.set(0, 0, 3.25); S.rotation.y = Math.PI; add(S);
-      // façade nord : grand arc de la salle de prière
-      var N = new THREE.Group(); N.position.set(0, 0, -3.25); add(N);
-      var nw = archWall(8.5, 4.2, 0.6, [{ x: 0, w: 2.6, s: 2.9, lobes: 7 }], MAT.stucco(), 0, 0, 0, 0, N); nw.userData.hunt = 'stuc';
-      [-1, 1].forEach(function (sd) { var z = panel(2.6, 1.5, MAT.zellige(), sd * 2.7, 0, 0.305, 0, N); z.userData.hunt = 'zellige'; box(2.6, 0.08, 0.06, MAT.carved(), sd * 2.7, 1.5, 0.31, 0, N); });
-      var nep = panel(8.5, 0.32, MAT.epigraph(), 0, 3.82, 0.305, 0, N); nep.userData.hunt = 'stuc';
-      var nb = box(8.5, 0.36, 0.6, MAT.carved(), 0, 4.2, 0, 0, N); nb.userData.hunt = 'cedre';
-      var nl = panel(8.5, 1.0, MAT.lattice(), 0, 4.56, 0.18, 0, N); nl.userData.hunt = 'cedre';
-      box(8.5, 3.0, 0.3, MAT.night(), 0, 4.5, -1.6, 0, N);
-      box(8.5, 0.34, 0.4, MAT.carved(), 0, 7.26, 0.12, 0, N);
-      [-4, -2, 0, 2, 4].forEach(function (x) { box(0.18, 2.9, 0.18, MAT.cedar(), x, 4.56, 0.18, 0, N); });
-      var ng = new THREE.Group(); ng.position.set(0, 0, 0.25); N.add(ng); corbels(8.5, 7.45, 0.75, ng, 0.36);
-      var nr = new THREE.Group(); nr.position.set(0, 0, -0.3); N.add(nr); tileRoof(10, 1.4, 8.3, 7.62, nr);
-      box(10.5, 0.7, 0.4, MAT.whitewash(), 0, 8.2, -0.9, 0, N);
-      // l'intérieur de la salle de prière, vu par le grand arc
-      box(7, 0.02, 5, MAT.carpet(), 0, 0.01, -6);
-      box(7, 6, 0.3, MAT.stucco(), 0, 0, -8.6);
-      box(0.3, 6, 5.4, MAT.stucco(), -3.5, 0, -6); box(0.3, 6, 5.4, MAT.stucco(), 3.5, 0, -6);
-      ceil(7, 5.4, MAT.cedarDark(), 0, 5.4, -6);
-      lamp(0, 3.6, -5.6, 1.4, 9);
-      // galeries : angles, fonds, portes
-      box(2.4, 4.2, 0.4, MAT.plaster(), -5.35, 0, -3.45); box(2.4, 4.2, 0.4, MAT.plaster(), 5.35, 0, -3.45);
-      box(0.4, 4.2, 2.6, MAT.plaster(), -6.65, 0, 4.4); box(0.4, 4.2, 2.6, MAT.plaster(), 6.65, 0, 4.4);
-      ceil(2.4, 2.4, MAT.cedar(), -5.35, 4.19, 4.4); ceil(2.4, 2.4, MAT.cedar(), 5.35, 4.19, 4.4);
-      box(13.6, 4, 2.4, MAT.whitewash(), 0, 4.2, 6.85);
-      box(2.6, 4, 13, MAT.whitewash(), -7.6, 4.2, 0); box(2.6, 4, 13, MAT.whitewash(), 7.6, 4.2, 0);
-      // porte vers le vestibule (sud), escalier (est), plaque de fondation (nord-ouest)
-      door(1.4, 2.2, 0, 0, 5.43, Math.PI);
-      // cage d'escalier derrière la porte de la galerie est
-      for (var i = 0; i < 9; i++) box(0.32, 0.2, 1.1, MAT.terracotta(), 6.85 + i * 0.3, i * 0.2, -2.0);
-      box(3.2, 4, 0.2, MAT.night(), 8.1, 0, -2.65); box(3.2, 4, 0.2, MAT.night(), 8.1, 0, -1.35);
-      ceil(3.2, 1.3, MAT.cedarDark(), 8.1, 3.4, -2.0);
-      var sl = new THREE.PointLight('#FFC27A', 0.5, 4, 2); sl.position.set(7.6, 2.4, -2.0); add(sl);
-      var pq = panel(0.92, 0.66, MAT.plaque(), -6.41, 1.35, -1.6, Math.PI / 2); pq.castShadow = false;
-      box(0.08, 0.76, 1.02, MAT.carved(), -6.46, 1.3, -1.6);
-      // bassin de marbre
-      var bas = mesh(new THREE.LatheGeometry([[0.001, 0], [0.98, 0], [1.02, 0.05], [1.02, 0.3], [0.94, 0.34], [0.9, 0.3], [0.88, 0.08], [0.001, 0.08]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 48), MAT.marble(), 0, 0, 0);
+      sky('day'); preset('day', { sun: [3.5, 16, 9], R: 12, center: [0, 3, 0] });
+      var CX = 2.6, CZ = 4.37, LONG = [-CZ, -2.8, -1.3, 1.3, 2.8, CZ], SHORT = [-CX, -1.3, 1.3, CX];
+      floor(CX * 2, CZ * 2, MAT.checker(), 0, 0.005, 0).userData.hunt = 'zellige';
+      floor(10.6, 12.8, MAT.checker(), 0, 0, 0.25);
+      function arches(list, loc) { // arcs entre colonnes successives (coordonnées locales de la façade)
+        var a = [];
+        for (var i = 0; i < list.length - 1; i++) { var x0 = loc(list[i]), x1 = loc(list[i + 1]), w = Math.abs(x1 - x0) - 0.32; a.push({ x: (x0 + x1) / 2, w: w, s: 2.35, lobes: w > 1.8 ? 5 : 0 }); }
+        return a;
+      }
+      // façades ouest et est (le long du patio), sud et nord (petits côtés)
+      var W = courSide(CZ * 2 + 0.6, arches(LONG, function (z) { return -z; }), LONG.map(function (z) { return -z; }), { cells: [-2, 0, 2], round: true });
+      W.position.set(-CX - 0.25, 0, 0); W.rotation.y = Math.PI / 2; add(W);
+      var E = courSide(CZ * 2 + 0.6, arches(LONG, function (z) { return z; }), LONG, { cells: [-2, 0, 2], round: true });
+      E.position.set(CX + 0.25, 0, 0); E.rotation.y = -Math.PI / 2; add(E);
+      var Sd = courSide(CX * 2 + 0.6, arches(SHORT, function (x) { return -x; }), SHORT.map(function (x) { return -x; }), { cells: [-1.3, 1.3], round: true });
+      Sd.position.set(0, 0, CZ + 0.25); Sd.rotation.y = Math.PI; add(Sd);
+      var Nd = courSide(CX * 2 + 0.6, arches(SHORT, function (x) { return x; }), SHORT, { round: true, backOpen: [{ x: 0, w: 1.6, s: 2.4, lobes: 5 }] });
+      Nd.position.set(0, 0, -CZ - 0.25); add(Nd);
+      // angles des portiques
+      [[-1, -1], [1, -1], [1, 1]].forEach(function (c) {
+        var x = c[0] * (CX + 1.45), z = c[1] * (CZ + 1.45);
+        ceil(2.4, 2.4, MAT.cedar(), x, 4.19, z); box(2.4, 4, 2.4, MAT.whitewash(), x, 4.2, z);
+      });
+      ceil(2.4, 2.4, MAT.cedar(), -CX - 1.45, 4.19, CZ + 1.45); box(2.4, 4, 2.4, MAT.whitewash(), -CX - 1.45, 4.2, CZ + 1.45);
+      box(0.4, 4.2, 2.6, MAT.plaster(), -CX - 2.85, 0, -CZ - 1.3); box(0.4, 4.2, 2.6, MAT.plaster(), CX + 2.85, 0, -CZ - 1.3);
+      box(2.6, 4.2, 0.4, MAT.plaster(), CX + 1.45, 0, CZ + 2.85);
+      box(2.8, 8, 13, MAT.whitewash(), -CX - 4.1, 0, 0); box(2.8, 8, 13, MAT.whitewash(), CX + 4.1, 0, 0);
+      box(11, 4, 2.4, MAT.whitewash(), 0, 4.2, CZ + 2.9);
+      // vestibule (angle sud-ouest) : mur vers le portique ouest, porte sur la rue à l'ouest, escalier au sud
+      box(2.4, 4.2, 0.25, MAT.plaster(), -CX - 1.45, 0, 2.83);
+      panel(2.2, 1.5, MAT.zellige(), -CX - 1.45, 0, 2.96).userData.hunt = 'zellige';
+      door(1.3, 2.3, -CX - 2.62, 0, 3.65, Math.PI / 2);
+      box(0.65, 4.2, 0.25, MAT.plaster(), -CX - 2.33, 0, 4.55); box(0.55, 4.2, 0.25, MAT.plaster(), -CX - 0.53, 0, 4.55); box(1.2, 1.8, 0.25, MAT.plaster(), -CX - 1.4, 2.4, 4.55);
+      for (var i = 0; i < 7; i++) box(1.0, 0.2, 0.3, MAT.terracotta(), -CX - 1.4, i * 0.2, 4.85 + i * 0.28);
+      var sl = new THREE.PointLight('#FFC27A', 0.5, 4, 2); sl.position.set(-CX - 1.9, 2.4, 5.2); add(sl);
+      // plaque de fondation, galerie nord-ouest
+      var pq = panel(0.92, 0.66, MAT.plaque(), -CX - 2.63, 1.35, -3.4, Math.PI / 2); pq.castShadow = false;
+      box(0.08, 0.76, 1.02, MAT.carved(), -CX - 2.68, 1.3, -3.4);
+      // la salle de prière, vue par la porte centrale
+      box(9, 0.02, 4.8, MAT.carpet(), 0, 0.01, -9.6);
+      box(9, 6, 0.3, MAT.stucco(), 0, 0, -12.1);
+      ceil(9, 4.8, MAT.cedarDark(), 0, 4.4, -9.6);
+      lamp(0, 3.2, -9.0, 1.2, 8);
+      // bassin carré et vasque ronde (plan de 1921)
+      var bf = box(1.7, 0.1, 1.7, MAT.marble(), 0, 0, 0); bf.userData.hunt = 'vasque';
+      [[0, -0.85, 1.74, 0.08], [0, 0.85, 1.74, 0.08], [-0.85, 0, 0.08, 1.74], [0.85, 0, 0.08, 1.74]].forEach(function (b) { box(b[2], 0.18, b[3], MAT.zellige(), b[0], 0, b[1]).userData.hunt = 'vasque'; });
+      var bas = mesh(new THREE.LatheGeometry([[0.001, 0], [0.5, 0], [0.54, 0.05], [0.54, 0.32], [0.48, 0.36], [0.44, 0.3], [0.42, 0.1], [0.001, 0.1]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 40), MAT.marble(), 0, 0.1, 0);
       bas.userData.hunt = 'vasque';
-      var wat = mesh(new THREE.CircleGeometry(0.9, 40), MAT.water(), 0, 0.26, 0); wat.rotation.x = -Math.PI / 2; wat.userData.hunt = 'vasque'; wat.castShadow = false;
-      var jet = mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.3, 10), MAT.marble(), 0, 0.36, 0); jet.userData.hunt = 'vasque';
-      var spray = mesh(new THREE.CylinderGeometry(0.012, 0.03, 0.5, 8), std({ color: '#CFEDEB', transparent: true, opacity: 0.55, roughness: 0.1 }), 0, 0.75, 0); spray.castShadow = false;
-      // établi du maâlem
-      box(1.0, 0.75, 0.55, MAT.cedar(), 5.25, 0, 1.55);
-      [[5.0, 0.77, 1.5], [5.3, 0.77, 1.62], [5.52, 0.77, 1.45]].forEach(function (p) { var t = box(0.16, 0.02, 0.16, MAT.zellige(), p[0], p[1], p[2]); t.rotation.y = p[0]; });
+      var wat = mesh(new THREE.CircleGeometry(0.43, 32), MAT.water(), 0, 0.37, 0); wat.rotation.x = -Math.PI / 2; wat.userData.hunt = 'vasque'; wat.castShadow = false;
+      var jet = mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.3, 10), MAT.marble(), 0, 0.46, 0); jet.userData.hunt = 'vasque';
+      var spray = mesh(new THREE.CylinderGeometry(0.012, 0.03, 0.5, 8), std({ color: '#CFEDEB', transparent: true, opacity: 0.55, roughness: 0.1 }), 0, 0.85, 0); spray.castShadow = false;
+      // établi du maâlem, dans le portique est
+      box(0.55, 0.75, 1.0, MAT.cedar(), CX + 1.55, 0, 1.95);
+      [[CX + 1.5, 0.77, 1.7], [CX + 1.62, 0.77, 2.0], [CX + 1.45, 0.77, 2.22]].forEach(function (p) { var t = box(0.16, 0.02, 0.16, MAT.zellige(), p[0], p[1], p[2]); t.rotation.y = p[2]; });
       var water = MAT.water();
+      var piers = [];
+      LONG.forEach(function (z) { piers.push({ x: -CX, z: z, r: 0.3 }, { x: CX, z: z, r: 0.3 }); });
+      [-1.3, 1.3].forEach(function (x) { piers.push({ x: x, z: -CZ, r: 0.3 }, { x: x, z: CZ, r: 0.3 }); });
       return {
-        walk: [[-4, -3, 4, 3], [-6.45, -3.05, -4, 5.45], [4, -3.05, 6.45, 5.45], [-6.45, 3, 6.45, 5.45], [-1.25, -3.7, 1.25, -2.9]],
-        pass: { oratoire: [-1.6, -3.7, 1.6, -2.7], sortie: [-0.8, 5.1, 0.8, 5.6], escalier: [6.1, -2.6, 6.6, -1.4] },
-        block: [[-4.3, -3.6, -3.65, -2.65], [3.65, -3.6, 4.3, -2.65], { x: 0, z: 0, r: 1.12 }, [4.7, 1.25, 5.8, 1.85], [-4.6, 2.65, -3.9, 3.6], [3.9, 2.65, 4.6, 3.6]]
-          .concat([-1, 1].map(function (z) { return [-4.6, z - 0.35, -3.9, z + 0.35]; }))
-          .concat([-1, 1].map(function (z) { return [3.9, z - 0.35, 4.6, z + 0.35]; }))
-          .concat([-4, -1.4, 1.4, 4].map(function (x) { return [x - 0.35, 2.9, x + 0.35, 3.6]; })),
-        spawn: { fromParvis: [0, 4.6, 0], fromOratoire: [0, -2.4, Math.PI], fromEtages: [5.4, -1.2, Math.PI / 2] },
-        npc: { nour: [-2.2, 1.4, 0.6], maalem: [5.25, 0.85, -0.3], nadhir: [-5.25, 0.6, Math.PI / 2] },
+        walk: [[-5.05, -4.6, 5.05, 4.6], [-5.05, -6.85, 5.05, -4.0], [-2.9, 4.0, 5.05, 6.85], [-0.8, -7.45, 0.8, -6.0], [-5.6, 3.15, -4.4, 4.15], [-4.45, 4.1, -3.35, 5.0]],
+        pass: { oratoire: [-0.8, -7.45, 0.8, -7.0], sortie: [-5.55, 3.2, -5.15, 4.1], escalier: [-4.45, 4.6, -3.35, 5.0] },
+        block: [{ x: 0, z: 0, r: 1.15 }, [-5.05, 2.68, -2.9, 2.98], [CX + 1.25, 1.4, CX + 1.85, 2.5]].concat(piers),
+        spawn: { fromParvis: [-4.6, 3.65, -Math.PI / 2], fromOratoire: [0, -6.3, Math.PI], fromEtages: [-3.9, 4.0, 0] },
+        npc: { nour: [-1.5, 2.4, 0.6], maalem: [CX + 1.55, 1.15, -Math.PI / 2], nadhir: [-CX - 1.3, -0.6, Math.PI / 2] },
         anchor: {
-          sortie: { p: [0, 1.2, 5.3], r: 2.6, box: [1.6, 2.4, 0.4] },
-          plaque: { p: [-6.35, 1.65, -1.6], r: 2.8, box: [0.3, 0.9, 1.1] },
-          oratoire: { p: [0, 1.8, -3.25], r: 3.2, box: [2.4, 3.4, 0.8] },
-          escalier: { p: [6.35, 1.3, -2.0], r: 2.6, box: [0.6, 2.4, 1.4] },
+          sortie: { p: [-5.2, 1.2, 3.65], r: 2.6, box: [0.4, 2.4, 1.4] },
+          plaque: { p: [-CX - 2.55, 1.65, -3.4], r: 2.8, box: [0.3, 0.9, 1.1] },
+          oratoire: { p: [0, 1.8, -7.05], r: 3.2, box: [1.8, 3.2, 0.8] },
+          escalier: { p: [-3.9, 1.3, 4.7], r: 2.6, box: [1.2, 2.4, 0.6] },
           nour: { npc: 'nour' }, maalem: { npc: 'maalem' }, nadhir: { npc: 'nadhir' },
         },
-        // les quatre arts, tous visibles depuis le centre de la cour, face au nord
-        huntPos: { zellige: [2.7, 0.9, -2.8], stuc: [-2.7, 2.7, -2.8], cedre: [-1.6, 5.0, -2.9], vasque: [0, 1.3, 0] },
-        huntView: [0, 2.3, 0, 0.12],
+        // les quatre arts, tous visibles depuis le sud du patio, face au nord
+        huntPos: { zellige: [CX, 0.9, -1.3], stuc: [-1.6, 3.0, -CZ], cedre: [1.3, 4.3, -CZ], vasque: [0, 0.45, 0] },
+        huntView: [0, 3.2, 0, 0.1],
         tick: function (t) { water.bumpMap.offset.set(t * 0.03, t * 0.02); },
         sound: 'fontaine',
       };
     };
 
-    // La salle de prière : mihrab, lustres, le maître et sa halqa.
+    // La salle de prière, d'après le plan de 1921 : trois nefs séparées par des arcs, travée centrale
+    // surélevée, mihrab au milieu du mur de la qibla ; le maître et sa halqa.
     B.oratoire = function () {
-      sky('day'); preset('interior', { sun: [1.5, 9, 10], R: 9, center: [0, 0, -3] });
-      floor(9, 6.6, MAT.carpet(), 0, 0.01, -3.1);
-      floor(14, 10, MAT.zelFloor(), 0, 0, 4.5);
-      var S = archWall(9.6, 6.6, 0.6, [{ x: 0, w: 2.6, s: 2.9, lobes: 7 }], MAT.plaster(), 0, 0, 0.1);
-      S.castShadow = true;
-      [-1, 1].forEach(function (sd) { panel(2.9, 2.2, MAT.stucco(), sd * 2.95, 1.55, -0.205, Math.PI); panel(2.9, 1.5, MAT.zellige(), sd * 2.95, 0, -0.205, Math.PI); });
-      archWall(9.6, 6.6, 0.6, [{ x: -0.7, w: 1.6, s: 3.0, sill: 0.35 }], MAT.plaster(), 0, 0, -6.4);
-      [[-3.05, 2.5], [2.45, 3.7]].forEach(function (b) { panel(b[1], 2.2, MAT.stucco(), b[0], 1.55, -6.09); });
-      panel(3.2, 0.5, MAT.stucco(), -0.7, 4.55, -6.09);
-      var nich = new THREE.Group(); nich.position.set(-0.7, 0, -6.95); add(nich);
-      box(1.6, 4.6, 0.12, MAT.stucco(), 0, 0, -0.55, 0, nich);
-      box(0.12, 4.6, 1.1, MAT.zellige(), -0.8, 0, 0, 0, nich); box(0.12, 4.6, 1.1, MAT.zellige(), 0.8, 0, 0, 0, nich);
-      ceil(1.6, 1.1, MAT.carved(), 0, 4.45, 0, nich);
-      floor(1.6, 1.1, MAT.marble(), 0, 0.35, 0, nich);
-      var ml = new THREE.PointLight('#FFC27A', 0.9, 4, 2); ml.position.set(-0.7, 2.6, -6.85); add(ml);
-      glow('rgba(255,200,120,1)', 1.6, -0.7, 2.4, -6.75, 0.35);
-      panel(2.4, 0.32, MAT.epigraph(), -0.7, 4.2, -6.09);
-      box(2.6, 0.1, 0.1, MAT.carved(), -0.7, 4.55, -6.06); box(2.6, 0.1, 0.1, MAT.carved(), -0.7, 4.1, -6.06);
-      [-1, 1].forEach(function (sd) { var c = mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.9, 14), MAT.marble(), -0.7 + sd * 0.95, 1.8, -6.02); c.castShadow = true; });
-      // murs latéraux : lambris de zellige, stuc, fenêtres à treillis
-      [[-4.55, Math.PI / 2], [4.55, -Math.PI / 2]].forEach(function (w) {
-        archWall(6.8, 6.6, 0.5, [{ x: -1.4, w: 0.9, s: 5.0, sill: 4.4 }, { x: 1.4, w: 0.9, s: 5.0, sill: 4.4 }], MAT.plaster(), w[0], 0, -3.1, w[1]);
-        [-1.4, 1.4].forEach(function (x) { var l = panel(1.0, 1.4, MAT.lattice(), w[0] + (w[0] < 0 ? 0.2 : -0.2), 4.35, -3.1 - x * (w[0] < 0 ? -1 : 1), w[1]); l.castShadow = true; });
+      sky('day'); preset('interior', { sun: [1.5, 9, 10], R: 9, center: [0, 0, -2.5] });
+      var D = 4.8, HX = 2.2, HW = 4.25;
+      floor(HW * 2, D, MAT.carpet(), 0, 0.01, -D / 2 + 0.1);
+      floor(14, 10, MAT.checker(), 0, 0, 4.5);
+      var S = archWall(HW * 2 + 0.6, 6.6, 0.6, [{ x: 0, w: 1.6, s: 2.4, lobes: 5 }], MAT.plaster(), 0, 0, 0.1); S.castShadow = true;
+      [-1, 1].forEach(function (sd) { panel(3.2, 2.2, MAT.stucco(), sd * 2.5, 1.55, -0.205, Math.PI); panel(3.2, 1.5, MAT.zellige(), sd * 2.5, 0, -0.205, Math.PI); });
+      // mur de la qibla et mihrab, au centre
+      archWall(HW * 2 + 0.6, 6.6, 0.6, [{ x: 0, w: 1.3, s: 2.6, sill: 0.3 }], MAT.plaster(), 0, 0, -D);
+      [[-2.45, 3.6], [2.45, 3.6]].forEach(function (b) { panel(b[1], 2.2, MAT.stucco(), b[0], 1.55, -D + 0.31); panel(b[1], 1.5, MAT.zellige(), b[0], 0, -D + 0.31); });
+      panel(2.6, 0.9, MAT.stucco(), 0, 3.65, -D + 0.31);
+      var nich = new THREE.Group(); nich.position.set(0, 0, -D - 0.55); add(nich);
+      box(1.3, 4.0, 0.12, MAT.stucco(), 0, 0, -0.5, 0, nich);
+      box(0.12, 4.0, 1.0, MAT.zellige(), -0.65, 0, 0, 0, nich); box(0.12, 4.0, 1.0, MAT.zellige(), 0.65, 0, 0, 0, nich);
+      ceil(1.3, 1.0, MAT.carved(), 0, 3.9, 0, nich); floor(1.3, 1.0, MAT.marble(), 0, 0.3, 0, nich);
+      var ml = new THREE.PointLight('#FFC27A', 0.9, 4, 2); ml.position.set(0, 2.4, -D - 0.4); add(ml);
+      glow('rgba(255,200,120,1)', 1.5, 0, 2.2, -D - 0.3, 0.35);
+      panel(2.2, 0.32, MAT.epigraph(), 0, 3.35, -D + 0.32);
+      [-1, 1].forEach(function (sd) { var c = mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.6, 14), MAT.marble(), sd * 0.8, 1.6, -D + 0.34); c.castShadow = true; });
+      // murs latéraux
+      [[-HW - 0.25, Math.PI / 2], [HW + 0.25, -Math.PI / 2]].forEach(function (w) {
+        box(0.5, 6.6, D + 0.6, MAT.plaster(), w[0], 0, -D / 2);
+        panel(D, 1.5, MAT.zellige(), w[0] + (w[0] < 0 ? 0.26 : -0.26), 0, -D / 2, w[1]);
+        panel(D, 2.2, MAT.stucco(), w[0] + (w[0] < 0 ? 0.26 : -0.26), 1.55, -D / 2, w[1]);
       });
-      [[-4.29, Math.PI / 2], [4.29, -Math.PI / 2]].forEach(function (w) { panel(6.4, 1.5, MAT.zellige(), w[0], 0, -3.1, w[1]); panel(6.4, 2.2, MAT.stucco(), w[0], 1.55, -3.1, w[1]); panel(6.4, 0.32, MAT.epigraph(), w[0], 3.9, -3.1, w[1]); });
-      panel(4.2, 1.5, MAT.zellige(), 2.2, 0, -6.09); panel(2.8, 1.5, MAT.zellige(), -2.9, 0, -6.09);
-      ceil(9.2, 6.8, MAT.cedar(), 0, 6.55, -3.1);
-      for (var b = 0; b < 6; b++) box(9.2, 0.22, 0.24, MAT.cedarDark(), 0, 6.3, -5.8 + b * 1.1);
-      // lustres de bronze
-      [[-2.1, -3.4], [2.1, -3.4]].forEach(function (p) {
-        box(0.03, 1.6, 0.03, MAT.iron(), p[0], 4.7, p[1]);
-        var ch = mesh(new THREE.CylinderGeometry(0.45, 0.2, 0.5, 12, 1, true), std({ color: '#A57E3C', roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide }), p[0], 4.45, p[1]);
-        ch.castShadow = false;
-        lamp(p[0], 4.25, p[1], 1.6, 11);
+      // deux arcades nord-sud qui séparent les trois nefs
+      [-HX, HX].forEach(function (x) {
+        archWall(D, 4.2, 0.4, [{ x: -D / 4, w: 1.8, s: 2.4 }, { x: D / 4, w: 1.8, s: 2.4 }], MAT.stucco(), x, 0, -D / 2, Math.PI / 2);
+        box(0.42, 0.2, 0.42, MAT.marble(), x, 0, -D / 2);
       });
-      // nattes pour les étudiants
-      [[-1.2, -2.3], [0, -2.0], [1.2, -2.3]].forEach(function (p) { box(0.9, 0.02, 0.6, std({ color: '#B89A5E', roughness: 1 }), p[0], 0.02, p[1]); });
-      box(1.4, 0.03, 1.0, std({ color: '#7E2C22', roughness: 1 }), 0, 0.02, -4.3);
-      // la cour, de l'autre côté de l'arc
-      archWall(9, 4.2, 0.5, [{ x: -2.75, w: 1.6, s: 2.45 }, { x: 0, w: 1.7, s: 2.5, lobes: 5 }, { x: 2.75, w: 1.6, s: 2.45 }], MAT.stucco(), 0, 0, 6.3, Math.PI);
-      [-4, -1.4, 1.4, 4].forEach(function (x) { box(0.64, 2.3, 0.64, MAT.zelCol(), x, 0, 6.3); });
-      box(9, 4, 0.4, MAT.whitewash(), 0, 4.2, 6.6);
-      box(9, 0.2, 2, MAT.dark(), 0, 0, 7.6);
+      // plafonds : nefs latérales basses, travée centrale surélevée (cèdre peint)
+      ceil(HW - HX, D, MAT.cedar(), -(HW + HX) / 2, 4.2, -D / 2); ceil(HW - HX, D, MAT.cedar(), (HW + HX) / 2, 4.2, -D / 2);
+      [-HX, HX].forEach(function (x) { box(0.4, 2.0, D, MAT.stucco(), x, 4.2, -D / 2); });
+      box(HX * 2, 2.0, 0.3, MAT.stucco(), 0, 4.2, -D + 0.15); box(HX * 2, 2.0, 0.3, MAT.stucco(), 0, 4.2, -0.15);
+      ceil(HX * 2, D, MAT.carved(), 0, 6.2, -D / 2);
+      for (var b = 0; b < 5; b++) box(HX * 2, 0.18, 0.2, MAT.cedarDark(), 0, 6.0, -D + 0.5 + b * 0.95);
+      [-1, 1].forEach(function (sd) { var l = panel(0.7, 0.9, MAT.lattice(), sd * (HX - 0.21), 4.8, -D / 2, sd < 0 ? Math.PI / 2 : -Math.PI / 2); l.castShadow = true; });
+      // lustre de bronze, dans la travée centrale
+      box(0.03, 2.2, 0.03, MAT.iron(), 0, 3.95, -D / 2);
+      var ch = mesh(new THREE.CylinderGeometry(0.45, 0.2, 0.5, 12, 1, true), std({ color: '#A57E3C', roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide }), 0, 3.7, -D / 2); ch.castShadow = false;
+      lamp(0, 3.5, -D / 2, 1.6, 11);
+      // nattes des étudiants, autour du maître
+      [[-1.2, -2.0], [0, -1.7], [1.2, -2.0]].forEach(function (p) { box(0.9, 0.02, 0.6, std({ color: '#B89A5E', roughness: 1 }), p[0], 0.02, p[1]); });
+      box(1.4, 0.03, 1.0, std({ color: '#7E2C22', roughness: 1 }), 0, 0.02, -3.6);
+      // le patio, de l'autre côté de la porte
+      archWall(5.8, 4.2, 0.5, [{ x: -1.95, w: 0.8, s: 2.35 }, { x: 0, w: 2.1, s: 2.35, lobes: 5 }, { x: 1.95, w: 0.8, s: 2.35 }], MAT.stucco(), 0, 0, 1.6, Math.PI);
+      [-2.6, -1.3, 1.3, 2.6].forEach(function (x) { mesh(new THREE.CylinderGeometry(0.2, 0.22, 2.3, 18), MAT.zelCol(), x, 1.15, 1.6); });
+      box(9, 4, 0.4, MAT.whitewash(), 0, 4.2, 1.9);
+      floor(1.7, 1.7, MAT.marble(), 0, 0.02, 5.9);
       return {
-        walk: [[-4.25, -5.9, 4.25, 0.7]],
-        pass: { sortie: [-1.2, 0.25, 1.2, 1] },
-        block: [{ x: 0, z: -4.3, r: 0.75 }, { x: -1.2, z: -2.4, r: 0.5 }, { x: 0, z: -2.0, r: 0.5 }, { x: 1.2, z: -2.4, r: 0.5 }],
+        walk: [[-HW, -D + 0.2, HW, 0.7]],
+        pass: { sortie: [-0.8, 0.25, 0.8, 1] },
+        block: [{ x: 0, z: -3.6, r: 0.75 }, { x: -1.2, z: -2.0, r: 0.5 }, { x: 0, z: -1.65, r: 0.5 }, { x: 1.2, z: -2.0, r: 0.5 }, { x: -HX, z: -D / 2, r: 0.35 }, { x: HX, z: -D / 2, r: 0.35 },
+          [-HX - 0.2, -D, -HX + 0.2, -D + 0.3], [HX - 0.2, -D, HX + 0.2, -D + 0.3], [-HX - 0.2, -0.3, -HX + 0.2, 0.1], [HX - 0.2, -0.3, HX + 0.2, 0.1]],
         spawn: { fromCour: [0, -0.3, 0] },
-        npc: { maitre: [0, -4.3, 0], eleve1: [-1.2, -2.4, Math.PI - 0.35], eleve2: [0, -2.05, Math.PI], eleve3: [1.2, -2.4, Math.PI + 0.35] },
+        npc: { maitre: [0, -3.6, 0], eleve1: [-1.2, -2.0, Math.PI - 0.35], eleve2: [0, -1.65, Math.PI], eleve3: [1.2, -2.0, Math.PI + 0.35] },
         npcColor: { eleve1: '#8A6A4A', eleve2: '#6E7A5A', eleve3: '#5A6E86' },
         anchor: {
-          sortie: { p: [0, 1.6, 0.25], r: 2.6, box: [2.4, 3.2, 0.6] },
-          mihrab: { p: [-0.7, 1.9, -6.5], r: 4.4, box: [1.6, 3, 0.8] },
+          sortie: { p: [0, 1.6, 0.25], r: 2.6, box: [1.8, 3.2, 0.6] },
+          mihrab: { p: [0, 1.9, -D - 0.3], r: 4.4, box: [1.4, 3, 0.8] },
           maitre: { npc: 'maitre', r: 3.2 },
-          eleves: { p: [0, 0.9, -2.25], r: 2.8, box: [3, 1.2, 1] },
+          eleves: { p: [0, 0.9, -1.85], r: 2.8, box: [3, 1.2, 1] },
         },
       };
     };

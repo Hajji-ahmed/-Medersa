@@ -67,7 +67,7 @@ Le texte de la **note méthodologique** (partie C du dossier, 40 points de la gr
 
 ## La version Web en détail
 
-Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue et le portail, la cour et ses galeries, la salle de prière, les étages la nuit, une cellule éclairée à la bougie, la terrasse au couchant. Tout est calculé dans le navigateur (three.js) : matières générées (plâtre, stuc sculpté, zellige, cèdre, tuiles vertes, pavés, marbre), soleil et ombres portées, personnages en volume dont les portraits apparaissent dans les dialogues. C’est une **restitution hypothétique** : les dimensions sont approximatives et seront reprises du relevé du monument.
+Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue et le portail, la cour et ses galeries, la salle de prière, les étages la nuit, une cellule éclairée à la bougie, la terrasse au couchant. Tout est calculé dans le navigateur (three.js) : matières générées (plâtre, stuc sculpté, zellige, cèdre, tuiles vertes, pavés, marbre), soleil et ombres portées, personnages en volume dont les portraits apparaissent dans les dialogues. C’est une **restitution hypothétique** de 1341 (décors neufs, cour à ciel ouvert). La cour et la salle de prière suivent le même plan que « Marcher dans la médersa » (plan de 1921 : patio de 5,2 × 8,7 m, colonnes rondes de zellige, sol en damier, bassin carré, entrée et escalier à l’angle sud-ouest, salle de prière à trois nefs et mihrab central) ; les étages et la terrasse restent des restitutions libres.
 
 | Lieu | Ce qu’on y fait | Interaction |
 |---|---|---|
