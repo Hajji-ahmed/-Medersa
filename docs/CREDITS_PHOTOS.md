@@ -23,7 +23,7 @@ Les photos réelles de la visite 3D viennent de [Wikimedia Commons](https://comm
 
 ## Textures de « Marcher dans la médersa »
 
-Les textures de `assets/img/tex/` sont découpées (et parfois répétées en miroir) dans ces mêmes photos : `portail.jpg` et `auvent.jpg` (R Prazeres, CC BY-SA 4.0), `stuc.jpg` et `cedre-frise.jpg` (Ismael Zniber, *Détails arabesques salé*, CC BY-SA 3.0), `plafond.jpg` (Ismael Zniber, *Déco plafond médersa de salé*, CC BY-SA 3.0), `plaque.jpg` (Ismael Zniber, *Stèle médersa salé*, CC BY-SA 3.0). Comme œuvres dérivées, elles restent sous la même licence CC BY-SA.
+Les textures de `assets/img/tex/` sont découpées (et parfois répétées en miroir) dans ces mêmes photos : `portail.jpg`, `portail-1341.jpg` (même photo, sans le panneau moderne, pour le jeu) et `auvent.jpg` (R Prazeres, CC BY-SA 4.0), `stuc.jpg` et `cedre-frise.jpg` (Ismael Zniber, *Détails arabesques salé*, CC BY-SA 3.0), `plafond.jpg` (Ismael Zniber, *Déco plafond médersa de salé*, CC BY-SA 3.0), `plaque.jpg` (Ismael Zniber, *Stèle médersa salé*, CC BY-SA 3.0). Comme œuvres dérivées, elles restent sous la même licence CC BY-SA.
 
 ## Plan de la médersa
 

@@ -474,6 +474,23 @@ window.TALIB = window.TALIB || {};
       var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
     });
   }
+  // Pierre ocre appareillée, comme la façade réelle de la médersa
+  function txStoneBlocks() {
+    return once('stoneBlocks', function () {
+      var S = 512, c = canvas(S), g = c.getContext('2d'), R = rng(11), rows = 8;
+      g.fillStyle = '#C9A06C'; g.fillRect(0, 0, S, S);
+      for (var i = 0; i < 900; i++) { g.fillStyle = (R() < 0.5 ? 'rgba(255,255,255,' : 'rgba(80,55,30,') + R() * 0.05 + ')'; g.beginPath(); g.arc(R() * S, R() * S, 3 + R() * 16, 0, TAU); g.fill(); }
+      g.strokeStyle = 'rgba(115,82,50,.5)'; g.lineWidth = 2;
+      for (var r = 0; r < rows; r++) {
+        var y = r * S / rows; g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke();
+        var x = R() * 80; while (x < S) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + S / rows); g.stroke(); x += 90 + R() * 90; }
+      }
+      return { map: tex(c, true, [3, 3]) };
+    });
+  }
+  var photoLoader = new THREE.TextureLoader();
+  // Les plans et boîtes du jeu ont des coordonnées de texture en mètres : on cale la photo sur la taille de la surface.
+  function photoTex(url, w, h) { return once('photo:' + url, function () { var t = photoLoader.load(url); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; t.repeat.set(1 / w, 1 / h); return t; }); }
   // Sol de zellige en damier noir et blanc, comme dans la cour (photos de la médersa)
   function txChecker() {
     return once('checker', function () {
@@ -557,6 +574,9 @@ window.TALIB = window.TALIB || {};
     stuccoOchre: function () { return M('stuccoO', function () { return surf(txStucco('sto', '#C2914F', '#E4BD82', 6, [0.7, 0.7]), { bumpScale: 0.012 }); }); },
     epigraph: function () { return M('epi', function () { return surf(txEpigraph(), { bumpScale: 0.008 }); }); },
     zellige: function () { return M('zel', function () { return surf(txZellige(), { bumpScale: 0.002, roughness: 0.32 }); }); },
+    stoneBlocks: function () { return M('stoneBlocks', function () { return std({ map: txStoneBlocks().map, roughness: 0.92 }); }); },
+    portal: function () { return M('portalPhoto', function () { return std({ map: photoTex('assets/img/tex/portail-1341.jpg', 4.0, 5.0 * 896 / 903), color: '#FFF6EA', roughness: 0.85 }); }); },
+    canopy: function () { return M('canopyPhoto', function () { return std({ map: photoTex('assets/img/tex/auvent.jpg', 4.5, 1.2), color: '#FFF2E2', roughness: 0.8 }); }); },
     checker: function () { return M('checker', function () { return std({ map: txChecker().map, roughness: 0.4 }); }); },
     zelFloor: function () { return M('zelF', function () { var t = txZellige(); return std({ map: retile(t.map, [0.9, 0.9]), bumpMap: retile(t.bump, [0.9, 0.9]), bumpScale: 0.0015, roughness: 0.4 }); }); },
     zelCol: function () { return M('zcol', function () { return surf(txZelCol(), { bumpScale: 0.002, roughness: 0.3 }); }); },
@@ -879,19 +899,21 @@ window.TALIB = window.TALIB || {};
           g.position.set(v.x, 24.3, v.z); g.rotation.y = a; mn.add(g);
         }
       });
-      // Façade de la médersa (x -4.6 → 9.4) et portail en saillie (x 0 → 4.8)
-      box(4.6, 9.4, 0.6, WW, -2.3, 0, -2.9);
-      box(4.6, 9.4, 0.6, WW, 7.1, 0, -2.9);
-      box(4.8, 2.8, 0.6, WW, 2.4, 6.6, -2.9);
-      archWall(4.8, 6.6, 1.0, [{ x: 0, w: 2.3, s: 2.65, lobes: 7 }], OC, 2.4, 0, -2.6);
-      door(2.3, 2.65, 2.4, 0.48, -2.86);
+      // Façade de la médersa en pierre ocre (x -4.6 → 9.4), comme la façade réelle, et portail (x ≈ 2.4)
+      var ST = MAT.stoneBlocks();
+      box(4.6, 9.4, 0.6, ST, -2.3, 0, -2.9);
+      box(4.6, 9.4, 0.6, ST, 7.1, 0, -2.9);
+      box(4.8, 9.4, 0.6, ST, 2.4, 0, -2.9);
+      // le portail réel : cadre de pierre sculpté et porte (photo de la médersa, restituée « neuve » en 1341)
+      // photo recadrée sans le panneau d'information moderne (anachronique en 1341)
+      var PW = 4.0, PH = 5.0 * 896 / 903, PU = 0.509, pp = panel(PW, PH, MAT.portal(), 2.4 + (0.5 - PU) * PW, 0.48 - 0.078 * PH, -2.58);
+      pp.castShadow = false;
       box(2.3, 0.48, 0.78, MAT.ochre(), 2.4, 0, -2.48);
-      panel(3.9, 0.32, MAT.epigraph(), 2.4, 4.75, -2.095);
-      [-1, 1].forEach(function (sd) { panel(0.95, 1.35, MAT.zellige(), 2.4 + sd * 1.72, 0.5, -2.095); });
+      // auvent de cèdre sculpté (photo réelle) et toit de tuiles vertes
+      var cy = 0.48 - 0.078 * PH + PH + 0.02, can = mesh(new THREE.BoxGeometry(4.5, 1.2, 0.95), [MAT.cedarDark(), MAT.cedarDark(), MAT.cedarDark(), MAT.cedarDark(), MAT.canopy(), MAT.cedarDark()], 2.4, cy + 0.6, -2.12);
+      can.castShadow = true;
       var pc = new THREE.Group(); pc.position.set(2.4, 0, -2.1); add(pc);
-      box(5.8, 0.24, 0.34, MAT.carved(), 0, 6.62, 0.1, 0, pc);
-      corbels(5.6, 6.9, 0.9, pc, 0.34);
-      tileRoof(6.2, 1.3, 7.65, 7.05, pc); pc.children[pc.children.length - 1].position.z = -0.45;
+      tileRoof(5.0, 1.2, cy + 1.75, cy + 1.2, pc); pc.children[pc.children.length - 1].position.z = -0.35;
       // marches du seuil
       box(3.6, 0.16, 1.05, MAT.ochre(), 2.4, 0, -1.575);
       box(3.0, 0.16, 0.7, MAT.ochre(), 2.4, 0.16, -1.75);
@@ -944,7 +966,7 @@ window.TALIB = window.TALIB || {};
           portail: { p: [2.4, 2.4, -2.2], r: 3.4, box: [2.6, 4.2, 0.8] },
           nour: { npc: 'nour' }, gardien: { npc: 'gardien' }, marchand: { npc: 'marchand', r: 3.2 },
         },
-        title: { target: [2.4, 3.4, -2.6], x0: -7, x1: 6, z: 1.7, y: 1.75 },
+        title: { target: [2.4, 3.2, -2.6], x0: -7, x1: 6, z: 1.7, y: 1.75 },
       };
     };
 
