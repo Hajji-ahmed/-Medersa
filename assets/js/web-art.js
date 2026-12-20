@@ -407,7 +407,7 @@ window.TALIB = window.TALIB || {};
       return standing('#8A5D35', '#6B4528', head, bag);
     },
     nour: function () {
-      var head = face(40, 32, 11) + '<path d="M29 26Q40 14 51 26Z" fill="#F1EBDD"/>';
+      var head = face(40, 32, 11, '#2A1D14') + '<path d="M29 26Q40 14 51 26Z" fill="#F1EBDD"/>'; // Idriss : barbe courte
       var scroll = '<rect x="58" y="94" width="8" height="26" rx="3" fill="#F3E6C4" stroke="#B59A5E"/><path d="M14 100l-6 -20" stroke="#C9A36A" stroke-width="3" stroke-linecap="round"/>';
       return standing('#2F6B52', '#1F4E3B', head, scroll);
     },

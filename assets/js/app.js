@@ -360,7 +360,7 @@
         '<h2>' + nx.title + '</h2><p>' + nx.place + ' · ' + nx.typeLabel + ' · ' + nx.duration + '</p>' +
         '<a class="btn btn-gold" href="#/etape/' + nx.id + '">' + (n ? _('Reprendre la quête') : _('Commencer la quête')) + ' ' + icon('chev') + '</a></section>'
       : '<section class="hero" aria-label="' + esc(_('Quête accomplie')) + '"><span class="chip dark">' + icon('seal') + _('Quête accomplie') + '</span>' +
-        '<p class="eyebrow">' + _('Le Livre des Étoiles est complet') + '</p><h2>' + _('Ton Ijaza t’attend') + '</h2><p>' + _('Tu as retrouvé les sept feuillets.') + '</p>' +
+        '<p class="eyebrow">' + _('La Risala du maître est complète') + '</p><h2>' + _('Ton Ijaza t’attend') + '</h2><p>' + _('Tu as retrouvé les sept feuillets.') + '</p>' +
         '<a class="btn btn-gold" href="#/ijaza">' + _('Voir mon Ijaza') + ' ' + icon('chev') + '</a></section>';
     var greet = S.name ? _('Salam, {name} !', { name: esc(S.name) }) : _('Salam, jeune talib !');
     var rank = _('Rang : {r}', { r: lv.cur.name }) + (lv.next ? ' · ' + _('encore {n} XP pour « {r} »', { n: lv.next.min - S.xp, r: lv.next.name }) : '');
@@ -376,7 +376,7 @@
         '<div class="section"><div class="section-title"><h2>' + _('Explorer') + '</h2></div><div class="quick-grid">' +
         '<a class="quick" href="#/parcours"><span class="ic green">' + icon('map') + '</span><b>' + _('Le parcours') + '</b><small>' + _('7 étapes géolocalisées · 45 min') + '</small></a>' +
         '<a class="quick" href="#/lentille"><span class="ic gold">' + icon('lens') + '</span><b>' + _('Lentille du temps') + '</b><small>' + _('Voir le portail tel qu’en 1341') + '</small></a>' +
-        '<a class="quick" href="#/nour"><span class="ic terra">' + icon('chat') + '</span><b>' + _('Demander à Nour') + '</b><small>' + _('Ton compagnon IA, sources vérifiées') + '</small></a>' +
+        '<a class="quick" href="#/nour"><span class="ic terra">' + icon('chat') + '</span><b>' + _('Demander à Idriss') + '</b><small>' + _('Ton compagnon IA, sources vérifiées') + '</small></a>' +
         '<a class="quick" href="#/passeport"><span class="ic teal">' + icon('seal') + '</span><b>' + _('Mon passeport') + '</b><small>' + _('Badges, feuillets et Ijaza') + '</small></a>' +
         '</div></div>' +
         '<div class="section"><div class="fact-card"><span class="ic">' + icon('sparkle') + '</span><p class="eyebrow">' + _('Le saviez-vous ?') + '</p><p>' + fact + '</p></div></div>' +
@@ -457,7 +457,7 @@
       html:
         '<div>' + topbar() +
         '<div class="page-head"><p class="eyebrow">' + _('Parcours gamifié') + '</p><h1 class="h-display h1">' + _('Les sept feuillets') + '</h1>' +
-        '<p class="muted small" style="margin:6px 0 12px">' + _('Chaque étape cache un feuillet du Livre des Étoiles. Réunis-les pour obtenir ton Ijaza.') + '</p></div>' +
+        '<p class="muted small" style="margin:6px 0 12px">' + _('Chaque étape cache un feuillet de la Risala du maître. Réunis-les pour obtenir ton Ijaza.') + '</p></div>' +
         geo +
         '<div class="plan-card">' + planSVG() + '<div class="plan-legend"><span>' + _('Plan schématique, non contractuel') + '</span><span>' + _('{n}/7 feuillets', { n: S.pages.length }) + '</span></div></div>' +
         '<div class="section-title" style="padding:0 20px"><h2>' + _('Étapes') + '</h2></div>' +
@@ -667,7 +667,7 @@
       '<p class="eyebrow" style="position:relative;color:var(--gold)">' + _('Feuillet retrouvé · {n}/7', { n: S.pages.length }) + '</p>' +
       '<div class="leaf-big"><small>' + _('Feuillet') + '</small><span class="n">' + ROMAN[s.num - 1] + '</span>' + icon('star') + '</div></div>' +
       '<div class="reward-body"><h2 id="reward-title">' + s.page.title + '</h2><q>' + s.page.quote + '</q>' +
-      '<p class="fiction">' + _('Livre des Étoiles — récit fictif de la quête') + '</p>' +
+      '<p class="fiction">' + _('Note du maître en marge de sa Risala — récit fictif de la quête') + '</p>' +
       '<div class="gains">' + gains + '</div>' + actions + '</div></div>';
     document.body.appendChild(m);
     vibrate([30, 60, 30]);
@@ -1060,7 +1060,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Nour — agent conversationnel                                        */
+  /* Idriss — agent conversationnel                                        */
   /* ------------------------------------------------------------------ */
 
   var chatLog = [];
@@ -1083,18 +1083,18 @@
       ? '<div class="mission-banner">' + icon('leaf') + '<span>' + _('Mission : {a}/{b} questions', { a: '<span data-mc>0</span>', b: goal }) + '</span><span class="bar"><i data-mb style="width:0"></i></span></div>'
       : '';
     return {
-      title: _('Nour'),
+      title: _('Idriss'),
       tab: missionSt ? null : 'nour',
       full: !!missionSt,
       html:
         '<div class="chat"><div class="chat-head">' +
         (missionSt ? '<a class="icon-btn dark" href="#/etape/' + missionSt.id + '" aria-label="' + esc(_('Quitter')) + '">' + icon('back') + '</a>' : '') +
-        '<span class="avatar" aria-hidden="true">' + _('N') + '</span><div class="who"><b>' + _('Nour') + '</b><small><i></i>' + _('Compagnon IA · réponses sourcées') + '</small></div>' + (missionSt ? '' : langButton()) + '</div>' +
+        '<span class="avatar" aria-hidden="true">' + _('I') + '</span><div class="who"><b>' + _('Idriss') + '</b><small><i></i>' + _('Compagnon IA · réponses sourcées') + '</small></div>' + (missionSt ? '' : langButton()) + '</div>' +
         banner + '<div class="msgs" data-msgs aria-live="polite">' + chatLog.map(msgHTML).join('') + '</div>' +
         '<div class="suggest" data-sugg>' + T.nour.suggestions.map(function (q) { return '<button>' + q + '</button>'; }).join('') + '</div>' +
         '<p class="ai-note">' + _('Personnage fictif animé par une IA · ne collecte pas tes messages') + '</p>' +
         '<form class="composer" data-form><button type="button" class="icon-btn" data-act="mic" aria-label="' + esc(_('Poser la question à voix haute')) + '">' + icon('mic') + '</button>' +
-        '<input type="text" data-input dir="auto" placeholder="' + esc(_('Pose ta question à Nour…')) + '" aria-label="' + esc(_('Ta question')) + '" autocomplete="off" maxlength="200">' +
+        '<input type="text" data-input dir="auto" placeholder="' + esc(_('Pose ta question à Idriss…')) + '" aria-label="' + esc(_('Ta question')) + '" autocomplete="off" maxlength="200">' +
         '<button type="submit" class="icon-btn send" aria-label="' + esc(_('Envoyer')) + '">' + icon('send') + '</button></form></div>',
       mount: function (el) {
         var msgs = el.querySelector('[data-msgs]');
@@ -1188,10 +1188,10 @@
         '<label class="sr-only" for="pname">' + _('Ton prénom (facultatif)') + '</label><input id="pname" data-name dir="auto" value="' + esc(S.name) + '" placeholder="' + esc(_('Ton prénom')) + '" maxlength="24" autocomplete="off"></div></div>' +
         '<div class="xpbar"><div class="row"><span><bdi>' + S.xp + ' XP</bdi></span><span>' + (lv.next ? lv.next.name + ' · <bdi>' + lv.next.min + ' XP</bdi>' : _('Rang maximal')) + '</span></div>' +
         '<div class="track"><i style="width:' + lv.pct + '%"></i></div></div></div>' +
-        '<div class="section"><div class="section-title"><h2>' + _('Le Livre des Étoiles') + '</h2><span class="muted small">' + S.pages.length + '/7</span></div><div class="pages-grid">' + leaves + '</div></div>' +
+        '<div class="section"><div class="section-title"><h2>' + _('La Risala d’Ibn Abi Zayd') + '</h2><span class="muted small">' + S.pages.length + '/7</span></div><div class="pages-grid">' + leaves + '</div></div>' +
         '<div class="section"><div class="section-title"><h2>' + _('Badges') + '</h2><span class="muted small">' + S.badges.length + '/' + T.badges.length + '</span></div><div class="badges-grid">' + badges + '</div></div>' +
         '<div class="section"><div class="stats"><div class="stat"><b>' + Object.keys(S.done).length + '</b><small>' + _('missions') + '</small></div>' +
-        '<div class="stat"><b>' + S.chatAsked + '</b><small>' + _('questions à Nour') + '</small></div><div class="stat"><b>' + mins + '</b><small>' + _('minutes') + '</small></div></div></div>' +
+        '<div class="stat"><b>' + S.chatAsked + '</b><small>' + _('questions à Idriss') + '</small></div><div class="stat"><b>' + mins + '</b><small>' + _('minutes') + '</small></div></div></div>' +
         '<div class="section"><div class="touraty-card" style="flex-wrap:wrap"><span class="ic">' + icon('panorama') + '</span><div class="txt"><b>' + _('Joué à la version Web ?') + '</b>' +
         (hasWeb ? _('Badge « {b} » obtenu : bienvenue à la médersa !', { b: badgeById('voyageur').name }) + '</div>' :
           _('Entre ton code de passage pour débloquer le badge « {b} ».', { b: badgeById('voyageur').name }) + '</div>' +
@@ -1253,7 +1253,7 @@
         '<article class="ijaza" aria-label="' + esc(_('Certificat Ijaza')) + '">' + cornerSVG('tl') + cornerSVG('tr') + cornerSVG('bl') + cornerSVG('br') +
         '<p class="ar" lang="ar">إجازة</p><h1>' + _('Ijaza') + '</h1><p class="sub">' + _('Certificat de talib · Médersa Mérinide de Salé') + '</p>' +
         '<p>' + _('Nous attestons que') + '</p><div class="name" data-cname dir="auto">' + esc(S.name || _('Talib')) + '</div>' +
-        '<p>' + _('a retrouvé les sept feuillets du Livre des Étoiles et parcouru la médersa fondée par le sultan Abou al-Hassan.') + '</p>' +
+        '<p>' + _('a retrouvé les sept feuillets de la Risala du maître et parcouru la médersa fondée par le sultan Abou al-Hassan.') + '</p>' +
         '<div class="wax"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="' + star8(20, 20, 17) + '" fill="#E9A493"/><polygon points="' + star8(20, 20, 8) + '" fill="#9E3526"/></svg></div>' +
         '<p class="meta">' + _('Salé, le {d}', { d: date }) + ' · ' + _('Rang : {r}', { r: lv.cur.name }) + ' · <bdi>' + S.xp + ' XP</bdi></p></article>' +
         '<div class="ijaza-actions"><button class="btn btn-gold btn-block" data-act="share">' + icon('share') + _('Partager mon Ijaza') + '</button>' +
@@ -1312,7 +1312,7 @@
         '<button class="btn btn-ghost danger" data-act="reset" style="min-height:40px;padding:0 14px">' + _('Effacer') + '</button></div></div>' +
         '<div class="section-title" style="padding:0 20px"><h2>' + _('À propos') + '</h2></div>' +
         '<div class="about-text"><p>' + _('Talib 1341 est une maquette interactive préparée pour l’AMI « Gamification Lab » (Domaine B) — Médersa Mérinide de Salé.') + '</p>' +
-        '<p>' + _('Les illustrations sont des créations stylisées ; la « restitution 1341 » est hypothétique. Les contenus historiques sont issus de sources publiques et seront validés par un comité scientifique avant diffusion. Nour et le Livre des Étoiles sont des fictions pédagogiques.') + '</p></div>' +
+        '<p>' + _('Les illustrations sont des créations stylisées ; la « restitution 1341 » est hypothétique. Les contenus historiques sont issus de sources publiques et seront validés par un comité scientifique avant diffusion. Idriss, la copie perdue du maître et ses notes en marge sont des fictions pédagogiques ; la Risala d’Ibn Abi Zayd est un livre réel.') + '</p></div>' +
         '<div class="section" style="text-align:center"><a class="link-btn" href="#/bienvenue">' + _('Revoir l’écran d’accueil') + '</a></div></div>',
       mount: function (el) {
         bindSwitches(el);

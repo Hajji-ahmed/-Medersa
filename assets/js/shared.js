@@ -1,6 +1,6 @@
 /*
  * Briques partagées par la version mobile (app.html) et la version Web (web.html) :
- * sons générés (WebAudio, aucun fichier), agent Nour, code de passage Web → site.
+ * sons générés (WebAudio, aucun fichier), agent Idriss, code de passage Web → site.
  */
 window.TALIB = window.TALIB || {};
 (function () {
@@ -91,7 +91,7 @@ window.TALIB = window.TALIB || {};
     },
   };
 
-  /* ------------------------- Nour ------------------------- */
+  /* ------------------------- Idriss ------------------------- */
   // Normalisation commune au français, à l'anglais et à l'arabe
   // (accents, voyelles brèves, formes de l'alif, tâ marbûta, alif maqsûra).
   function norm(t) {

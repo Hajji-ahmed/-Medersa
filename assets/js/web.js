@@ -40,7 +40,11 @@
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.v === 1) { var d = defaults(); for (var k in s) d[k] = s[k]; return d; }
+      if (s && s.v === 1) {
+        var d = defaults(); for (var k in s) d[k] = s[k];
+        if (d.flags && d.flags.metNour) { d.flags.metIdriss = true; delete d.flags.metNour; } // parties commencées avec l'ancien compagnon
+        return d;
+      }
     } catch (e) { /* stockage indisponible */ }
     return defaults();
   }
@@ -59,7 +63,7 @@
   function done(id) { return S.pages.indexOf(id) !== -1; }
   function canDo(id) {
     var i = ORDER.indexOf(id);
-    if (i === 0) return !!S.flags.metNour;
+    if (i === 0) return !!S.flags.metIdriss;
     for (var j = 0; j < i; j++) if (!done(ORDER[j])) return false;
     return true;
   }
@@ -178,13 +182,13 @@
       npcs: [{ who: 'nour', x: 1010, show: function () { return !done('portail'); } }, { who: 'gardien', x: 1660 }, { who: 'marchand', x: 1860 }],
       objects: [
         { id: 'mosquee', x: 560, w: 260, h: 470, label: N_('Observer la Grande Mosquée'), act: function () { learn('mosquee'); chronicle('mosquee1028'); chronicle('mosquee1196'); } },
-        { id: 'nour', x: 1010, w: 100, h: 180, label: N_('Parler à Nour'), show: function () { return !done('portail'); }, quest: function () { return !S.flags.metNour; }, act: function () { talkNourParvis(); } },
+        { id: 'nour', x: 1010, w: 100, h: 180, label: N_('Parler à Idriss'), show: function () { return !done('portail'); }, quest: function () { return !S.flags.metIdriss; }, act: function () { talkIdrissParvis(); } },
         { id: 'niche', x: 1173, w: 96, h: 180, label: N_('Observer la niche au treillis'), act: function () { learn('niche'); } },
         { id: 'portail', x: 1450, w: 300, h: 500, label: function () { return done('portail') ? N_('Entrer dans la médersa') : N_('Observer le portail · Lentille du temps'); },
-          quest: function () { return S.flags.metNour && !done('portail'); },
+          quest: function () { return S.flags.metIdriss && !done('portail'); },
           act: function () {
             if (done('portail')) return goScene('cour', 'fromParvis');
-            if (!S.flags.metNour) return talk([{ who: 'nour', t: N_('Hé ! Viens d’abord me voir, juste là, avant d’entrer.') }]);
+            if (!S.flags.metIdriss) return talk([{ who: 'nour', t: N_('Hé ! Viens d’abord me voir, juste là, avant d’entrer.') }]);
             lensGame();
           } },
         { id: 'gardien', x: 1660, w: 90, h: 180, label: N_('Parler au gardien'), quest: function () { return !S.flags.metGardien; }, act: function () { talkGardien(); } },
@@ -198,7 +202,7 @@
       npcs: [{ who: 'nour', x: 400 }, { who: 'maalem', x: 800 }, { who: 'nadhir', x: 1150 }],
       objects: [
         { id: 'sortie', x: 260, w: 110, h: 170, label: N_('Sortir vers le parvis'), act: function () { goScene('parvis', 'fromCour'); } },
-        { id: 'nour', x: 400, w: 100, h: 180, label: N_('Parler à Nour'), quest: function () { return !done('cour') && !S.flags.hunt; }, act: function () { talkNourCour(); } },
+        { id: 'nour', x: 400, w: 100, h: 180, label: N_('Parler à Idriss'), quest: function () { return !done('cour') && !S.flags.hunt; }, act: function () { talkIdrissCour(); } },
         { id: 'plaque', x: 520, w: 130, h: 110, top: 470, label: N_('Examiner la plaque de fondation'), quest: function () { return canDo('plaque') && !done('plaque'); },
           act: function () {
             if (done('plaque')) return learn('plaque');
@@ -232,11 +236,11 @@
       npcs: [{ who: 'nour', x: 580 }],
       objects: [
         { id: 'descendre', x: 115, w: 150, h: 220, label: N_('Redescendre dans la cour'), act: function () { goScene('cour', 'fromEtages'); } },
-        { id: 'nour', x: 580, w: 100, h: 180, label: N_('Parler à Nour'), quest: function () { return !S.flags.candle; }, act: function () { talkNourEtages(); } },
+        { id: 'nour', x: 580, w: 100, h: 180, label: N_('Parler à Idriss'), quest: function () { return !S.flags.candle; }, act: function () { talkIdrissEtages(); } },
         { id: 'porte', x: 740, w: 100, h: 200, label: N_('Écouter à la porte'), act: function () { talk([{ who: 'player', t: N_('… On entend un talib réciter sa leçon à voix basse. Mieux vaut ne pas le déranger.') }]); } },
-        { id: 'cellule', x: 1050, w: 120, h: 190, label: N_('Entrer dans la cellule de Nour'), quest: function () { return S.flags.candle && !done('cellules'); },
+        { id: 'cellule', x: 1050, w: 120, h: 190, label: N_('Entrer dans la cellule d’Idriss'), quest: function () { return S.flags.candle && !done('cellules'); },
           act: function () {
-            if (!S.flags.candle) return talk([{ who: 'player', t: N_('Il fait bien trop sombre là-dedans… Nour aura peut-être une lumière.') }]);
+            if (!S.flags.candle) return talk([{ who: 'player', t: N_('Il fait bien trop sombre là-dedans… Idriss aura peut-être une lumière.') }]);
             if (W3) return goScene('cellule', 'fromEtages');
             if (done('cellules')) return learn('natte');
             candleGame();
@@ -254,11 +258,11 @@
       npcs: [{ who: 'nour', x: 820 }, { who: 'muwaqqit', x: 1430 }],
       objects: [
         { id: 'trappe', x: 150, w: 150, h: 140, label: N_('Redescendre aux étages'), act: function () { goScene('etages', 'fromTerrasse'); } },
-        { id: 'nour', x: 820, w: 100, h: 180, label: N_('Parler à Nour'), quest: function () { return !S.flags.astro && !done('terrasse'); }, act: function () { talkNourTerrasse(); } },
+        { id: 'nour', x: 820, w: 100, h: 180, label: N_('Parler à Idriss'), quest: function () { return !S.flags.astro && !done('terrasse'); }, act: function () { talkIdrissTerrasse(); } },
         { id: 'astrolabe', x: 1250, w: 150, h: 250, label: function () { return done('terrasse') ? N_("Observer l'astrolabe") : N_("Viser avec l'astrolabe"); }, quest: function () { return S.flags.astro && !done('terrasse'); },
           act: function () {
             if (done('terrasse')) return learn('astrolabe');
-            if (!S.flags.astro) return talk([{ who: 'player', t: N_('Un astrolabe ! Nour saura sûrement à quoi il sert.') }]);
+            if (!S.flags.astro) return talk([{ who: 'player', t: N_('Un astrolabe ! Idriss saura sûrement à quoi il sert.') }]);
             if (W3) { var nx = SKY.filter(function (x) { return !(S.flags.skyFound && S.flags.skyFound[x.id]); })[0]; if (nx) W3.hint(nx.id); return; }
             astroGame();
           } },
@@ -554,24 +558,24 @@
   /* ================================================================== */
 
   function objective() {
-    if (!S.flags.metNour) return _('Parle à Nour, devant le portail de la médersa');
+    if (!S.flags.metIdriss) return _('Parle à Idriss, devant le portail de la médersa');
     var nx = null;
     for (var i = 0; i < ORDER.length; i++) if (!done(ORDER[i])) { nx = ORDER[i]; break; }
     var o = {
       portail: N_('Observe le portail avec la Lentille du temps'),
-      cour: S.flags.hunt ? N_('Trouve les quatre arts de la cour') : N_('Entre dans la cour et parle à Nour'),
+      cour: S.flags.hunt ? N_('Trouve les quatre arts de la cour') : N_('Entre dans la cour et parle à Idriss'),
       colonnes: N_('Aide le maâlem zelliji, près des colonnes'),
       plaque: N_('Déchiffre la plaque de fondation (galerie nord-ouest)'),
       oratoire: N_('Rejoins le maître dans la salle de prière'),
-      cellules: S.flags.candle ? N_('Fouille la cellule de Nour à la bougie') : N_('Monte aux étages et retrouve Nour'),
-      terrasse: S.flags.astro ? N_("Vise les trois repères avec l'astrolabe") : N_('Grimpe sur la terrasse et parle à Nour'),
+      cellules: S.flags.candle ? N_('Fouille la cellule d’Idriss à la bougie') : N_('Monte aux étages et retrouve Idriss'),
+      terrasse: S.flags.astro ? N_("Vise les trois repères avec l'astrolabe") : N_('Grimpe sur la terrasse et parle à Idriss'),
     }[nx];
-    return _(o || N_('Le Livre des Étoiles est complet : reçois ton Ijaza'));
+    return _(o || N_('La Risala du maître est complète : reçois ton Ijaza'));
   }
 
   function controlsHint() {
-    if (W3) return '<span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ' + _('se déplacer') + '</span><span>' + _('glisser : regarder') + '</span><span>' + _('clic : aller, agir') + '</span><span><kbd>E</kbd> ' + _('agir') + '</span><span><kbd>J</kbd> ' + _('journal') + '</span><span><kbd>M</kbd> ' + _('carte') + '</span><span><kbd>N</kbd> ' + _('Nour') + '</span>';
-    return '<span><kbd>←</kbd><kbd>→</kbd> ' + _('ou') + ' <kbd>Q</kbd><kbd>D</kbd> ' + _('marcher') + '</span><span><kbd>E</kbd> ' + _('agir') + '</span><span><kbd>J</kbd> ' + _('journal') + '</span><span><kbd>M</kbd> ' + _('carte') + '</span><span><kbd>N</kbd> ' + _('Nour') + '</span><span>' + _('ou clic / toucher') + '</span>';
+    if (W3) return '<span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ' + _('se déplacer') + '</span><span>' + _('glisser : regarder') + '</span><span>' + _('clic : aller, agir') + '</span><span><kbd>E</kbd> ' + _('agir') + '</span><span><kbd>J</kbd> ' + _('journal') + '</span><span><kbd>M</kbd> ' + _('carte') + '</span><span><kbd>N</kbd> ' + _('Idriss') + '</span>';
+    return '<span><kbd>←</kbd><kbd>→</kbd> ' + _('ou') + ' <kbd>Q</kbd><kbd>D</kbd> ' + _('marcher') + '</span><span><kbd>E</kbd> ' + _('agir') + '</span><span><kbd>J</kbd> ' + _('journal') + '</span><span><kbd>M</kbd> ' + _('carte') + '</span><span><kbd>N</kbd> ' + _('Idriss') + '</span><span>' + _('ou clic / toucher') + '</span>';
   }
 
   function renderStatic() {
@@ -579,7 +583,7 @@
     $('#controls').innerHTML = controlsHint();
     $('#hud-ed').textContent = W3 ? _('Édition Web 3D') : _('Édition Web');
     $('#hud-brand-name').textContent = _('Talib 1341');
-    [['#btn-nour', N_('Demander à Nour (N)')], ['#btn-journal', N_('Journal (J)')], ['#btn-carte', N_('Carte (M)')], ['#btn-son', N_('Son')], ['#btn-lang', N_('Langue')], ['#btn-menu', N_('Menu (Échap)')]].forEach(function (b) {
+    [['#btn-nour', N_('Demander à Idriss (N)')], ['#btn-journal', N_('Journal (J)')], ['#btn-carte', N_('Carte (M)')], ['#btn-son', N_('Son')], ['#btn-lang', N_('Langue')], ['#btn-menu', N_('Menu (Échap)')]].forEach(function (b) {
       var el = $(b[0]); el.title = _(b[1]); el.setAttribute('aria-label', _(b[1]));
     });
     $('#btn-lang .code').textContent = T.langMeta().short;
@@ -625,7 +629,7 @@
   /* Dialogues                                                           */
   /* ================================================================== */
 
-  var NAMES = { nour: N_('Nour · copiste'), maalem: N_('Le maâlem zelliji'), maitre: N_('Le maître'), player: N_('Toi'), gardien: N_('Le gardien du portail'), marchand: N_('Le marchand du souk'), nadhir: N_('Le nadhir des habous'), muwaqqit: N_('Le muwaqqit') };
+  var NAMES = { nour: N_('Idriss · talib'), maalem: N_('Le maâlem zelliji'), maitre: N_('Le maître'), player: N_('Toi'), gardien: N_('Le gardien du portail'), marchand: N_('Le marchand du souk'), nadhir: N_('Le nadhir des habous'), muwaqqit: N_('Le muwaqqit') };
   var D = { queue: [], typing: null, full: '', onEnd: null, choices: false };
 
   function talk(seq, onEnd) {
@@ -703,22 +707,22 @@
 
   /* ---------------- Scripts ---------------- */
 
-  function talkNourParvis() {
-    if (S.flags.metNour) return talk([{ who: 'nour', t: N_('Approche-toi du portail et appuie sur E : la Lentille du temps te montrera son secret.') }]);
+  function talkIdrissParvis() {
+    if (S.flags.metIdriss) return talk([{ who: 'nour', t: N_('Approche-toi du portail et appuie sur E : la Lentille du temps te montrera son secret.') }]);
     var menu = { who: 'nour', t: N_('Tu veux bien m’aider ?'), choices: [] };
     menu.choices = [
       { t: N_('Bien sûr ! Par où commencer ?'), go: [
         { fn: function () { return [{ who: 'nour', t: W3 ? N_('Prends ma Lentille du temps et observe le portail : elle montre les choses telles qu’elles seront dans près de sept siècles !') : N_('Prends ma Lentille du temps et observe le portail : elle montre les choses telles qu’elles étaient le jour de leur création.') }]; } },
-        { fn: function () { S.flags.metNour = true; S.startedAt = S.startedAt || Date.now(); award('premier-pas'); save(); } },
+        { fn: function () { S.flags.metIdriss = true; S.startedAt = S.startedAt || Date.now(); award('premier-pas'); save(); } },
         { who: 'nour', t: N_('Je t’attends dans la cour. Et si tu as une question, appelle-moi avec la touche N !') },
       ] },
       { t: N_('C’est quoi, une médersa ?'), go: [{ who: 'nour', t: N_('Un collège où logent et étudient les tolba, les étudiants. On y apprend le Coran, le droit, la grammaire arabe…') }, menu] },
       { t: N_('Qui a construit ce lieu ?'), go: [{ who: 'nour', t: N_('Le sultan mérinide Abou al-Hassan. C’est pour ça qu’on l’appelle aussi la médersa Abou al-Hassan.') }, menu] },
     ];
     talk([
-      { who: 'nour', t: N_('Salam ! Tu dois être le nouveau talib. Je m’appelle Nour, je suis copiste à la bibliothèque de la médersa.') },
-      { who: 'player', t: N_('Salam, Nour. J’arrive tout juste à Salé, avec une lettre pour le maître.') },
-      { who: 'nour', t: N_('Tu tombes à pic… Le maître a perdu les sept feuillets de son Livre des Étoiles. Ils sont cachés quelque part dans la médersa !') },
+      { who: 'nour', t: N_('Salam ! Tu dois être le nouveau talib. Je m’appelle Idriss : je suis talib ici depuis six ans, je vais t’aider à t’installer.') },
+      { who: 'player', t: N_('Salam, Idriss. J’arrive tout juste à Salé, avec une lettre pour le maître.') },
+      { who: 'nour', t: N_('Tu tombes à pic… Le maître a perdu sept feuillets de sa copie de la Risala d’Ibn Abi Zayd, le livre de droit que tous les tolba étudient. Ils sont cachés quelque part dans la médersa !') },
       menu,
     ]);
   }
@@ -730,7 +734,7 @@
     ] };
   }
 
-  function talkNourCour() {
+  function talkIdrissCour() {
     if (!done('cour') && !S.flags.hunt) {
       return talk([
         { who: 'nour', t: N_('Écoute… le bruit de la rue a disparu.') },
@@ -805,13 +809,13 @@
       { who: 'muwaqqit', t: N_('Je suis le muwaqqit de la Grande Mosquée : avec l’astrolabe, je calcule l’heure des prières d’après le soleil et les étoiles.') },
       { who: 'muwaqqit', t: N_('Regarde, sur l’autre rive : la grande tour de Rabat. Le calife almohade Yacoub al-Mansour l’a commencée il y a près de cent cinquante ans, et elle n’a jamais été achevée.') },
       { who: 'muwaqqit', t: N_('C’est lui aussi qui a fait rebâtir notre Grande Mosquée, en 1196.'), fn: function () { chronicle('mosquee1196'); } },
-      done('terrasse') ? { who: 'muwaqqit', t: N_('Tu as bien visé, talib. Le ciel est un livre, lui aussi.') } : { who: 'muwaqqit', t: N_('Nour t’attend près de l’astrolabe : il a une mission pour toi.') },
+      done('terrasse') ? { who: 'muwaqqit', t: N_('Tu as bien visé, talib. Le ciel est un livre, lui aussi.') } : { who: 'muwaqqit', t: N_('Idriss t’attend près de l’astrolabe : il a une mission pour toi.') },
     ]);
   }
 
   function talkMaalem() {
     if (done('colonnes')) return talk([{ who: 'maalem', t: N_('Grâce à toi, mon panneau brille comme au premier jour !') }]);
-    if (!canDo('colonnes')) return talk([{ who: 'maalem', t: N_('Doucement, jeune talib ! Regarde d’abord la cour : Nour t’expliquera.') }]);
+    if (!canDo('colonnes')) return talk([{ who: 'maalem', t: N_('Doucement, jeune talib ! Regarde d’abord la cour : Idriss t’expliquera.') }]);
     var menu = { who: 'maalem', t: N_('Peux-tu reconstituer l’étoile à huit branches ?'), choices: [] };
     menu.choices = [
       { t: N_('Je m’en occupe !'), fn: function () { setTimeout(zelligeGame, 50); return []; } },
@@ -844,14 +848,14 @@
       }) };
     }
     talk([
-      { who: 'maitre', t: N_('Nour m’a parlé de toi. Tu as déjà retrouvé quatre feuillets…') },
+      { who: 'maitre', t: N_('Idriss m’a parlé de toi. Tu as déjà retrouvé quatre feuillets…') },
       { who: 'maitre', t: N_('L’an dernier, l’armée de notre sultan a été battue près de Tarifa, en Andalousie. Mais ici, le chantier ne s’est pas arrêté : le savoir aussi est une forteresse.'), fn: function () { chronicle('tarifa1340'); } },
       { who: 'maitre', t: N_('Avant de te confier le cinquième, réponds à mes questions. Prends ton temps.') },
       ask(0),
     ]);
   }
 
-  function talkNourEtages() {
+  function talkIdrissEtages() {
     if (!S.flags.candle) {
       return talk([
         { who: 'nour', t: N_('La nuit est tombée sur la médersa. Les tolba dorment dans ces petites cellules.') },
@@ -865,8 +869,8 @@
     talk([chatOffer(N_('Il ne reste plus que le dernier feuillet, sur la terrasse. Une question avant de monter ?'))]);
   }
 
-  function talkNourTerrasse() {
-    if (done('terrasse')) return talk([{ who: 'nour', t: N_('Le Livre des Étoiles est complet. Merci, talib !') }, { fn: function () { finale(); } }]);
+  function talkIdrissTerrasse() {
+    if (done('terrasse')) return talk([{ who: 'nour', t: N_('La Risala du maître est complète. Merci, talib !') }, { fn: function () { finale(); } }]);
     talk([
       { who: 'nour', t: N_('Regarde : les toits de Salé, le Bou Regreg et, en face, Rabat !') },
       { who: 'nour', t: N_('Le vent a emporté le dernier feuillet… Le muwaqqit a laissé son astrolabe : vise avec l’alidade les trois repères du paysage.') },
@@ -901,7 +905,7 @@
     var r = h('div', 'reward', '<div class="box" role="dialog" aria-modal="true" aria-labelledby="rw-t"><div class="top"><div class="rays"></div>' +
       '<p class="eyebrow" style="position:relative;color:var(--gold)">' + _('Feuillet retrouvé · {n}/7', { n: S.pages.length }) + '</p>' +
       '<div class="wleaf"><small>' + _('Feuillet') + '</small><span class="n">' + ROMAN[s.num - 1] + '</span></div></div>' +
-      '<div class="bd"><h2 id="rw-t">' + s.page.title + '</h2><q>' + s.page.quote + '</q><p class="fiction">' + _('Livre des Étoiles — récit fictif de la quête') + '</p>' +
+      '<div class="bd"><h2 id="rw-t">' + s.page.title + '</h2><q>' + s.page.quote + '</q><p class="fiction">' + _('Note du maître en marge de sa Risala — récit fictif de la quête') + '</p>' +
       '<div class="gains">' + gains + '</div><button class="btn btn-primary btn-block">' + _('Continuer') + ' ' + icon('chev') + '</button></div></div>');
     document.body.appendChild(r);
     var b = r.querySelector('.btn');
@@ -910,7 +914,7 @@
       r.remove();
       ui.reward = false;
       updateHUD();
-      if (s.id === 'terrasse') return talk([{ who: 'nour', t: N_('Les sept feuillets ! Le Livre des Étoiles est complet.') }, { who: 'maitre', t: N_('Tu as bien mérité ton Ijaza, talib. Le savoir ne demande qu’à être transmis.') }], finale);
+      if (s.id === 'terrasse') return talk([{ who: 'nour', t: N_('Les sept feuillets ! La Risala du maître est complète.') }, { who: 'maitre', t: N_('Tu as bien mérité ton Ijaza, talib. Le savoir ne demande qu’à être transmis.') }], finale);
       if (then) then();
     };
   }
@@ -1435,7 +1439,7 @@
   }
 
   /* ================================================================== */
-  /* Journal, carte, Nour, langue, menu                                  */
+  /* Journal, carte, Idriss, langue, menu                                  */
   /* ================================================================== */
 
   function journal(tab) {
@@ -1496,7 +1500,7 @@
 
   var chatLog = [];
   function chatModal() {
-    var m = modal({ kicker: _('Compagnon IA · réponses sourcées'), title: _('Demander à Nour') });
+    var m = modal({ kicker: _('Compagnon IA · réponses sourcées'), title: _('Demander à Idriss') });
     if (!chatLog.length) chatLog.push({ me: false, text: T.nour.intro });
     function line(c) {
       if (c.me) return '<div class="msg me" dir="auto">' + esc(c.text) + '</div>';
@@ -1504,7 +1508,7 @@
     }
     m.body.innerHTML = '<div class="wchat"><div class="msgs" data-msgs aria-live="polite">' + chatLog.map(line).join('') + '</div>' +
       '<div class="sugg">' + T.nour.suggestions.map(function (q) { return '<button>' + esc(q) + '</button>'; }).join('') + '</div>' +
-      '<form data-f><input data-in dir="auto" maxlength="200" autocomplete="off" placeholder="' + esc(_('Pose ta question à Nour…')) + '" aria-label="' + esc(_('Ta question')) + '"><button class="btn btn-primary" type="submit">' + icon('send') + _('Envoyer') + '</button></form>' +
+      '<form data-f><input data-in dir="auto" maxlength="200" autocomplete="off" placeholder="' + esc(_('Pose ta question à Idriss…')) + '" aria-label="' + esc(_('Ta question')) + '"><button class="btn btn-primary" type="submit">' + icon('send') + _('Envoyer') + '</button></form>' +
       '<p style="margin:0;font-size:.74rem;color:var(--muted)">' + _('Personnage fictif animé par une IA. En production : modèle de langage limité à un corpus validé (RAG), avec citations et refus hors corpus. Tes messages ne sont pas conservés.') + '</p></div>';
     var msgs = m.body.querySelector('[data-msgs]'), input = m.body.querySelector('[data-in]'), busy = false;
     msgs.scrollTop = msgs.scrollHeight;
@@ -1519,7 +1523,7 @@
         sfx.blip();
         busy = false;
         S.chatAsked++;
-        if (S.chatAsked >= 5 && award('curieux')) factPop(_('Badge « {b} »', { b: badge('curieux').name }), _('Cinq questions posées à Nour : la curiosité est la clé du savoir !'), true);
+        if (S.chatAsked >= 5 && award('curieux')) factPop(_('Badge « {b} »', { b: badge('curieux').name }), _('Cinq questions posées à Idriss : la curiosité est la clé du savoir !'), true);
         save();
       }, 600);
       m.cleanup(function () { clearTimeout(tm); });
@@ -1546,7 +1550,7 @@
       '<button class="btn btn-ghost" data-a="reset" style="color:var(--terra)">' + _('Recommencer depuis le début') + '</button>' +
       '<a class="btn btn-ghost" href="visite.html">' + icon('cube') + _('Visite virtuelle 3D') + '</a>' +
       '<a class="btn btn-ghost" href="app.html">' + _('Version mobile (visite sur site)') + '</a><a class="btn btn-ghost" href="index.html">' + _('Présentation du projet') + '</a>' +
-      '<p style="font-size:.8rem;color:var(--muted)">' + (W3 ? _('Contrôles : ZQSD, WASD ou flèches pour marcher, glisser pour regarder, clic pour aller vers un lieu ou agir, E pour agir, J journal, M carte, N Nour, Échap menu.') : _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Nour, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.')) + '</p></div>';
+      '<p style="font-size:.8rem;color:var(--muted)">' + (W3 ? _('Contrôles : ZQSD, WASD ou flèches pour marcher, glisser pour regarder, clic pour aller vers un lieu ou agir, E pour agir, J journal, M carte, N Idriss, Échap menu.') : _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Idriss, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.')) + '</p></div>';
     m.body.querySelector('[data-a="resume"]').onclick = function () { m.close(); };
     m.body.querySelector('[data-a="son"]').onclick = function () { $('#btn-son').click(); m.close(); };
     m.body.querySelector('[data-a="title"]').onclick = function () { m.close(); showTitle(); };
@@ -1575,10 +1579,10 @@
       '<p class="ar" lang="ar">' + T.BASE.site.nameAr + '</p>' +
       '<h1>' + _('Talib') + ' <span>1341</span></h1>' +
       '<span class="ed">' + (W3 ? _('Édition Web 3D · à distance') : _('Édition Web · à distance')) + '</span>' +
-      '<p class="lead">' + (W3 ? _('Salé, 1341. Entre en 3D dans la médersa du sultan Abou al-Hassan : parle à ses habitants, apprends sa véritable histoire, résous leurs énigmes et retrouve les sept feuillets perdus du Livre des Étoiles — avant de venir la découvrir en vrai.') : _('Salé, 1341. Explore la médersa du sultan Abou al-Hassan, parle à ses habitants, résous leurs énigmes et retrouve les sept feuillets perdus du Livre des Étoiles — avant de venir la découvrir en vrai.')) + '</p>' +
+      '<p class="lead">' + (W3 ? _('Salé, 1341. Entre en 3D dans la médersa du sultan Abou al-Hassan : parle à ses habitants, apprends sa véritable histoire, résous leurs énigmes et retrouve les sept feuillets perdus de la Risala du maître — avant de venir la découvrir en vrai.') : _('Salé, 1341. Explore la médersa du sultan Abou al-Hassan, parle à ses habitants, résous leurs énigmes et retrouve les sept feuillets perdus de la Risala du maître — avant de venir la découvrir en vrai.')) + '</p>' +
       '<div class="row"><label class="sr-only" for="t-name">' + _('Ton prénom') + '</label><input id="t-name" dir="auto" maxlength="24" autocomplete="off" placeholder="' + esc(_('Ton prénom (facultatif)')) + '"><button class="btn btn-gold" id="t-new">' + (S.started ? _('Nouvelle partie') : _('Commencer la quête')) + '</button><button class="btn btn-light" id="t-continue"' + (S.started ? '' : ' hidden') + '>' + _('Continuer') + '</button></div>' +
-      (W3 ? '<div class="keys"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>↑</kbd><kbd>↓</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span>' + icon('eye', 'style="width:18px;height:18px;vertical-align:-4px"') + '</span><span>' + _('glisser la souris ou le doigt pour regarder') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Nour') + '</span></div>'
-        : '<div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <kbd>Q</kbd><kbd>D</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Nour') + '</span><span><kbd>' + _('Échap') + '</kbd></span><span>' + _('menu et pause') + '</span></div>') +
+      (W3 ? '<div class="keys"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>↑</kbd><kbd>↓</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span>' + icon('eye', 'style="width:18px;height:18px;vertical-align:-4px"') + '</span><span>' + _('glisser la souris ou le doigt pour regarder') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Idriss') + '</span></div>'
+        : '<div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <kbd>Q</kbd><kbd>D</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Idriss') + '</span><span><kbd>' + _('Échap') + '</kbd></span><span>' + _('menu et pause') + '</span></div>') +
       '<div class="links"><a href="app.html">' + _('Version mobile (visite sur site) →') + '</a><a href="visite.html">' + _('Visite virtuelle 3D') + '</a><a href="index.html">' + _('Présentation du projet') + '</a></div>';
     $('#t-name').value = name;
     $('#t-new').onclick = function () { startGame(true); };
@@ -1632,7 +1636,7 @@
     later.forEach(function (c) { chronicle(c.id, true); });
     save();
     var e = h('div', 'epilogue', '<div class="ep-box" role="dialog" aria-modal="true" aria-labelledby="ep-t"><p class="eyebrow">' + _('Épilogue') + '</p><h2 id="ep-t">' + _('Et après 1341 ?') + '</h2>' +
-      '<p class="ep-lead">' + _('Le Livre des Étoiles se referme… et le temps file jusqu’à aujourd’hui. Voici ce que la médersa a traversé après ta quête :') + '</p>' +
+      '<p class="ep-lead">' + _('La Risala du maître se referme… et le temps file jusqu’à aujourd’hui. Voici ce que la médersa a traversé après ta quête :') + '</p>' +
       '<ol class="ep-list">' + later.map(function (c, i) { return '<li style="animation-delay:' + (0.25 + i * 0.45).toFixed(2) + 's"><b dir="ltr">' + esc(_(c.y)) + '</b><div><strong>' + esc(_(c.t)) + '</strong><span>' + esc(_(c.d)) + '</span></div></li>'; }).join('') + '</ol>' +
       '<p class="ep-note">' + _('Ces pages rejoignent ta chronique (touche J).') + '</p><button class="btn btn-gold">' + icon('seal') + _('Recevoir mon Ijaza') + '</button></div>');
     document.body.appendChild(e);
@@ -1652,7 +1656,7 @@
     var corner = function (c) { return '<svg class="corner ' + c + '" viewBox="0 0 40 40" aria-hidden="true"><polygon points="' + A.star8(20, 20, 16) + '" fill="#C99A3B"/><polygon points="' + A.star8(20, 20, 7) + '" fill="#FCF4E2"/></svg>'; };
     var f = h('div', 'finale', '<div class="wrap2"><article class="cert" aria-label="' + esc(_('Certificat Ijaza')) + '">' + corner('tl') + corner('tr') + corner('bl') + corner('br') +
       '<p class="ar" lang="ar">إجازة</p><h1>' + _('Ijaza') + '</h1><p class="sub">' + _('Certificat de talib · Médersa Mérinide de Salé') + '</p><p>' + _('Nous attestons que') + '</p>' +
-      '<div class="name" dir="auto">' + esc(S.name || _('Talib')) + '</div><p>' + _('a retrouvé les sept feuillets du Livre des Étoiles et parcouru la médersa fondée par le sultan Abou al-Hassan.') + '</p>' +
+      '<div class="name" dir="auto">' + esc(S.name || _('Talib')) + '</div><p>' + _('a retrouvé les sept feuillets de la Risala du maître et parcouru la médersa fondée par le sultan Abou al-Hassan.') + '</p>' +
       '<p class="meta">' + _('Édition Web') + ' · ' + date + ' · ' + _('Rang : {r}', { r: lv.cur.name }) + ' · <bdi>' + S.xp + ' XP</bdi> · ' + _('Savoirs : {n}', { n: S.facts.length }) + ' · ' + _('Chronique : {n}/{m}', { n: S.chrono.length, m: CHRONO.length }) + '</p></article>' +
       '<div class="side"><p class="eyebrow" style="color:var(--gold)">' + _('Quête accomplie') + '</p><h2>' + _('Et maintenant, viens la voir en vrai !') + '</h2>' +
       '<p>' + _('Ton code de passage relie cette partie à la visite sur site : saisis-le dans la version mobile (Passeport) en arrivant à la médersa pour débloquer le badge « {b} ».', { b: badge('voyageur').name }) + '</p>' +

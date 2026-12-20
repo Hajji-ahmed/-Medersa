@@ -3,7 +3,7 @@
  *
  * Les faits historiques sont tirés de sources publiques et DOIVENT être
  * validés par le comité scientifique du projet (historiens, conservation
- * du site) avant toute mise en production. Le récit (Nour, le « Livre des
+ * du site) avant toute mise en production. Le récit (Idriss, le « Livre des
  * Étoiles ») est une fiction pédagogique.
  *
  * Contenus séparés du code : en production, ce fichier est remplacé par
@@ -48,7 +48,7 @@ TALIB.badges = [
   { id: 'zelliji', name: 'Apprenti zelliji', desc: 'Puzzle résolu sans un tour de trop', icon: 'star' },
   { id: 'chroniqueur', name: 'Chroniqueur', desc: 'Frise remise en ordre sans erreur', icon: 'scroll' },
   { id: 'savant', name: 'Esprit savant', desc: 'Défi du maître : 100 %', icon: 'book' },
-  { id: 'curieux', name: 'Curieux', desc: '5 questions posées à Nour', icon: 'chat' },
+  { id: 'curieux', name: 'Curieux', desc: '5 questions posées à Idriss', icon: 'chat' },
   { id: 'ijaza', name: 'Ijaza', desc: 'Les 7 feuillets réunis', icon: 'seal' },
   { id: 'voyageur', name: 'Voyageur du temps', desc: 'Quête terminée sur la version Web', icon: 'cloud' },
 ];
@@ -69,8 +69,8 @@ TALIB.stations = [
     focus: '50% 30%',
     story: [
       "Salé, an 742 de l'Hégire — 1341 de notre ère. Tu arrives de ton village avec une lettre de recommandation pour la nouvelle médersa du sultan Abou al-Hassan.",
-      "Devant toi : un portail de pierre ocre coiffé d'un auvent de cèdre sculpté. Sur les marches, un jeune copiste t'attend.",
-      "« Je m'appelle Nour. Le maître a égaré les sept feuillets de son Livre des Étoiles : ils sont cachés dans la médersa. Aide-moi à les retrouver ! »",
+      "Devant toi : un portail de pierre ocre coiffé d'un auvent de cèdre sculpté. Sur les marches, un talib plus âgé t'attend.",
+      "« Je m'appelle Idriss. Le maître a égaré sept feuillets de sa copie de la Risala d'Ibn Abi Zayd : ils sont cachés dans la médersa. Aide-moi à les retrouver ! »",
     ],
     hotspots: [
       { id: 'auvent', x: 50, y: 22, label: "L'auvent de cèdre", fact: "Cet auvent en bois de cèdre sculpté protège le portail. Une inscription qui y figure situe le début des travaux vers 1332-1333." },
@@ -92,9 +92,9 @@ TALIB.stations = [
     art: 'cour.svg',
     focus: '50% 55%',
     story: [
-      "Nour te fait entrer. Le bruit de la rue s'éteint : la cour, étroite et lumineuse, est entourée d'une galerie.",
+      "Idriss te fait entrer. Le bruit de la rue s'éteint : la cour, étroite et lumineuse, est entourée d'une galerie.",
       'Chaque surface est couverte de décor : zellige, plâtre ciselé, bois de cèdre.',
-      "« Le deuxième feuillet est caché là où se rencontrent les arts de la médersa », chuchote Nour.",
+      "« Le deuxième feuillet est caché là où se rencontrent les arts de la médersa », chuchote Idriss.",
     ],
     hotspots: [
       { id: 'zellige', x: 32.5, y: 75, label: 'Les colonnes de zellige', fact: 'Le zellige est une mosaïque de petites pièces de terre cuite émaillée, taillées une à une à la main par le maâlem.' },
@@ -119,7 +119,7 @@ TALIB.stations = [
     story: [
       'Les colonnes de la galerie sont habillées de zellige, un décor remarquable de la médersa de Salé.',
       "Le maître zelliji a laissé un panneau d'essai… mais un apprenti maladroit a fait tourner les carreaux.",
-      "« Remets l'étoile dans le bon sens et le troisième feuillet apparaîtra », dit Nour.",
+      "« Remets l'étoile dans le bon sens et le troisième feuillet apparaîtra », dit Idriss.",
     ],
     fact: "L'étoile à huit branches naît de deux carrés superposés et tournés de 45°. Tout le zellige repose sur la géométrie, tracée au compas et à la règle.",
     page: { title: "Feuillet III — L'Étoile", quote: "Deux carrés qui s'embrassent font naître une étoile." },
@@ -138,7 +138,7 @@ TALIB.stations = [
     focus: '15% 45%',
     story: [
       "Dans la galerie nord-ouest, une plaque de marbre gravée garde la mémoire de l'achèvement des travaux.",
-      'Mais les dates se sont mélangées dans la tête de Nour !',
+      'Mais les dates se sont mélangées dans la tête d’Idriss !',
       'Aide-le à remettre les événements dans le bon ordre pour reconstituer le quatrième feuillet.',
     ],
     events: [
@@ -207,8 +207,8 @@ TALIB.stations = [
     title: 'Les Chambres des tolba',
     place: 'Étages',
     type: 'chat',
-    typeLabel: 'Dialogue avec Nour · IA',
-    mission: 'Pose 2 questions à Nour, ton compagnon IA.',
+    typeLabel: 'Dialogue avec Idriss · IA',
+    mission: 'Pose 2 questions à Idriss, ton compagnon IA.',
     duration: '5 min',
     xp: 100,
     art: 'cour.svg',
@@ -216,7 +216,7 @@ TALIB.stations = [
     story: [
       'Un escalier étroit mène aux étages, où logent les étudiants.',
       "Les cellules sont petites et, fait singulier à Salé, elles n'ont pas de fenêtres donnant sur la cour.",
-      "Nour s'assied près de ta porte : « Pose-moi tes questions sur la vie à la médersa… le sixième feuillet est dans ma mémoire. »",
+      "Idriss s'assied près de ta porte : « Pose-moi tes questions sur la vie à la médersa… le sixième feuillet est dans ma mémoire. »",
     ],
     chatGoal: 2,
     page: { title: 'Feuillet VI — La Veille', quote: 'À la lueur de la lampe, chaque question est une porte.' },
@@ -255,10 +255,10 @@ TALIB.facts = [
   'Depuis le toit-terrasse, la vue porte sur Salé, le Bou Regreg et Rabat.',
 ];
 
-/* Base de connaissances de Nour (maquette : appariement par mots-clés).
+/* Base de connaissances d’Idriss (maquette : appariement par mots-clés).
  * En production : LLM + RAG sur un corpus validé, garde-fous et citations. */
 TALIB.nour = {
-  intro: "Salam ! Je suis Nour, copiste de la médersa. Je suis un personnage fictif animé par une IA : je ne réponds qu'à partir de sources vérifiées. Que veux-tu savoir ?",
+  intro: "Salam ! Je suis Idriss, talib de la médersa. Je suis un personnage fictif animé par une IA : je ne réponds qu'à partir de sources vérifiées. Que veux-tu savoir ?",
   suggestions: [
     'Qui a construit la médersa ?',
     'Comment vivaient les étudiants ?',
@@ -282,7 +282,7 @@ TALIB.nour = {
     { id: 'mosquee', strong: ['mosquée', 'mosquee', 'minaret', 'prière', 'priere', 'prier', 'mihrab', 'oratoire'], weak: [], a: "La médersa est voisine de la Grande Mosquée de Salé, dont l'édifice actuel remonte à l'époque almohade. Dans la médersa, une salle de prière accueillait aussi les leçons." },
     { id: 'sale', strong: ['ville', 'médina', 'medina'], weak: ['salé'], a: "Salé s'étend sur la rive nord du Bou Regreg, face à Rabat. Sa médina abrite la Grande Mosquée, la médersa mérinide et de nombreux monuments, témoins d'une longue tradition savante et commerçante." },
     { id: 'restauration', strong: ['restauration', 'restauré', 'restaurer', 'rénov', 'renov', 'conserv', 'protég', 'proteg'], weak: ['état', 'etat'], a: "La médersa a bénéficié de plusieurs campagnes de restauration, la plus récente dans les années 2000. Les détails seront précisés avec les équipes de conservation du site." },
-    { id: 'jeu', strong: ['aide', 'jeu', 'feuillet', 'quête', 'quete', 'indice', 'points', 'xp', 'badge', 'ijaza'], weak: ['comment'], a: "Ta quête : retrouver les 7 feuillets du Livre des Étoiles, un par étape du parcours. Chaque mission rapporte des points ; les 7 feuillets réunis te valent une Ijaza, le certificat que les maîtres remettaient à leurs élèves." },
+    { id: 'jeu', strong: ['aide', 'jeu', 'feuillet', 'quête', 'quete', 'indice', 'points', 'xp', 'badge', 'ijaza'], weak: ['comment'], a: "Ta quête : retrouver les 7 feuillets de la Risala du maître, un par étape du parcours. Chaque mission rapporte des points ; les 7 feuillets réunis te valent une Ijaza, le certificat que les maîtres remettaient à leurs élèves." },
     { id: 'salut', strong: ['bonjour', 'salam', 'salut', 'hello', 'bonsoir', 'merci', 'ça va', 'ca va'], weak: [], a: "Salam ! Ravi de t'accompagner. Pose-moi une question sur la médersa, ses bâtisseurs ou ses étudiants." },
   ],
 };

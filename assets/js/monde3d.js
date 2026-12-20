@@ -717,7 +717,7 @@ window.TALIB = window.TALIB || {};
 
   var FIG = {
     player: { robe: '#8A5D35', skin: '#B98760', head: 'cap', cap: '#EFE8DA', h: 1.7 },
-    nour: { robe: '#2F6B52', skin: '#C08A5E', head: 'cap', cap: '#F1EBDD', h: 1.64, item: 'scroll' },
+    nour: { robe: '#2F6B52', skin: '#C08A5E', head: 'cap', cap: '#F1EBDD', beard: '#2A1D14', h: 1.72, item: 'scroll' }, // Idriss, talib plus âgé
     maalem: { robe: '#4E6B78', skin: '#A8744B', head: 'turban', cap: '#ECE4D2', beard: '#3A2A20', apron: '#8A6440', h: 1.72, item: 'hammer' },
     maitre: { robe: '#F0EBE0', skin: '#B98760', head: 'turban', cap: '#FFFFFF', beard: '#E2DDD3', pose: 'seated', h: 1.72, item: 'book' },
     eleve: { robe: '#8A6A4A', skin: '#C08A5E', head: 'cap', cap: '#EFE8DA', pose: 'seated', h: 1.55, item: 'tablet' },
@@ -732,7 +732,7 @@ window.TALIB = window.TALIB || {};
   function figure(who, override) {
     var f = Object.assign({}, FIG[who] || FIG.nour, override || {}), g = new THREE.Group(), seated = f.pose === 'seated';
     var s = f.h / 1.7, robeM = cloth(f.robe), skinM = std({ color: f.skin, roughness: 0.62 });
-    var young = who === 'nour' || who === 'eleve' || who === 'player';
+    var young = who === 'eleve' || who === 'player';
     function V(x, y, z) { return new THREE.Vector3(x * s, y * s, z * s); }
     function limb(a, b, r0, r1, mat) {
       var dir = b.clone().sub(a), len = dir.length();
@@ -1268,7 +1268,7 @@ window.TALIB = window.TALIB || {};
       var wall = archWall(11.4, 3.0, 0.4, [{ x: 2.5, w: 0.95, s: 1.6 }], MAT.night(), 0, 0, -1.4);
       wall.castShadow = true;
       [-5, -2.5, 0, 5].forEach(function (x) { door(0.95, 1.6, x, 0, -1.19); });
-      // cellule de Nour, porte ouverte et éclairée
+      // cellule d’Idriss, porte ouverte et éclairée
       box(2.4, 0.02, 2.2, MAT.terracotta(), 2.5, 0, -2.7);
       box(2.4, 2.8, 0.2, MAT.rough(), 2.5, 0, -3.9); box(0.2, 2.8, 2.4, MAT.rough(), 1.3, 0, -2.7); box(0.2, 2.8, 2.4, MAT.rough(), 3.7, 0, -2.7);
       ceil(2.4, 2.4, MAT.cedarDark(), 2.5, 2.7, -2.7);

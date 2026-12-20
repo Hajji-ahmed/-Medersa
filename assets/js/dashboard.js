@@ -316,12 +316,12 @@
       grid.map(function (row, di) { return '<tr><td>' + DOW[di] + '</td>' + row.map(function (v) { return '<td class="n">' + fmt(v) + '</td>'; }).join('') + '</tr>'; }).join('');
   }
 
-  /* ---------------- Nour : thèmes des questions ---------------- */
+  /* ---------------- Idriss : thèmes des questions ---------------- */
 
   function renderTopics() {
     var rows = slice(0);
     var total = sum(rows.map(count)) * weighted(rows, 'nour');
-    document.getElementById('nour-total').textContent = fmt(total) + ' questions posées à Nour';
+    document.getElementById('nour-total').textContent = fmt(total) + ' questions posées à Idriss';
     var max = TOPICS[0][1];
     var box = document.getElementById('topics');
     box.innerHTML = '';

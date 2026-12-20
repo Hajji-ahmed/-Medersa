@@ -159,7 +159,7 @@
     "aggregation_threshold": 10
   },
   "ai_agent": {
-    "name": "Nour",
+    "name": "Idriss",
     "mode": "RAG sur corpus validé",
     "guardrails": [
       "réponses limitées au corpus",

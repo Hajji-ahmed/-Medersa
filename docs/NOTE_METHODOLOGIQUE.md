@@ -18,7 +18,7 @@ Les besoins identifiés :
 
 ## 2. Solution proposée : « Talib 1341 »
 
-Une quête narrative en 7 étapes : le visiteur incarne un jeune étudiant arrivé en 1341 et retrouve les feuillets perdus d’un manuscrit, guidé par Nour, un compagnon IA. Chaque étape associe un lieu, un récit court et une mission :
+Une quête narrative en 7 étapes : le visiteur incarne un jeune étudiant arrivé en 1341 et retrouve les feuillets perdus d’un manuscrit, guidé par Idriss, un compagnon IA. Chaque étape associe un lieu, un récit court et une mission :
 
 | # | Étape | Mission | Expérience du Domaine B |
 |---|-------|---------|-------------------------|
@@ -27,7 +27,7 @@ Une quête narrative en 7 étapes : le visiteur incarne un jeune étudiant arriv
 | 3 | Colonnes | Puzzle du maâlem (géométrie du zellige) | Éducative gamifiée |
 | 4 | Plaque de fondation | Frise chronologique | Éducative gamifiée |
 | 5 | Salle de prière | Défi du maître (quiz) | Éducative gamifiée |
-| 6 | Chambres des tolba | Dialogue avec Nour | Agent conversationnel IA |
+| 6 | Chambres des tolba | Dialogue avec Idriss | Agent conversationnel IA |
 | 7 | Terrasse | Panorama commenté | Immersive (RA) |
 
 Le tout est porté par un **storytelling** commun et un **parcours gamifié** (points, rangs, badges, Ijaza finale). La maquette interactive jointe démontre chacune de ces briques.

@@ -2,7 +2,7 @@
 
 **Maquette interactive** préparée pour l’**AMI Gamification Lab** (Ministère de la Jeunesse, de la Culture et des Sports · CDG · CDG Invest · SMIT), **Domaine B : solutions spécifiques aux sites culturels**, site **Médersa Mérinide de Salé**.
 
-Le visiteur incarne un jeune étudiant (*talib*) arrivé à la médersa en 1341. Guidé par Nour, un compagnon IA, il parcourt 7 étapes du monument et retrouve à chacune un feuillet perdu du « Livre des Étoiles ». Les 7 feuillets réunis lui valent son **Ijaza**, le certificat que les maîtres remettaient à leurs élèves.
+Le visiteur incarne un jeune étudiant (*talib*) arrivé à la médersa en 1341. Guidé par Idriss, un compagnon IA, il parcourt 7 étapes du monument et retrouve à chacune un feuillet perdu du « Risala » du maître. Les 7 feuillets réunis lui valent son **Ijaza**, le certificat que les maîtres remettaient à leurs élèves.
 
 La solution existe en **deux versions** qui partagent le récit, les contenus validés et les badges :
 
@@ -11,7 +11,7 @@ La solution existe en **deux versions** qui partagent le récit, les contenus va
 
 Une **visite virtuelle 3D** (`visite.html`) les complète : six lieux de la médersa à 360°, du parvis à la terrasse, avec points d’information lus à voix haute, visite guidée et « Remonter le temps » devant le portail. Elle s’adresse aussi aux visiteurs pour qui les étages et la terrasse restent difficiles d’accès. Le brainstorming qui a conduit à ce choix est dans [`docs/VISITE_VIRTUELLE.md`](docs/VISITE_VIRTUELLE.md).
 
-La version mobile, la version Web et la visite 3D sont **trilingues — français, arabe et anglais** : le visiteur choisit sa langue dès l’écran d’accueil (puis à tout moment dans l’en-tête ou les réglages). L’arabe s’affiche de droite à gauche avec des polices dédiées, et Nour comprend les questions posées dans les trois langues.
+La version mobile, la version Web et la visite 3D sont **trilingues — français, arabe et anglais** : le visiteur choisit sa langue dès l’écran d’accueil (puis à tout moment dans l’en-tête ou les réglages). L’arabe s’affiche de droite à gauche avec des polices dédiées, et Idriss comprend les questions posées dans les trois langues.
 
 ![Le même écran en français, en arabe et en anglais](docs/captures/planche-langues.png)
 
@@ -29,7 +29,7 @@ Aucune installation, aucune dépendance : ce sont des pages web statiques.
 
 | Page | Contenu |
 |------|---------|
-| [`index.html`](index.html) | Présentation : le jeu (versions Web et mobile), la visite virtuelle 3D et l’assistante IA Nour (qu’on peut interroger directement sur la page), avec la maquette jouable dans un cadre de téléphone |
+| [`index.html`](index.html) | Présentation : le jeu (versions Web et mobile), la visite virtuelle 3D et l’assistante IA Idriss (qu’on peut interroger directement sur la page), avec la maquette jouable dans un cadre de téléphone |
 | [`app.html`](app.html) | Version mobile : l’application de visite sur site (à ouvrir sur téléphone ou en vue mobile) |
 | [`web.html`](web.html) | Version Web : le jeu d’exploration en 3D à distance (`web.html?mode=2d` pour la version 2D) |
 | [`visite.html`](visite.html) | Visite virtuelle 3D à 360° (ordinateur, tablette ou téléphone ; navigateur compatible WebGL) |
@@ -52,9 +52,9 @@ puis ouvrir `http://localhost:8000` (ou l’adresse de l’ordinateur sur le ré
 | Parcours gamifiés | 7 étapes, points, rangs (Visiteur curieux → Talib → Copiste → Lettré de Salé), 7 badges, Ijaza finale |
 | Découverte géolocalisée | Plan des étapes, déclenchement à proximité (simulé), mode à distance |
 | Photos réelles | « La médersa en vrai » : à chaque étape, les vraies photos du lieu (Wikimedia Commons, licences libres, auteurs cités), en plein écran |
-| Storytelling culturel | Récit de Nour par étape, lecture à voix haute (synthèse vocale du navigateur) |
+| Storytelling culturel | Récit d’Idriss par étape, lecture à voix haute (synthèse vocale du navigateur) |
 | Solutions éducatives gamifiées | Puzzle du maâlem (zellige), frise chronologique, cherche-et-trouve, défi du maître (quiz) |
-| Agent conversationnel IA | **Nour** : réponses issues d’un corpus vérifié, fiche source affichée, refus explicite hors corpus |
+| Agent conversationnel IA | **Idriss** : réponses issues d’un corpus vérifié, fiche source affichée, refus explicite hors corpus |
 
 Les quatre principes directeurs de l’AMI :
 
@@ -71,17 +71,17 @@ Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue
 
 | Lieu | Ce qu’on y fait | Interaction |
 |---|---|---|
-| Le parvis | Rencontrer Nour, le gardien du portail et le marchand du souk, observer la Grande Mosquée | Dialogues à choix |
+| Le parvis | Rencontrer Idriss, le gardien du portail et le marchand du souk, observer la Grande Mosquée | Dialogues à choix |
 | Le portail | Lentille du temps : la lentille suit la souris et révèle le portail de 1341 | Souris ou flèches |
 | La cour | Trouver les quatre arts (zellige, plâtre, cèdre, eau) dans le décor | Cherche-et-trouve dans la scène |
 | Les colonnes | Atelier du maâlem : reposer chaque carreau, dans le bon sens | Glisser-déposer + rotation |
 | La galerie nord-ouest | Plaque de fondation : construire la frise chronologique | Glisser-déposer, vérification |
 | La cour, galerie ouest | Le nadhir explique les biens habous et les premières médersas | Dialogue à choix |
 | La salle de prière | Le maître évoque l’année 1340, puis pose ses 5 questions | Dialogue-quiz à choix |
-| Les étages, la nuit | Entrer dans la cellule de Nour : seule la bougie éclaire (natte, écritoire, feuillet) | Exploration en 3D |
+| Les étages, la nuit | Entrer dans la cellule d’Idriss : seule la bougie éclaire (natte, écritoire, feuillet) | Exploration en 3D |
 | La terrasse | Le muwaqqit raconte la tour de Rabat ; viser les repères du paysage avec l’astrolabe | Dialogue, viseur à faire glisser |
 
-Contrôles en 3D : ZQSD / WASD ou flèches pour marcher, glisser la souris ou le doigt pour regarder, clic sur le sol pour y aller, clic ou E sur un personnage ou un objet pour agir, J journal, M carte (voyage rapide), N demander à Nour, Échap menu. En 2D : ← → ou Q / D, E. La progression est sauvegardée sur l’appareil. Sons d’ambiance et pas générés par le navigateur (aucun fichier audio).
+Contrôles en 3D : ZQSD / WASD ou flèches pour marcher, glisser la souris ou le doigt pour regarder, clic sur le sol pour y aller, clic ou E sur un personnage ou un objet pour agir, J journal, M carte (voyage rapide), N demander à Idriss, Échap menu. En 2D : ← → ou Q / D, E. La progression est sauvegardée sur l’appareil. Sons d’ambiance et pas générés par le navigateur (aucun fichier audio).
 
 ### Apprendre l’histoire en jouant
 
@@ -112,7 +112,7 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 | Lieu | Ce qu’on y voit | Points d’information |
 |---|---|---|
 | 1. Le parvis | La rue, le portail surélevé, la Grande Mosquée et son minaret | Auvent de cèdre, frise épigraphique, arc polylobé, Grande Mosquée, niche au treillis, panneau |
-| 2. La cour | Les quatre galeries, les colonnes de zellige, le bassin ; Nour et le maâlem | Zellige, plâtre ciselé, galerie de cèdre, point d’eau, plaque de fondation, geste du maâlem |
+| 2. La cour | Les quatre galeries, les colonnes de zellige, le bassin ; Idriss et le maâlem | Zellige, plâtre ciselé, galerie de cèdre, point d’eau, plaque de fondation, geste du maâlem |
 | 3. La salle de prière | Le mihrab, le maître et ses élèves | Mihrab, tolba |
 | 4. Les étages | La galerie de nuit, les portes des cellules, l’échelle du toit | Chambres sans vue sur la cour |
 | 5. Une cellule | La natte, l’écritoire, la bougie, la niche aux livres | Cellule de talib, écritoire |
@@ -139,7 +139,7 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 |---|---|---|---|
 | Interface (543 phrases) | langue source | ✓ (droite à gauche) | ✓ |
 | Récits, missions, quiz, frise, badges | ✓ | ✓ | ✓ |
-| Agent Nour (questions et réponses) | ✓ | ✓ | ✓ |
+| Agent Idriss (questions et réponses) | ✓ | ✓ | ✓ |
 | Visite 3D : fiches et lecture à voix haute | ✓ | ✓ | ✓ |
 
 - Le choix est mémorisé sur l’appareil et partagé entre la version mobile, la version Web et la visite 3D.
@@ -153,10 +153,10 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 1. Ouvrir `index.html` et jouer dans le téléphone (version mobile) : *Commencer l’aventure* → profil → autorisations.
 2. Étape 1 « Le Portail du savoir » : écouter le récit, lancer la **Lentille du temps**, faire glisser le curseur vers 1341 et toucher l’auvent, la frise et l’arc.
 3. Raccourci *Puzzle zellige* sous le téléphone : faire pivoter les carreaux pour reformer l’étoile.
-4. Raccourci *Agent IA* : poser une question à Nour, puis une question hors sujet pour voir le garde-fou.
+4. Raccourci *Agent IA* : poser une question à Idriss, puis une question hors sujet pour voir le garde-fou.
 5. Ouvrir la **console du site** : filtres de période et de profil, survol des graphiques, export CSV.
 6. Bouton *Réinitialiser* pour recommencer.
-7. Ouvrir `web.html` (version Web en 3D) : marcher jusqu’au portail, parler à Nour, au gardien et au marchand (nouvelles pages de chronique), utiliser la Lentille du temps, entrer dans la cour, ouvrir le journal (J) à l’onglet *Chronique*.
+7. Ouvrir `web.html` (version Web en 3D) : marcher jusqu’au portail, parler à Idriss, au gardien et au marchand (nouvelles pages de chronique), utiliser la Lentille du temps, entrer dans la cour, ouvrir le journal (J) à l’onglet *Chronique*.
 8. Ouvrir `visite.html` (visite 3D) : *Visite guidée (audio)*, puis sur le parvis *Remonter le temps · 1341* ; changer de langue avec le globe.
 
 ## Structure
@@ -171,9 +171,9 @@ manifest.webmanifest    installation (PWA)
 sw.js                   hors ligne (service worker)
 assets/
   css/                  base (jetons de design), app, web, visite, landing, dashboard
-  js/content.js         contenus : étapes, missions, quiz, corpus de Nour
+  js/content.js         contenus : étapes, missions, quiz, corpus d’Idriss
   js/app.js             version mobile (routage, état, missions, récompenses, événements)
-  js/shared.js          commun aux deux versions : sons, agent Nour, code de passage
+  js/shared.js          commun aux deux versions : sons, agent Idriss, code de passage
   js/i18n.js            langues : choix, sens d'écriture, application des traductions
   js/lang/ar.js, en.js  traductions arabe et anglaise (interface + contenus)
   js/web.js             version Web (récit, dialogues, chronique, mini-jeux, journal, carte, mode 2D)
@@ -199,7 +199,7 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 ## Avant de déposer le dossier
 
 - **Contenus historiques à valider.** Les faits utilisés (fondation par le sultan Abou al-Hassan, r. 1331-1348, mort en 1351 ; début des travaux vers 1332-1333 d’après l’inscription de l’auvent ; achèvement en 1341-1342 d’après la plaque de marbre de la galerie nord-ouest ; chambres sans fenêtre sur la cour ; financement par des biens habous ; restauration récente) proviennent de sources publiques et doivent être relus par un·e historien·ne ou par la conservation du site. Le **plan** est schématique et la **restitution 1341** est hypothétique.
-- **Fiction assumée.** Nour, le maître et le « Livre des Étoiles » sont des personnages et un objet fictifs ; les citations des feuillets sont inventées et signalées comme telles.
+- **Fiction assumée.** Idriss et le maître sont des personnages fictifs. La **Risala d’Ibn Abi Zayd al-Qayrawani** est un livre réel (le manuel de droit malikite étudié par les tolba), mais la copie du maître, ses sept feuillets perdus et les phrases qu’on y lit sont inventés : elles sont présentées comme des notes du maître en marge, jamais comme des citations de la Risala.
 - **Visuels.** Toutes les illustrations sont des créations originales. Pour le dossier comme pour la production, utiliser des photos prises sur site (avec autorisation) ou sous licence : les images de banques d’images à filigrane ne sont pas réutilisables.
 - **À compléter** : nom du studio, équipe, références, budget (`[Nom du studio]` dans le pied de page de `index.html`).
 
@@ -212,7 +212,7 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 | Visite virtuelle 3D | Décors stylisés en 3D temps réel (WebGL), 6 lieux | Photos 360° HDR et relevé photogrammétrique du monument, voix off enregistrée, option casque VR (WebXR) |
 | Réalité augmentée | Illustration + curseur temporel | Suivi d’image du portail (WebXR / moteur RA web, ou Unity AR Foundation), modèles 3D issus d’un relevé photogrammétrique |
 | Géolocalisation | Simulée | GPS sur le parvis, balises Bluetooth ou QR à l’intérieur |
-| Nour | Appariement par mots-clés sur fiches vérifiées | LLM + recherche dans le corpus validé (RAG), garde-fous, citations, voix ; FR, AR, darija |
+| Idriss | Appariement par mots-clés sur fiches vérifiées | LLM + recherche dans le corpus validé (RAG), garde-fous, citations, voix ; FR, AR, darija |
 | Contenus | `content.js` | CMS (export JSON), validation par le comité scientifique |
 | Données | Événements affichés localement | Collecte xAPI anonyme vers Touraty, agrégation, console du site |
 | Langues | Français, arabe, anglais | + darija, tamazight, espagnol ; relecture par des traducteurs natifs |

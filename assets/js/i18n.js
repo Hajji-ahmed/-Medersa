@@ -6,7 +6,7 @@
  *   N_(texte)           marque une chaîne traduite plus tard, à l'affichage
  *   TALIB.setLang('ar')            applique une langue : contenus, sens d'écriture, polices
  *
- * Les contenus (étapes, quiz, fiches de Nour…) sont traduits par identifiant
+ * Les contenus (étapes, quiz, fiches d’Idriss…) sont traduits par identifiant
  * (TALIB.TR.ar, TALIB.TR.en) à partir de la base française de content.js.
  */
 window.TALIB = window.TALIB || {};
@@ -64,7 +64,7 @@ window.TALIB = window.TALIB || {};
     }
   }
 
-  // Nour comprend les trois langues, quelle que soit la langue d'affichage.
+  // Idriss comprend les trois langues, quelle que soit la langue d'affichage.
   function mergeKeywords(nour) {
     nour.kb.forEach(function (e) {
       var strong = [], weak = [];

@@ -38,7 +38,7 @@ Une **visite 3D temps réel** de la médersa, dans le navigateur (ordinateur, ta
 - **visite guidée automatique** : la caméra se tourne vers chaque détail et la fiche est lue ;
 - **« Remonter le temps »** devant le portail : le portail de 1341 (restitution hypothétique) apparaît en fondu ;
 - **plan** cliquable et **liste des points d’intérêt** (accessible au clavier et aux lecteurs d’écran) ;
-- personnages de l’histoire (Nour, le maâlem, le maître et ses élèves) présents dans les lieux.
+- personnages de l’histoire (Idriss, le maâlem, le maître et ses élèves) présents dans les lieux.
 
 Les décors sont des reconstitutions stylisées générées à partir des illustrations du projet : ce ne sont pas des relevés. Les dimensions sont approximatives.
 

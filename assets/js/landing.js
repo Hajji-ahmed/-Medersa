@@ -7,7 +7,7 @@
     n.innerHTML = T.icon(n.getAttribute('data-icon'));
   });
 
-  /* Assistante IA : Nour répond à partir des fiches vérifiées de la maquette (T.nourAnswer, shared.js). */
+  /* Assistante IA : Idriss répond à partir des fiches vérifiées de la maquette (T.nourAnswer, shared.js). */
   var chat = document.getElementById('ai-chat');
   if (chat && T.nour && T.nourAnswer) {
     var msgs = chat.querySelector('[data-msgs]'), input = chat.querySelector('[data-in]'), busy = false;
