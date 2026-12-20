@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Talib 1341 · Médersa Mérinide de Salé · AMI Gamification Lab — Domaine B</title>
-  <meta name="description" content="Maquette de la solution « Talib 1341 » pour la Médersa Mérinide de Salé : parcours gamifié géolocalisé, réalité augmentée, storytelling, mini-jeux éducatifs et agent conversationnel IA, intégrables à Touraty Morocco.">
+  <title>Talib 1341 · Médersa mérinide de Salé</title>
+  <meta name="description" content="Dispositif de médiation numérique pour la Médersa mérinide de Salé : visite en ligne, jeu historique situé en 1341 et guide conversationnel fondé sur des sources vérifiées.">
   <meta name="theme-color" content="#2A1D14">
   <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/base.css">
@@ -14,180 +14,169 @@
 <body class="landing">
   <header class="l-top">
     <div class="wrap">
-      <a class="l-brand" href="#top"><img src="assets/img/icon.svg" alt=""><b>Talib 1341</b></a>
+      <a class="l-brand" href="#top"><img src="assets/img/icon.svg" alt=""><span><b>Talib 1341</b><small>Médersa mérinide de Salé</small></span></a>
       <nav class="l-nav" aria-label="Sections">
-        <a href="#visite">Explorer</a>
-        <a href="#versions">Jouer et découvrir l’histoire</a>
-        <a href="#assistant">Poser une question</a>
+        <a href="#monument">Le monument</a>
+        <a href="#acces">Le dispositif</a>
+        <a href="#idriss">Idriss</a>
+        <a href="#sur-site">Sur site</a>
+        <a href="#methode">Sources et méthode</a>
       </nav>
-      <a class="btn btn-ghost" href="web.html">Version Web</a>
-      <a class="btn btn-primary" href="app.html">Version mobile</a>
     </div>
   </header>
 
   <main id="top">
-    <!-- HÉROS -->
+    <!-- Ouverture -->
     <section class="l-hero">
-      <div class="wrap">
+      <img class="l-hero-img" src="assets/img/photos/sale-madrasa-dscf6645.jpg" alt="La cour de la médersa : colonnes revêtues de zellige, arcs et murs de stuc ciselé, frise de cèdre">
+      <div class="wrap l-hero-in">
+        <p class="kicker">Médiation numérique du patrimoine</p>
+        <h1>Talib 1341</h1>
+        <p class="lead">Un dispositif de visite et d’apprentissage pour la Médersa mérinide de Salé, construite sous le sultan Abou al-Hassan et achevée en 1341-1342.</p>
+        <p class="lead-2">Il associe une visite en ligne du monument, un jeu historique situé l’année de son achèvement et un guide conversationnel qui ne répond qu’à partir de fiches vérifiées. L’ensemble est disponible en français, en arabe et en anglais.</p>
+        <div class="cta-row">
+          <a class="btn btn-gold" href="visite3d.html">Visiter la médersa</a>
+          <a class="btn btn-light" href="web.html">Ouvrir le jeu</a>
+        </div>
+      </div>
+      <p class="l-credit">Photographie : R Prazeres, CC BY-SA 4.0, Wikimedia Commons</p>
+    </section>
+
+    <!-- Le monument -->
+    <section class="l-sec" id="monument">
+      <div class="wrap two">
         <div>
-          <div class="ami-tag"><span>AMI Gamification Lab · Domaine B</span><span>Médersa Mérinide · Salé</span></div>
-          <p class="ar" lang="ar">المدرسة المرينية بسلا</p>
-          <h1>Talib 1341 <em>— les sept feuillets de la médersa</em></h1>
-          <p class="lead">Une quête immersive qui transforme la visite de la médersa d’Abou al-Hassan en aventure : le visiteur incarne un jeune étudiant arrivé en 1341 et retrouve, étape après étape, les feuillets perdus d’un manuscrit — guidé par Idriss, un compagnon IA qui ne répond qu’à partir de sources vérifiées.</p>
+          <p class="eyebrow">Le monument</p>
+          <h2>La médersa d’Abou al-Hassan</h2>
+          <p>Voisine de la Grande Mosquée, la médersa a été fondée par le sultan mérinide Abou al-Hassan pour loger et former des étudiants, les <i>tolba</i>. Deux inscriptions datent sa construction : celle de l’auvent d’entrée situe le début des travaux vers 1332-1333, une plaque de marbre de la galerie nord-ouest en fixe l’achèvement en 1341-1342.</p>
+          <p>Le bâtiment occupe environ 180 m². Le visiteur entre par l’angle sud-ouest et découvre un patio de 5 m sur 9 environ, bordé de portiques aux colonnes revêtues de zellige, avec un bassin en son centre. La salle de prière ferme le côté nord. Les chambres des étudiants se trouvent aux étages ; une terrasse domine Salé, le Bou Regreg et Rabat.</p>
+          <dl class="facts">
+            <div><dt>Fondateur</dt><dd>Abou al-Hassan, sultan de 1331 à 1348</dd></div>
+            <div><dt>Construction</dt><dd>vers 1332-1333 à 1341-1342</dd></div>
+            <div><dt>Décor</dt><dd>zellige, stuc ciselé, cèdre sculpté</dd></div>
+            <div><dt>Financement</dt><dd>biens habous (loyers de boutiques)</dd></div>
+          </dl>
+        </div>
+        <figure class="plan">
+          <img src="docs/plan-medersa-sale-1921.jpg" alt="Plan du rez-de-chaussée de la médersa : entrée au sud-ouest, patio bordé de colonnes avec bassin, salle de prière au nord">
+          <figcaption>Plan du rez-de-chaussée publié par J. de La Nézière, <i>Les monuments mauresques du Maroc</i>, 1921 (domaine public). Il sert de base aux reconstitutions en 3D.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Le dispositif -->
+    <section class="l-sec alt" id="acces">
+      <div class="wrap">
+        <p class="eyebrow">Le dispositif</p>
+        <h2>Trois manières d’aborder le lieu</h2>
+        <div class="acces">
+          <article>
+            <a class="acces-img" href="visite3d.html"><img src="assets/img/photos/sale-madrasa-dscf6823.jpg" alt="Le portail de la médersa et son auvent de cèdre" loading="lazy"></a>
+            <h3>Visiter</h3>
+            <p>Une visite en ligne en deux formats. La <a href="visite.html">visite en photos</a> présente chaque espace à partir de clichés réels, avec des fiches lues à voix haute. La <a href="visite3d.html">visite en 3D</a> permet de circuler librement dans une reconstitution fondée sur le plan de 1921, de la rue jusqu’à la terrasse.</p>
+            <p class="meta">Avant une visite, en classe ou à distance · 10 à 20 minutes</p>
+          </article>
+          <article>
+            <a class="acces-img" href="web.html"><img src="docs/captures/jeu3d-03-cour.jpg" alt="Le jeu : la cour de la médersa en 1341" loading="lazy"></a>
+            <h3>Jouer</h3>
+            <p>Un jeu en 3D situé en 1341. Le joueur incarne un jeune étudiant qui arrive à Salé. Guidé par Idriss, il rencontre le gardien, le maâlem, le nadhir des habous et le maître, et retrouve sept feuillets égarés de la copie de la <i>Risala</i> d’Ibn Abi Zayd du maître. Les échanges se font à la voix.</p>
+            <p class="meta">Familles, collégiens et lycéens · 35 à 60 minutes · <a href="web.html?mode=2d">version allégée</a></p>
+          </article>
+          <article>
+            <a class="acces-img" href="#idriss"><img src="assets/img/photos/cellules-des-etudiants-a-la-medersa-de-sale.jpg" alt="La galerie des cellules des étudiants" loading="lazy"></a>
+            <h3>Interroger Idriss</h3>
+            <p>Idriss, étudiant de la médersa en 1341, répond aux questions sur le monument, ses bâtisseurs et la vie des tolba. Il s’appuie uniquement sur un corpus de fiches validées, cite la fiche utilisée et indique clairement quand une question sort de ce corpus.</p>
+            <p class="meta">Dans le jeu, dans l’application sur site et ci-dessous</p>
+          </article>
+        </div>
+        <p class="note">Les décors en 3D sont des reconstitutions. Les dimensions proviennent du plan de 1921 ; les étages, absents de ce plan, sont restitués à titre d’hypothèse.</p>
+      </div>
+    </section>
+
+    <!-- Idriss -->
+    <section class="l-sec" id="idriss">
+      <div class="wrap two">
+        <div>
+          <p class="eyebrow">Démonstration</p>
+          <h2>Poser une question à Idriss</h2>
+          <p>Dans cette maquette, Idriss associe chaque question à une fiche du corpus par mots-clés. Dans la version de production, un modèle de langage interrogera le même corpus validé, avec citation des sources et refus des questions hors sujet.</p>
+          <p>Idriss est un personnage de fiction. Les questions posées ne sont pas conservées.</p>
+        </div>
+        <div class="ai-chat" id="ai-chat">
+          <div class="ai-head"><span class="ai-av" aria-hidden="true">إ</span><div><b>Idriss</b><small>Réponses fondées sur des fiches vérifiées</small></div></div>
+          <div class="ai-msgs" data-msgs aria-live="polite"></div>
+          <div class="ai-sugg" data-sugg></div>
+          <form class="ai-form" data-form>
+            <input data-in dir="auto" maxlength="200" autocomplete="off" placeholder="Votre question…" aria-label="Votre question à Idriss">
+            <button class="btn btn-primary" type="submit">Envoyer</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sur site -->
+    <section class="l-sec dark" id="sur-site">
+      <div class="wrap two">
+        <div>
+          <p class="eyebrow">Sur site</p>
+          <h2>L’application de visite</h2>
+          <p>Sur place, l’application accompagne le visiteur en sept étapes, du portail à la terrasse. Chaque étape propose une observation du monument réel : comparer le portail actuel à sa restitution de 1341, repérer les matériaux de la cour, recomposer un motif de zellige, ordonner les dates de la plaque de fondation.</p>
+          <p>Elle fonctionne sans compte et hors connexion. Les statistiques de fréquentation sont anonymes et collectées au format xAPI, pour l’intégration à la plateforme Touraty Morocco. Le jeu en ligne se termine par un code qui, saisi sur place, permet de mesurer les visites qu’il suscite.</p>
           <div class="cta-row">
-            <a class="btn btn-primary mobile-open" href="app.html">Essayer la maquette</a>
-            <a class="btn btn-primary" href="visite.html">Explorer la médersa</a>
-            <a class="btn btn-ghost" href="web.html">Jouer et découvrir l’histoire</a>
-            <a class="btn btn-ghost" href="#assistant">Poser une question</a>
-          </div>
-          <div class="figures">
-            <div><b>7</b><small>étapes géolocalisées</small></div>
-            <div><b>6</b><small>lieux à 360° dans la visite 3D</small></div>
-            <div><b>2+1</b><small>versions mobile et Web, visite 3D</small></div>
-            <div><b>3</b><small>langues : FR · ع · EN</small></div>
+            <a class="btn btn-gold mobile-open" href="app.html">Ouvrir l’application</a>
           </div>
         </div>
         <div class="phone-col">
-          <div class="phone"><iframe id="phone" src="app.html" title="Maquette interactive de l’application Talib 1341"></iframe></div>
-          <div class="phone-tools" aria-label="Raccourcis de démonstration">
+          <div class="phone"><iframe id="phone" src="app.html" title="Application de visite sur site" loading="lazy"></iframe></div>
+          <div class="phone-tools" aria-label="Accès rapides">
             <button data-go="#/accueil">Accueil</button>
-            <button data-go="#/mission/portail">Lentille RA</button>
-            <button data-go="#/mission/colonnes">Puzzle zellige</button>
-            <button data-go="#/nour">Agent IA</button>
+            <button data-go="#/mission/portail">Portail en 1341</button>
+            <button data-go="#/mission/colonnes">Zellige</button>
+            <button data-go="#/nour">Idriss</button>
             <button data-reset>Réinitialiser</button>
           </div>
-          <div class="phone-tools" aria-label="Langue de la maquette">
+          <div class="phone-tools" aria-label="Langue">
             <button data-lang="fr">Français</button>
             <button data-lang="ar" lang="ar">العربية</button>
             <button data-lang="en">English</button>
           </div>
-          <div class="feed" aria-live="off"><div class="h">ÉVÉNEMENTS ANONYMES → TOURATY (xAPI)</div><div id="feed"><div class="e">En attente d’une interaction dans la maquette…</div></div></div>
+          <div class="feed" aria-live="off"><div class="h">Statistiques anonymes (xAPI)</div><div id="feed"><div class="e">Aucune interaction pour l’instant.</div></div></div>
         </div>
       </div>
     </section>
 
-    <!-- VISITE VIRTUELLE 3D -->
-    <section class="l-sec dark" id="visite">
+    <!-- Sources et méthode -->
+    <section class="l-sec" id="methode">
       <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Explorer</p>
-          <h2>Entrer dans la médersa, où que l’on soit</h2>
-          <p>Six lieux en 3D à 360°, du parvis au toit-terrasse, et à chaque lieu <b>de vraies photos de la médersa</b> : on regarde autour de soi, on avance de salle en salle, on écoute les points d’information en français, arabe ou anglais, puis on découvre le monument tel qu’il est aujourd’hui. Directement dans le navigateur, sans installation.</p>
-        </div>
-        <div class="vis-grid">
-          <a class="vis-shot" href="visite.html" aria-label="Ouvrir la visite virtuelle 3D">
-            <img src="assets/img/photos/sale-madrasa-dscf6645.jpg" alt="La cour de la Médersa Mérinide de Salé : galeries, colonnes de zellige et stuc ciselé" loading="lazy">
-            <span class="vis-play"><span data-icon="cube"></span>Lancer la visite</span>
-            <span class="vis-credit">Photo réelle · R Prazeres · CC BY-SA 4.0 · Wikimedia Commons</span>
-          </a>
-          <div class="vis-side">
-            <ul class="vis-list">
-              <li><b>Marcher dans la médersa.</b> Une reconstitution 3D réalisée d’après les vraies photos, où l’on se promène librement : la rue et le portail sculpté, la cour sous sa verrière, la salle de prière et son mihrab, l’escalier, l’étage des cellules, une cellule de talib et le toit-terrasse avec vue sur le Bou Regreg et Rabat.</li>
-              <li><b>Voir en vrai.</b> À chaque lieu, une galerie de vraies photos de la médersa (16 photos sous licences libres, auteurs cités) ; les fiches montrent le détail réel : auvent de cèdre, zellige, stuc, mihrab, cellules.</li>
-              <li><b>Pour qui ?</b> Les visiteurs qui préparent leur venue, les classes, la diaspora, et les personnes pour qui les étages et la terrasse restent difficiles d’accès.</li>
-              <li><b>Comment ?</b> Glisser, zoomer, gyroscope sur mobile ; visite guidée audio ; plan cliquable et liste des points d’intérêt utilisable au clavier.</li>
-              <li><b>Remonter le temps.</b> Sur le parvis, le portail retrouve ses couleurs supposées de 1341, comme la lentille de la version mobile.</li>
-              <li><b>En production.</b> Des photos 360° prises sur place remplaceront les décors 3D stylisés : même moteur, mêmes contenus validés.</li>
-            </ul>
-            <div class="cta-row">
-              <a class="btn btn-gold" href="visite3d.html">Marcher dans la médersa (3D)</a>
-              <a class="btn btn-light" href="visite.html">Visite en photos</a>
-              <a class="btn btn-light" href="https://github.com/Hajji-ahmed/-Medersa/blob/hajji/docs/VISITE_VIRTUELLE.md">Lire le brainstorming</a>
-            </div>
+        <p class="eyebrow">Sources et méthode</p>
+        <h2>Ce qui est établi, ce qui est restitué</h2>
+        <div class="method">
+          <div>
+            <h3>Sources</h3>
+            <p>Les faits historiques proviennent de publications et de ressources publiques. Ils seront relus par un comité scientifique associant la conservation du site avant toute diffusion. Le plan est celui de J. de La Nézière (1921).</p>
+          </div>
+          <div>
+            <h3>Images</h3>
+            <p>Les photographies sont publiées sur Wikimedia Commons sous licences libres ; leurs auteurs sont cités à chaque usage. Les décors en 3D sont des reconstitutions, signalées comme telles.</p>
+          </div>
+          <div>
+            <h3>Fiction</h3>
+            <p>Idriss, le maître et la copie perdue de la <i>Risala</i> appartiennent au récit. Les phrases inscrites sur les feuillets sont présentées comme des notes du maître, jamais comme des citations d’ouvrages réels.</p>
+          </div>
+          <div>
+            <h3>Données personnelles</h3>
+            <p>Aucun compte n’est demandé et la progression reste sur l’appareil. Pour répondre à voix haute dans le jeu, la reconnaissance vocale du navigateur est utilisée ; le joueur en est informé avant d’activer le micro.</p>
           </div>
         </div>
-        <div class="vis-places">
-          <a href="visite.html#parvis"><img src="assets/img/photos/sale-madrasa-dscf6823.jpg" alt="" loading="lazy"><span><b>1</b>Le parvis</span></a>
-          <a href="visite.html#cour"><img src="assets/img/photos/sale-madrasa-dscf6640.jpg" alt="" loading="lazy"><span><b>2</b>La cour</span></a>
-          <a href="visite.html#oratoire"><img src="assets/img/photos/mihrab-medersa-sale.jpg" alt="" loading="lazy"><span><b>3</b>La salle de prière</span></a>
-          <a href="visite.html#etages"><img src="assets/img/photos/cellules-des-etudiants-a-la-medersa-de-sale.jpg" alt="" loading="lazy"><span><b>4</b>Les étages</span></a>
-          <a href="visite.html#cellule"><img src="assets/img/photos/cellules-medersa-sale.jpg" alt="" loading="lazy"><span><b>5</b>Une cellule</span></a>
-          <a href="visite.html#terrasse"><img src="docs/captures/visite-06-terrasse.jpg" alt="" loading="lazy"><span><b>6</b>La terrasse</span></a>
-        </div>
-        <p class="vis-note">Photos réelles : R Prazeres (CC BY-SA 4.0), Ismael Zniber (CC BY-SA 3.0), Wikimedia Commons. Terrasse : image de la visite 3D. <a href="https://github.com/Hajji-ahmed/-Medersa/blob/hajji/docs/CREDITS_PHOTOS.md">Tous les crédits</a></p>
-      </div>
-    </section>
-
-    <!-- DEUX VERSIONS -->
-    <section class="l-sec" id="versions">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="eyebrow">Jouer et découvrir l’histoire</p>
-          <h2>Apprendre l’histoire de la médersa en jouant</h2>
-          <p>Même récit, mêmes personnages, mêmes contenus validés et mêmes badges, en <b>français, arabe et anglais</b> au choix du visiteur. Chaque version exploite ce que son support fait de mieux.</p>
-        </div>
-        <div class="versions">
-          <article class="ver">
-            <div class="ver-art" style="background-image:url(docs/captures/planche-maquette.png)"></div>
-            <div class="ver-body">
-              <span class="ver-tag">Version mobile · sur site</span>
-              <h3>Le monument réel, augmenté</h3>
-              <ul>
-                <li>Étapes déclenchées par la position, sur le parvis et dans la médersa</li>
-                <li>Lentille du temps en réalité augmentée sur le vrai portail</li>
-                <li>Fonctionne hors ligne, sans compte, sur tous les téléphones</li>
-                <li>Missions courtes qui font lever les yeux de l’écran</li>
-              </ul>
-              <a class="btn btn-primary" href="app.html">Ouvrir la version mobile</a>
-            </div>
-          </article>
-          <article class="ver">
-            <div class="ver-art" style="background-image:url(docs/captures/jeu3d-03-cour.jpg)"></div>
-            <div class="ver-body">
-              <span class="ver-tag web">Version Web · à distance · 3D</span>
-              <h3>Marcher dans la médersa de 1341</h3>
-              <ul>
-                <li>En 3D à la première personne : lumière du soleil, ombres, zellige, stuc et cèdre restitués (hypothèse)</li>
-                <li>On y apprend l’histoire réelle : 13 pages de chronique datées, racontées par le gardien, le marchand, le nadhir des habous, le maître et le muwaqqit</li>
-                <li>Mini-jeux : lentille du temps, zellige et frise en glisser-déposer, cellule à la bougie, astrolabe</li>
-                <li>Journal, carte, sons d’ambiance ; mode 2D léger pour les ordinateurs modestes</li>
-              </ul>
-              <a class="btn btn-gold" href="web.html">Jouer à la version Web</a>
-            </div>
-          </article>
-        </div>
-        <div class="bridge"><span class="ic gold" data-icon="sparkle"></span><p><b>Du Web à la visite.</b> La version Web se termine par un <em>code de passage</em> : saisi sur place dans la version mobile, il débloque le badge « Voyageur du temps ». On sait ainsi combien de joueurs en ligne viennent ensuite visiter la médersa.</p></div>
-      </div>
-    </section>
-
-    <!-- ASSISTANTE IA -->
-    <section class="l-sec alt" id="assistant">
-      <div class="wrap ai-grid">
-        <div>
-          <div class="sec-head">
-            <p class="eyebrow">Poser une question</p>
-            <h2>Idriss répond, sans rien inventer</h2>
-            <p>Idriss, un talib plus âgé de la médersa, accompagne le visiteur dans la version mobile comme dans le jeu Web. Il répond aux questions sur le monument, ses bâtisseurs et ses étudiants, uniquement à partir de fiches vérifiées.</p>
-          </div>
-          <ul class="ai-list">
-            <li><span class="ic green" data-icon="shield"></span><div><b>Des réponses sourcées</b>Chaque réponse affiche la fiche vérifiée dont elle est tirée.</div></li>
-            <li><span class="ic gold" data-icon="info"></span><div><b>Un refus honnête</b>Hors de son corpus, Idriss le dit au lieu d’inventer, et oriente vers un médiateur.</div></li>
-            <li><span class="ic teal" data-icon="chat"></span><div><b>Trois langues</b>Elle comprend les questions en français, en arabe et en anglais.</div></li>
-            <li><span class="ic terra" data-icon="sparkle"></span><div><b>En production</b>Un modèle de langage limité au corpus validé (RAG), avec citations et garde-fous.</div></li>
-          </ul>
-          <div class="cta-row">
-            <a class="btn btn-primary" href="app.html#/nour">Discuter avec Idriss (version mobile)</a>
-            <a class="btn btn-ghost" href="web.html">Dans le jeu Web : touche N</a>
-          </div>
-        </div>
-        <div class="ai-chat" id="ai-chat">
-          <div class="ai-head"><span class="ai-av" aria-hidden="true">إ</span><div><b>Idriss</b><small>Compagnon IA · réponses sourcées</small></div></div>
-          <div class="ai-msgs" data-msgs aria-live="polite"></div>
-          <div class="ai-sugg" data-sugg></div>
-          <form class="ai-form" data-form>
-            <input data-in dir="auto" maxlength="200" autocomplete="off" placeholder="Pose ta question à Idriss…" aria-label="Ta question à Idriss">
-            <button class="btn btn-primary" type="submit">Envoyer</button>
-          </form>
-          <p class="ai-note">Personnage fictif. Démonstration : réponses tirées des fiches de la maquette. Tes messages ne sont pas conservés.</p>
-        </div>
+        <p class="links"><a href="https://github.com/Hajji-ahmed/-Medersa/blob/hajji/docs/CREDITS_PHOTOS.md">Crédits des images</a> · <a href="https://github.com/Hajji-ahmed/-Medersa/blob/hajji/docs/NOTE_METHODOLOGIQUE.md">Note méthodologique</a> · <a href="dashboard.html">Console de suivi (données simulées)</a></p>
       </div>
     </section>
   </main>
 
   <footer class="l-foot">
     <div class="wrap">
-      <span>Maquette interactive · candidature AMI Gamification Lab (Domaine B) · [Nom du studio]</span>
-      <span>Illustrations originales stylisées · contenus historiques à valider · récit fictif · <a href="web.html">version Web</a> · <a href="app.html">version mobile</a></span>
+      <span>Talib 1341 · Maquette présentée dans le cadre de l’AMI Gamification Lab (Domaine B) · [Nom du studio]</span>
+      <span><a href="visite.html">Visite en photos</a> · <a href="visite3d.html">Visite en 3D</a> · <a href="web.html">Jeu</a> · <a href="app.html">Application sur site</a></span>
     </div>
   </footer>
 
