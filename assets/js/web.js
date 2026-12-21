@@ -84,7 +84,7 @@
 
   var FACTS = {
     mosquee: [N_('La Grande Mosquée'), N_("Voisine de la médersa, la Grande Mosquée de Salé doit son édifice actuel à l'époque almohade.")],
-    niche: [N_('La niche au treillis'), N_("Coiffée de tuiles vertes et fermée d'un treillis de bois : dans la médina, même les détails de la rue sont ornés.")],
+    niche: [N_('La fontaine de la rue'), N_("Coiffée de tuiles vertes et tapissée de zellige, cette fontaine est accolée à la façade, à côté du portail. Le plan de la médersa publié en 1921 la signale déjà.")],
     panneau: [N_('Médersa Abou al-Hassan'), N_('Fondée par le sultan mérinide Abou al-Hassan (r. 1331-1348), la médersa logeait et formait les étudiants venus à Salé.')],
     plaque: [N_('La plaque de fondation'), N_("Une plaque de marbre, dans la galerie nord-ouest, date l'achèvement de la médersa en 1341-1342.")],
     etoile: [N_("L'étoile à huit branches"), null],
@@ -183,7 +183,7 @@
       objects: [
         { id: 'mosquee', x: 560, w: 260, h: 470, label: N_('Observer la Grande Mosquée'), act: function () { learn('mosquee'); chronicle('mosquee1028'); chronicle('mosquee1196'); } },
         { id: 'nour', x: 1010, w: 100, h: 180, label: N_('Parler à Idriss'), show: function () { return !done('portail'); }, quest: function () { return !S.flags.metIdriss; }, act: function () { talkIdrissParvis(); } },
-        { id: 'niche', x: 1173, w: 96, h: 180, label: N_('Observer la niche au treillis'), act: function () { learn('niche'); } },
+        { id: 'niche', x: 1173, w: 96, h: 180, label: N_('Observer la fontaine'), act: function () { learn('niche'); } },
         { id: 'portail', x: 1450, w: 300, h: 500, label: function () { return done('portail') ? N_('Entrer dans la médersa') : N_('Observer le portail · Lentille du temps'); },
           quest: function () { return S.flags.metIdriss && !done('portail'); },
           act: function () {
@@ -1615,7 +1615,8 @@
       '<button class="btn btn-ghost" data-a="reset" style="color:var(--terra)">' + _('Recommencer depuis le début') + '</button>' +
       '<a class="btn btn-ghost" href="visite.html">' + icon('cube') + _('Visite virtuelle 3D') + '</a>' +
       '<a class="btn btn-ghost" href="app.html">' + _('Version mobile (visite sur site)') + '</a><a class="btn btn-ghost" href="index.html">' + _('Présentation du projet') + '</a>' +
-      '<p style="font-size:.8rem;color:var(--muted)">' + (W3 ? _('Contrôles : ZQSD, WASD ou flèches pour marcher, glisser pour regarder, clic pour aller vers un lieu ou agir, E pour agir, J journal, M carte, N Idriss, Échap menu.') : _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Idriss, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.')) + '</p></div>';
+      '<p style="font-size:.8rem;color:var(--muted)">' + (W3 ? _('Contrôles : ZQSD, WASD ou flèches pour marcher, glisser pour regarder, clic pour aller vers un lieu ou agir, E pour agir, J journal, M carte, N Idriss, Échap menu.') : _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Idriss, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.')) + '</p>' +
+      (W3 ? '<p style="font-size:.78rem;color:var(--muted)">' + _('Décors 3D relevés sur les vraies photos de la médersa, prises par R Prazeres, Ismael Zniber et Anass Sedrati (Wikimedia Commons, CC BY-SA).') + ' <a href="https://github.com/Hajji-ahmed/-Medersa/blob/hajji/docs/CREDITS_PHOTOS.md" target="_blank" rel="noopener">' + _('Crédits des images') + '</a></p>' : '') + '</div>';
     m.body.querySelector('[data-a="resume"]').onclick = function () { m.close(); };
     m.body.querySelector('[data-a="son"]').onclick = function () { $('#btn-son').click(); m.close(); };
     m.body.querySelector('[data-a="title"]').onclick = function () { m.close(); showTitle(); };

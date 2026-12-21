@@ -119,7 +119,7 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 
 | Lieu | Ce qu’on y voit | Points d’information |
 |---|---|---|
-| 1. Le parvis | La rue, le portail surélevé, la Grande Mosquée et son minaret | Auvent de cèdre, frise épigraphique, arc polylobé, Grande Mosquée, niche au treillis, panneau |
+| 1. Le parvis | La rue, le portail surélevé, la Grande Mosquée et son minaret | Auvent de cèdre, frise épigraphique, arc polylobé, Grande Mosquée, fontaine, panneau |
 | 2. La cour | Les quatre galeries, les colonnes de zellige, le bassin ; Idriss et le maâlem | Zellige, plâtre ciselé, galerie de cèdre, point d’eau, plaque de fondation, geste du maâlem |
 | 3. La salle de prière | Le mihrab, le maître et ses élèves | Mihrab, tolba |
 | 4. Les étages | La galerie de nuit, les portes des cellules, l’échelle du toit | Chambres sans vue sur la cour |
@@ -186,6 +186,8 @@ assets/
   js/lang/ar.js, en.js  traductions arabe et anglaise (interface + contenus)
   js/web.js             version Web (récit, dialogues, chronique, mini-jeux, journal, carte, mode 2D)
   js/monde3d.js         monde 3D du jeu Web (lieux, matières générées, lumière, personnages, déplacements)
+  js/medersa-reelle.js  architecture relevée sur les vraies photos (façades, colonnes, bassin, mihrab, portail, fontaine)
+  js/rendu3d.js         rendu photographique commun (ombres d'angle, vignettage, reflets)
   js/web-art.js         décors et personnages de la version Web (SVG générés)
   js/visite.js          visite 3D (lieux, regard à 360°, fiches, visite guidée, plan)
   js/visite-art.js      textures des décors 3D (SVG générés à partir de web-art.js)

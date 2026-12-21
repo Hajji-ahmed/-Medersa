@@ -41,7 +41,7 @@
     zellige: stHs('cour', 'zellige'), stuc: stHs('cour', 'stuc'), cedre: stHs('cour', 'cedre'), vasque: stHs('cour', 'vasque'),
     minaret: stHs('terrasse', 'minaret'), regreg: stHs('terrasse', 'regreg'), rabat: stHs('terrasse', 'rabat'),
     mosquee: fx(N_('La Grande Mosquée'), N_("Voisine de la médersa, la Grande Mosquée de Salé doit son édifice actuel à l'époque almohade.")),
-    niche: fx(N_('La niche au treillis'), N_("Coiffée de tuiles vertes et fermée d'un treillis de bois : dans la médina, même les détails de la rue sont ornés.")),
+    niche: fx(N_('La fontaine de la rue'), N_("Coiffée de tuiles vertes et tapissée de zellige, cette fontaine est accolée à la façade, à côté du portail. Le plan de la médersa publié en 1921 la signale déjà.")),
     panneau: fx(N_('Médersa Abou al-Hassan'), N_('Fondée par le sultan mérinide Abou al-Hassan (r. 1331-1348), la médersa logeait et formait les étudiants venus à Salé.')),
     plaque: fx(N_('La plaque de fondation'), N_("Une plaque de marbre, dans la galerie nord-ouest, date l'achèvement de la médersa en 1341-1342.")),
     mihrab: fx(N_('Le mihrab'), N_('La niche du mihrab indique la direction de la prière (qibla). Stuc, zellige et calligraphie y sont concentrés.')),

@@ -663,7 +663,7 @@
   var FZ0 = -0.5;
   box(0.35, 2.6, 1.3, MAT.plaster, FX - 0.17, 1.3, FZ0);
   box(0.06, 1.4, 0.7, MAT.dark, FX - 0.36, 1.15, FZ0);
-  plane(0.62, 1.1, MAT.lattice, FX - 0.4, 1.3, FZ0, 0, -Math.PI / 2);
+  plane(0.62, 1.1, MAT.dado, FX - 0.4, 1.3, FZ0, 0, -Math.PI / 2);   // fond de zellige (photo de la fontaine)
   var ftile = box(0.7, 0.12, 1.6, MAT.tiles, FX - 0.4, 2.7, FZ0); ftile.rotation.z = 0.3;
   box(0.5, 0.5, 0.9, MAT.stone, FX - 0.45, 0.25, FZ0);
   // maisons de l'autre côté de la rue
@@ -1081,7 +1081,7 @@
     { id: 'arc', p: [FX - 0.5, 2.2, DOORZ - 1.25], t: stHs('portail', 'arc') },
     { id: 'frise', p: [FX - 0.5, 3.5, DOORZ + 1.55], t: stHs('portail', 'frise') },
     { id: 'panneau', p: [FX - 0.5, 0.27 * PH + PY0 + 0.35, DOORZ + PX + 0.4 * PW], t: fx(N_('Médersa Abou al-Hassan'), N_('Fondée par le sultan mérinide Abou al-Hassan (r. 1331-1348), la médersa logeait et formait les étudiants venus à Salé.')) },
-    { id: 'niche', p: [FX - 0.8, 2.0, FZ0], t: fx(N_('La niche au treillis'), N_("Coiffée de tuiles vertes et fermée d'un treillis de bois : dans la médina, même les détails de la rue sont ornés.")) },
+    { id: 'niche', p: [FX - 0.8, 2.0, FZ0], t: fx(N_('La fontaine de la rue'), N_("Coiffée de tuiles vertes et tapissée de zellige, cette fontaine est accolée à la façade, à côté du portail. Le plan de la médersa publié en 1921 la signale déjà.")) },
     { id: 'vasque', p: [0, 0.9, 0], t: stHs('cour', 'vasque') },
     { id: 'zellige', p: [CX - 0.45, 1.5, -1.3], t: stHs('cour', 'zellige') },
     { id: 'stuc', p: [-CX + 0.3, 5.0, -2.05], t: stHs('cour', 'stuc') },

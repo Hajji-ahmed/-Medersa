@@ -180,7 +180,7 @@
     var rt = envCache[tex.uuid] || (envCache[tex.uuid] = pmrem.fromEquirectangular(tex));
     scene.environment = rt.texture;
     if (intensity !== undefined) scene.traverse(function (o) {
-      (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m && m.isMeshStandardMaterial) m.envMapIntensity = intensity; });
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m && m.isMeshStandardMaterial) m.envMapIntensity = intensity * (m.userData.reflet === undefined ? 1 : m.userData.reflet); });
     });
     return rt;
   }
