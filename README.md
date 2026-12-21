@@ -33,7 +33,7 @@ Aucune installation, aucune dépendance : ce sont des pages web statiques.
 | [`app.html`](app.html) | Version mobile : l’application de visite sur site (à ouvrir sur téléphone ou en vue mobile) |
 | [`web.html`](web.html) | Version Web : le jeu d’exploration en 3D à distance (`web.html?mode=2d` pour la version 2D) |
 | [`visite.html`](visite.html) | Visite virtuelle 3D à 360° (ordinateur, tablette ou téléphone ; navigateur compatible WebGL) |
-| [`visite3d.html`](visite3d.html) | **Marcher dans la médersa** : visite 3D libre à la première personne ; rez-de-chaussée d’après le plan de 1921 ([`docs/plan-medersa-sale-1921.jpg`](docs/plan-medersa-sale-1921.jpg), domaine public), décors d’après les photos réelles (rue et portail, cour sous verrière, salle de prière, escalier et étage des cellules, une cellule de talib où l’on entre, toit-terrasse avec vue sur Salé, le Bou Regreg et Rabat) |
+| [`visite3d.html`](visite3d.html) | **Marcher dans la médersa** : visite 3D libre à la première personne ; rez-de-chaussée d’après le plan de 1921 ([`docs/plan-medersa-sale-1921.jpg`](docs/plan-medersa-sale-1921.jpg), domaine public), décors relevés sur les photos réelles, partagés avec le jeu (rue, portail et fontaine, cour sous verrière, salle de prière, escalier et étage des cellules, une cellule de talib où l’on entre, toit-terrasse avec vue sur Salé, le Bou Regreg et Rabat) |
 | [`dashboard.html`](dashboard.html) | La console du site pour les gestionnaires (données simulées ; elle n’est plus présentée sur la page d’accueil) |
 
 Double-cliquer sur `index.html` suffit. Pour tester l’installation sur téléphone et le **mode hors ligne**, servir le dossier en HTTP :
@@ -67,7 +67,7 @@ Le texte de la **note méthodologique** (partie C du dossier, 40 points de la gr
 
 ## La version Web en détail
 
-Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue et le portail, la cour et ses galeries, la salle de prière, les étages la nuit, une cellule éclairée à la bougie, la terrasse au couchant. Tout est calculé dans le navigateur (three.js) : matières générées (plâtre, stuc sculpté, zellige, cèdre, tuiles vertes, pavés, marbre), soleil et ombres portées, personnages en volume dont les portraits apparaissent dans les dialogues. C’est une **restitution hypothétique** de 1341 (décors neufs, cour à ciel ouvert). La cour et la salle de prière suivent le même plan que « Marcher dans la médersa » (plan de 1921 : patio de 5,2 × 8,7 m, colonnes rondes de zellige, sol en damier, bassin carré, entrée et escalier à l’angle sud-ouest, salle de prière à trois nefs et mihrab central) ; les étages et la terrasse restent des restitutions libres.
+Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue et le portail, la cour et ses galeries, la salle de prière, les étages la nuit, une cellule éclairée à la bougie, la terrasse au couchant. Tout est calculé dans le navigateur (three.js). **Les décors sont relevés sur les vraies photos de la médersa** : façades de la cour, porche, mur du mihrab, portail, auvent et fontaine sont des photos redressées et mises à l’échelle en mètres, posées sur une architecture en volume (arcs festonnés, consoles, linteaux de cèdre, modillons, chapiteaux) ; colonnes, lambris, sol usé et bassin reprennent les mosaïques photographiées. Les personnages ont un visage modelé, une barbe, un turban ou une calotte et une djellaba à plis ; leurs portraits apparaissent dans les dialogues. Cela reste une **restitution hypothétique** de 1341 (cour à ciel ouvert, sans la verrière actuelle). La cour et la salle de prière suivent le même plan que « Marcher dans la médersa » (plan de 1921 : patio de 5,2 × 8,7 m, colonnes rondes de zellige, sol en damier, tapis de zellige carré et vasque ronde, entrée et escalier à l’angle sud-ouest, salle de prière à trois nefs et mihrab central) ; les étages suivent les photos des cellules, la terrasse reste une restitution libre.
 
 | Lieu | Ce qu’on y fait | Interaction |
 |---|---|---|
@@ -130,7 +130,7 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 - **Avancer** : flèches dans la scène, plan cliquable, ou rangée des six lieux.
 - **Écouter** : chaque fiche est lue dans la langue choisie (synthèse vocale de l’appareil) ; la **visite guidée** enchaîne les lieux et les fiches.
 - **Remonter le temps** sur le parvis : le portail de 1341 (restitution hypothétique) apparaît en fondu.
-- **Vue photo** (par défaut) : chaque lieu s’affiche en vraie photo de la médersa, avec les points d’information placés sur la photo et les passages vers les autres lieux ; on parcourt la photo en la faisant glisser. Le bouton **Vue 3D** montre la reconstitution (et « Remonter le temps » sur le parvis) ; la terrasse, sans photo libre, reste en 3D.
+- **Vue photo** (par défaut) : chaque lieu s’affiche en vraie photo de la médersa, avec les points d’information placés sur la photo et les passages vers les autres lieux ; on parcourt la photo en la faisant glisser. Le bouton **Vue 3D** ouvre « Marcher dans la médersa » au même endroit, et **Remonter le temps · 1341** restitue le portail ; la terrasse, sans photo libre, reste en 3D.
 - **Voir en vrai** : de vraies photos de la médersa (16 photos sous licences libres, Wikimedia Commons) accompagnent chaque lieu, dans une galerie plein écran, et illustrent les fiches (portail, auvent, zellige, stuc, cèdre, plaque, mihrab, cellules). L’auteur et la licence s’affichent sous chaque photo ; la liste complète est dans [`docs/CREDITS_PHOTOS.md`](docs/CREDITS_PHOTOS.md).
 - **Accessibilité** : liste des points d’intérêt utilisable au clavier et au lecteur d’écran, mouvement automatique coupé si l’appareil demande moins d’animations.
 - Rendu WebGL avec [three.js](https://threejs.org) ; les décors sont des reconstitutions stylisées générées à partir des illustrations du projet (`assets/js/visite-art.js`), à remplacer par des photos 360° et un relevé photogrammétrique en production. Les mêmes événements anonymes que la quête sont envoyés (`entered`, `viewed`, `played`, `used`, `changed`).
@@ -192,7 +192,7 @@ assets/
   js/web-art.js         décors et personnages de la version Web (SVG générés)
   js/visite.js          visite 3D (lieux, regard à 360°, fiches, visite guidée, plan)
   js/visite-art.js      textures des décors 3D (SVG générés à partir de web-art.js)
-  js/medersa3d.js       « Marcher dans la médersa » : modèle 3D d'après les photos, déplacement libre
+  js/medersa3d.js       « Marcher dans la médersa » : escalier, couloirs des cellules, terrasse, panorama, déplacement libre
   js/visite-photos.js   photos réelles (Wikimedia Commons) : légendes, auteurs, licences
   vendor/three/         three.js r149 (licence MIT)
   js/icons.js           icônes
@@ -219,7 +219,7 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 | Brique | Maquette | Production envisagée |
 |---|---|---|
 | Application mobile | HTML/CSS/JS sans dépendance | PWA (ou application native si exigé), même parcours |
-| Version Web | 3D temps réel (three.js), restitution hypothétique, personnages simplifiés ; repli 2D | Géométrie et textures issues du relevé photogrammétrique, personnages animés, voix des personnages, mode classe (tableau interactif) |
+| Version Web | 3D temps réel (three.js), décors relevés sur photos, personnages modelés ; repli 2D | Géométrie et textures issues du relevé photogrammétrique, personnages animés, voix des personnages, mode classe (tableau interactif) |
 | Visite virtuelle 3D | Décors stylisés en 3D temps réel (WebGL), 6 lieux | Photos 360° HDR et relevé photogrammétrique du monument, voix off enregistrée, option casque VR (WebXR) |
 | Réalité augmentée | Illustration + curseur temporel | Suivi d’image du portail (WebXR / moteur RA web, ou Unity AR Foundation), modèles 3D issus d’un relevé photogrammétrique |
 | Géolocalisation | Simulée | GPS sur le parvis, balises Bluetooth ou QR à l’intérieur |

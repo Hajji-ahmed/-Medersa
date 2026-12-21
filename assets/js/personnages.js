@@ -79,7 +79,7 @@
     // Relief du visage (m) au point (px, py) ; j : jeune
     function relief(px, py, j) {
       var ax = Math.abs(px), z = 0, k = j ? 0.62 : 1;
-      z += 0.0052 * k * gs(ax - 0.028, 0.017) * gs(py - 0.0225, 0.0062) + 0.0026 * k * gs(px, 0.011) * gs(py - 0.022, 0.008);     // arcades
+      z += 0.0040 * k * gs(ax - 0.030, 0.019) * gs(py - 0.0235, 0.0068) + 0.0026 * k * gs(px, 0.011) * gs(py - 0.022, 0.008);     // arcades
       z -= 0.0118 * gs(ax - EX, 0.0135) * gs(py - EY, 0.0092);                                                                      // orbites
       var t = (0.017 - py) / 0.059, h = t <= 0 ? 0.0028 * gs(py - 0.017, 0.006) : t < 0.9 ? 0.0028 + 0.0205 * Math.pow(t / 0.9, 1.18) : 0.0233 * (1 - lisse(0.9, 1.1, t)), w = 0.0056 + 0.0062 * clamp(t, 0, 1) * clamp(t, 0, 1);
       z += h * (j ? 0.8 : 1) * Math.exp(-Math.pow(ax / w, 2.2));                                                                    // nez
@@ -142,7 +142,7 @@
         for (i = 0; i < 5200; i++) { g.fillStyle = 'rgba(' + (R() < 0.55 ? '70,30,14,' : '255,226,196,') + (R() * 0.055).toFixed(3) + ')'; g.fillRect(R() * S, R() * S, 1.6, 1.6); }           // grain de la peau
         // sourcils, poil par poil
         var pc = f.beard || '#20140C'; g.lineCap = 'round';
-        [-1, 1].forEach(function (s) { for (i = 0; i < (j ? 150 : 240); i++) { var t = R(), bx = 0.0105 + t * 0.0375, by = 0.0205 + 0.0052 * Math.sin(t * 2.2) - 0.0055 * lisse(0.65, 1, t) + (R() - 0.5) * 0.0052 * (1 - 0.55 * t), a = px2(s * bx, by), b = px2(s * (bx + 0.0032), by + 0.0016 * (1 - 1.6 * t)); g.strokeStyle = teinte(pc, 0, 0, (R() - 0.5) * 0.09); g.globalAlpha = 0.45 + R() * 0.45; g.lineWidth = 1.3; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } }); g.globalAlpha = 1;
+        [-1, 1].forEach(function (s) { for (i = 0; i < (j ? 150 : 240); i++) { var t = R(), bx = 0.0105 + t * 0.0375, by = 0.0236 + 0.0026 * Math.sin(t * 2.6) - 0.0052 * lisse(0.55, 1, t) + (R() - 0.5) * 0.0052 * (1 - 0.55 * t), a = px2(s * bx, by), b = px2(s * (bx + 0.0032), by + 0.0016 * (1 - 1.6 * t)); g.strokeStyle = teinte(pc, 0, 0, (R() - 0.5) * 0.09); g.globalAlpha = 0.45 + R() * 0.45; g.lineWidth = 1.3; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } }); g.globalAlpha = 1;
         // narines
         [-1, 1].forEach(function (s) { var p = px2(s * 0.0072, -0.0432); g.fillStyle = 'rgba(38,14,8,.72)'; g.beginPath(); g.ellipse(p[0], p[1], 10, 5, s * 0.3, 0, TAU); g.fill(); });
         // lèvres
@@ -151,7 +151,7 @@
         g.filter = 'blur(1.2px)'; trait(ls.concat([[0.0235, -0.0656], [-0.0235, -0.0656]]), melange(f.skin, '#7A3A2E', 0.5), true); trait(li.concat([[0.0225, -0.0654], [-0.0225, -0.0654]]), melange(f.skin, '#9A5042', 0.42), true); g.filter = 'none';
         trait([[-0.024, -0.0662], [-0.012, -0.0652], [0, -0.0657], [0.012, -0.0652], [0.024, -0.0662]]); g.strokeStyle = 'rgba(52,16,10,.75)'; g.lineWidth = 2; g.stroke();
         // rides : front, pattes d'oie, sillons
-        if (f.age) { g.strokeStyle = 'rgba(70,32,18,' + (0.16 + f.age * 0.1) + ')'; g.lineWidth = 2; g.filter = 'blur(1px)'; [0.043, 0.051, 0.059].forEach(function (y, k) { trait([[-0.03 + k * 0.003, y - 0.002], [-0.012, y + 0.0012], [0.004, y], [0.02, y + 0.001], [0.031 - k * 0.003, y - 0.002]]); g.stroke(); }); [-1, 1].forEach(function (s) { [[0.004, 0.008], [0.001, 0.001], [-0.002, -0.006]].forEach(function (q) { trait([[s * 0.049, EY + q[0]], [s * 0.058, EY + q[1]]]); g.stroke(); }); trait([[s * 0.016, -0.036], [s * 0.0235, -0.05], [s * 0.026, -0.062]]); g.stroke(); trait([[s * 0.02, EY - 0.0135], [s * 0.032, EY - 0.017], [s * 0.043, EY - 0.013]]); g.stroke(); }); g.filter = 'none'; }
+        if (f.age) { g.strokeStyle = 'rgba(70,32,18,' + (0.10 + f.age * 0.07) + ')'; g.lineWidth = 2; g.filter = 'blur(1px)'; [0.043, 0.051, 0.059].forEach(function (y, k) { trait([[-0.03 + k * 0.003, y - 0.002], [-0.012, y + 0.0012], [0.004, y], [0.02, y + 0.001], [0.031 - k * 0.003, y - 0.002]]); g.stroke(); }); [-1, 1].forEach(function (s) { [[0.004, 0.008], [0.001, 0.001], [-0.002, -0.006]].forEach(function (q) { trait([[s * 0.049, EY + q[0]], [s * 0.058, EY + q[1]]]); g.stroke(); }); trait([[s * 0.016, -0.036], [s * 0.0235, -0.05], [s * 0.026, -0.062]]); g.stroke(); trait([[s * 0.02, EY - 0.0135], [s * 0.032, EY - 0.017], [s * 0.043, EY - 0.013]]); g.stroke(); }); g.filter = 'none'; }
         // racine des poils (la barbe et les cheveux ont une base sombre, visible même de loin)
         var Q = 192, mc = canvas(Q), mg = mc.getContext('2d'), im = mg.createImageData(Q, Q), D = im.data, pr = new THREE.Color(pc).multiplyScalar(0.55).convertLinearToSRGB(), yy, xx;
         for (yy = 0; yy < Q; yy++) { var e = eDeV(1 - (yy + 0.5) / Q), ce = Math.cos(e), Y = RY * Math.sin(e), re = RX * ce * (1 - 0.27 * lisse(-0.012, -0.112, Y)); for (xx = 0; xx < Q; xx++) { var a2 = aDeU((xx + 0.5) / Q), k = (yy * Q + xx) * 4; D[k] = pr.r * 255; D[k + 1] = pr.g * 255; D[k + 2] = pr.b * 255; D[k + 3] = 225 * pilosite(Math.sin(a2) * re, Y, 0.0925 * Math.cos(a2) * ce, f); } }
@@ -193,10 +193,10 @@
         var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.flipY = false; return std({ map: t, roughness: 0.08 });
       }), 0, 0, 0, g); q.rotation.x = PI / 2;
       // paupières (la supérieure pivote pour cligner), cils
-      var R2 = r * 1.075, h = j ? 0.0060 : 0.0051 - (f.age || 0) * 0.0004, a1 = Math.acos(h / R2), a2 = Math.acos((j ? 0.0060 : 0.0054) / R2), up = new THREE.Group(); up.userData.only = 'paupiere'; g.add(up);
+      var R2 = r * 1.075, h = j ? 0.0064 : 0.0061 - (f.age || 0) * 0.0003, a1 = Math.acos(h / R2), a2 = Math.acos((j ? 0.0060 : 0.0054) / R2), up = new THREE.Group(); up.userData.only = 'paupiere'; g.add(up);
       m(new THREE.SphereGeometry(R2, 18, 6, 0, TAU, 0, a1), peauM, 0, 0, 0, up); q = m(new THREE.TorusGeometry(R2 * Math.sin(a1), 0.0006, 4, 20), M('cils', function () { return std({ color: '#1C100A', roughness: 1 }); }), 0, h, 0, up); q.rotation.x = PI / 2;
       q = m(new THREE.SphereGeometry(R2, 18, 6, 0, TAU, 0, a2), peauM, 0, 0, 0, g); q.rotation.x = PI;
-      up.rotation.x = 0.04; lids.push(up);
+      up.rotation.x = 0.04; up.rotation.z = -s * 0.13; lids.push(up);
     }
     function oreille(s, peauM, parent) {
       var g = new THREE.Group(); g.position.set(s * 0.0715, -0.004, -0.008); g.rotation.set(0.1, s * 0.42, s * -0.08); parent.add(g);

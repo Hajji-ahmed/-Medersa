@@ -717,7 +717,6 @@
   };
   var MODE_KEY = 'talib-visite-vue';
   var mode = 'photo';
-  try { mode = localStorage.getItem(MODE_KEY) || 'photo'; } catch (e) { /* ignore */ }
   var pv = { pan: 0, min: 0, drag: null };
   function photoById(id) { for (var i = 0; i < PHOTOS.length; i++) if (PHOTOS[i].id === id) return PHOTOS[i]; return null; }
   function viewOf(id) { var v = VIEWS[id]; return v && photoById(v.photo) ? v : null; }
@@ -735,7 +734,8 @@
     b.setAttribute('aria-pressed', p);
     b.title = p ? _('Voir la reconstitution en 3D') : _('Voir la vraie photo du lieu');
   }
-  $('#btn-mode').onclick = function () { stopTour(); setMode(photoActive() ? '3d' : 'photo'); };
+  // « Vue 3D » : la visite 3D relevée sur les photos (visite3d.html), au même endroit
+  $('#btn-mode').onclick = function () { stopTour(); if (photoActive()) location.href = 'visite3d.html#' + nodeId; else setMode('photo'); };
 
   function layoutPhoto() {
     var v = viewOf(nodeId); if (!v) return;

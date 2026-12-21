@@ -21,13 +21,13 @@ Les photos réelles de la visite 3D viennent de [Wikimedia Commons](https://comm
 | `assets/img/photos/cellules-des-etudiants-a-la-medersa-de-sale.jpg` | etages | Ismael zniber | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cellules_des_%C3%A9tudiants_%C3%A0_la_m%C3%A9dersa_de_sal%C3%A9.jpg) |
 | `assets/img/photos/cellules-medersa-sale.jpg` | cellule | Ismael zniber | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cellules_m%C3%A9dersa_sal%C3%A9.jpg) |
 
-## Textures de « Marcher dans la médersa »
+## Autres textures
 
-Les textures de `assets/img/tex/` sont découpées (et parfois répétées en miroir) dans ces mêmes photos : `portail.jpg` et `auvent.jpg` (R Prazeres, CC BY-SA 4.0), `stuc.jpg` et `cedre-frise.jpg` (Ismael Zniber, *Détails arabesques salé*, CC BY-SA 3.0), `plafond.jpg` (Ismael Zniber, *Déco plafond médersa de salé*, CC BY-SA 3.0), `plaque.jpg` (Ismael Zniber, *Stèle médersa salé*, CC BY-SA 3.0). Comme œuvres dérivées, elles restent sous la même licence CC BY-SA.
+`assets/img/tex/stuc.jpg` et `cedre-frise.jpg` (Ismael Zniber, *Détails arabesques salé*), `plafond.jpg` (Ismael Zniber, *Déco plafond médersa de salé*) et `plaque.jpg` (Ismael Zniber, *Stèle médersa salé*) sont découpées (et parfois répétées) dans ces mêmes photos. Comme œuvres dérivées, elles restent sous licence CC BY-SA 3.0.
 
-## Architecture du jeu 3D (« Talib 1341 », édition Web)
+## Architecture 3D : le jeu et « Marcher dans la médersa »
 
-Les façades, le sol et les parois du jeu sont des **relevés** tirés des photos ci-dessus : perspective redressée, mise à l'échelle en mètres, teintes accordées, parties cachées (baies, objets et panneaux modernes) complétées à partir des zones voisines. Le volume (arcs, consoles, modillons, niches) est modélisé d'après les contours lus sur ces mêmes photos et sur le plan de 1921 (`assets/js/medersa-reelle.js`).
+Les façades, le sol et les parois du jeu et de la visite 3D sont des **relevés** tirés des photos ci-dessus : perspective redressée, mise à l'échelle en mètres, teintes accordées, parties cachées (baies, objets et panneaux modernes) complétées à partir des zones voisines. Le volume (arcs, consoles, modillons, niches) est modélisé d'après les contours lus sur ces mêmes photos et sur le plan de 1921 (`assets/js/medersa-reelle.js`).
 
 | Fichier (`assets/img/tex/`) | Photo d'origine | Auteur |
 |---|---|---|
@@ -38,7 +38,7 @@ Les façades, le sol et les parois du jeu sont des **relevés** tirés des photo
 | `cour-galerie.webp` | Architecture hispano mauresque de la médersa de Salé | Ismael Zniber |
 | `salle-mihrab.webp`, `salle-etoile.webp` | Inside Meridine Medrassa of Salé (claustras : DSCF6645) | Anass Sedrati, R Prazeres |
 | `porte-cellule.webp` | Cellules des étudiants à la médersa de salé | Ismael Zniber |
-| `rue-portail.webp`, `rue-rive.webp`, `rue-pierre.webp` | Salé Madrasa DSCF6823 | R Prazeres |
+| `rue-portail.webp`, `rue-rive.webp`, `rue-pierre.webp`, `rue-panneau.webp` | Salé Madrasa DSCF6823 | R Prazeres |
 | `rue-fontaine.webp`, `rue-enduit.webp`, `rue-chaux.webp` | Salé Madrasa DSCF6825 | R Prazeres |
 
 Ces œuvres dérivées sont sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) (celles tirées des seules photos d'Ismael Zniber : [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)). Les mosaïques des colonnes, les lambris et les plafonds sont redessinés d'après les photos.

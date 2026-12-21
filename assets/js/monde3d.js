@@ -634,7 +634,7 @@ window.TALIB = window.TALIB || {};
     bronze: function () { return M('bronze', function () { return std({ color: '#A57E3C', roughness: 0.35, metalness: 0.85 }); }); },
     gold: function () { return M('gold', function () { return std({ color: '#D9B04A', roughness: 0.25, metalness: 1 }); }); },
     water: function () { return M('water', function () { return std({ color: '#2C6E6A', roughness: 0.05, metalness: 0.15, bumpMap: txRipple(), bumpScale: 0.004 }); }); },
-    awning: function () { return M('awning', function () { return std({ color: '#9A4A36', roughness: 0.95, side: THREE.DoubleSide }); }); },
+    awning: function () { return M('awning', function () { return std({ color: '#7E4B38', roughness: 0.95, side: THREE.DoubleSide }); }); },
     // chaux et enduit : grain relevé sur la vraie façade (assets/img/tex/rue-chaux.webp)
     limeWall: function () { return M('limeW', function () { var t = photoTile('assets/img/tex/rue-chaux.webp', 2.6, 1.5); return std({ map: t, bumpMap: t, bumpScale: 0.012, color: '#F3EDE4' }); }); },
     limeWarm: function () { return M('limeWarm', function () { var t = photoTile('assets/img/tex/rue-chaux.webp', 2.9, 1.7); return std({ map: t, bumpMap: t, bumpScale: 0.012, color: '#EBD9C0' }); }); },
@@ -762,8 +762,44 @@ window.TALIB = window.TALIB || {};
   }
 
 
+  // Outils de construction autour d'un groupe racine : partagés par le jeu et la visite 3D (medersa3d.js)
+  function outils(racine) {
+    function add(o, parent) { (parent || racine).add(o); return o; }
+    function mesh(geo, mat, x, y, z, ry, parent) {
+      var m = new THREE.Mesh(geo, mat);
+      m.position.set(x || 0, y || 0, z || 0);
+      if (ry) m.rotation.y = ry;
+      m.castShadow = m.receiveShadow = true;
+      return add(m, parent);
+    }
+    function box(w, h, d, mat, x, y, z, ry, parent) { return mesh(boxGeo(w, h, d), mat, x, y + h / 2, z, ry, parent); }
+    // Ombres de contact (pied des murs, sous les colonnes) : elles posent le décor sur le sol.
+    function aoMat(k, t, op) { return M(k + op, function () { return new THREE.MeshBasicMaterial({ color: '#000000', map: t, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }); }
+    function decal(geo, mat, parent) { var m = new THREE.Mesh(geo, mat); m.raycast = function () {}; m.renderOrder = 1; m.rotation.order = 'YXZ'; return add(m, parent); }
+    // bande sombre au sol devant un mur ; (x, z) : pied du mur ; ry : le mur regarde vers (sin ry, cos ry)
+    function aoFloor(len, depth, x, y, z, ry, parent, op) {
+      ry = ry || 0;
+      var m = decal(new THREE.PlaneGeometry(len, depth), aoMat('aoF', txAO(), op || 0.45), parent);
+      m.rotation.set(-Math.PI / 2, ry, 0); m.position.set(x + Math.sin(ry) * depth / 2, y + 0.004, z + Math.cos(ry) * depth / 2);
+      return m;
+    }
+    // assombrissement du bas d'un mur
+    function aoWall(len, hgt, x, y, z, ry, parent, op) {
+      ry = ry || 0;
+      var m = decal(new THREE.PlaneGeometry(len, hgt), aoMat('aoW', txAO(), op || 0.35), parent);
+      m.rotation.set(0, ry, Math.PI); m.position.set(x + Math.sin(ry) * 0.006, y + hgt / 2, z + Math.cos(ry) * 0.006);
+      return m;
+    }
+    function aoDisc(r, x, y, z, parent, op) {
+      var m = decal(new THREE.CircleGeometry(r, 24), aoMat('aoD', txAODisc(), op || 0.5), parent);
+      m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(x, y + 0.004, z);
+      return m;
+    }
+    return { M: M, once: once, std: std, canvas: canvas, rng: rng, jitter: jitter, MAT: MAT, add: add, mesh: mesh, box: box, aoFloor: aoFloor, aoWall: aoWall, aoDisc: aoDisc, fusionner: fusionner };
+  }
+
   // Personnages : assets/js/personnages.js
-  var figure = T.personnages({ M: M, once: once, std: std, canvas: canvas, rng: rng, MAT: MAT, FIG: FIG, fusionner: fusionner }).figure;
+  var figure = T.personnages && T.personnages({ M: M, once: once, std: std, canvas: canvas, rng: rng, MAT: MAT, FIG: FIG, fusionner: fusionner }).figure;
 
   /* ================================================================== */
   /* Le monde                                                            */
@@ -808,15 +844,7 @@ window.TALIB = window.TALIB || {};
 
     /* ---------- construction ---------- */
 
-    function add(o, parent) { (parent || world).add(o); return o; }
-    function mesh(geo, mat, x, y, z, ry, parent) {
-      var m = new THREE.Mesh(geo, mat);
-      m.position.set(x || 0, y || 0, z || 0);
-      if (ry) m.rotation.y = ry;
-      m.castShadow = m.receiveShadow = true;
-      return add(m, parent);
-    }
-    function box(w, h, d, mat, x, y, z, ry, parent) { return mesh(boxGeo(w, h, d), mat, x, y + h / 2, z, ry, parent); }
+    var OU = outils(world), add = OU.add, mesh = OU.mesh, box = OU.box, aoFloor = OU.aoFloor, aoWall = OU.aoWall, aoDisc = OU.aoDisc;
     function floor(w, d, mat, x, y, z, parent) { var m = mesh(planeGeo(w, d), mat, x, y, z, 0, parent); m.rotation.x = -Math.PI / 2; m.castShadow = false; return m; }
     function ceil(w, d, mat, x, y, z, parent) { var m = mesh(planeGeo(w, d), mat, x, y, z, 0, parent); m.rotation.x = Math.PI / 2; return m; }
     function panel(w, h, mat, x, y, z, ry, parent) { var m = mesh(planeGeo(w, h), mat, x, y + h / 2, z, ry, parent); return m; }
@@ -861,28 +889,6 @@ window.TALIB = window.TALIB || {};
       }
     }
 
-    // Ombres de contact (pied des murs, sous les colonnes) : elles posent le décor sur le sol.
-    function aoMat(k, t, op) { return M(k + op, function () { return new THREE.MeshBasicMaterial({ color: '#000000', map: t, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }); }
-    function decal(geo, mat, parent) { var m = new THREE.Mesh(geo, mat); m.raycast = function () {}; m.renderOrder = 1; m.rotation.order = 'YXZ'; return add(m, parent); }
-    // bande sombre au sol devant un mur ; (x, z) : pied du mur ; ry : le mur regarde vers (sin ry, cos ry)
-    function aoFloor(len, depth, x, y, z, ry, parent, op) {
-      ry = ry || 0;
-      var m = decal(new THREE.PlaneGeometry(len, depth), aoMat('aoF', txAO(), op || 0.45), parent);
-      m.rotation.set(-Math.PI / 2, ry, 0); m.position.set(x + Math.sin(ry) * depth / 2, y + 0.004, z + Math.cos(ry) * depth / 2);
-      return m;
-    }
-    // assombrissement du bas d'un mur
-    function aoWall(len, hgt, x, y, z, ry, parent, op) {
-      ry = ry || 0;
-      var m = decal(new THREE.PlaneGeometry(len, hgt), aoMat('aoW', txAO(), op || 0.35), parent);
-      m.rotation.set(0, ry, Math.PI); m.position.set(x + Math.sin(ry) * 0.006, y + hgt / 2, z + Math.cos(ry) * 0.006);
-      return m;
-    }
-    function aoDisc(r, x, y, z, parent, op) {
-      var m = decal(new THREE.CircleGeometry(r, 24), aoMat('aoD', txAODisc(), op || 0.5), parent);
-      m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(x, y + 0.004, z);
-      return m;
-    }
     // ruelle qui file au-delà d'un arc, éclairée par le ciel, avec une porte au fond
     function alley(x0, dir, zc, len) {
       len = len || 7; var xm = x0 + dir * len / 2, xe = x0 + dir * len;
@@ -933,7 +939,7 @@ window.TALIB = window.TALIB || {};
     /* ---------- lieux ---------- */
 
     // La médersa telle qu'elle est sur les photos (façades, colonnes, bassin, mihrab, cellules)
-    var REEL = T.medersaReelle({ M: M, once: once, std: std, mesh: mesh, canvas: canvas, rng: rng, jitter: jitter, MAT: MAT, add: add, box: box, aoDisc: aoDisc, aoWall: aoWall, aoFloor: aoFloor });
+    var REEL = T.medersaReelle(OU);
 
     setTimeout(REEL.precharge, 2500);
     var B = {};
@@ -1093,7 +1099,7 @@ window.TALIB = window.TALIB || {};
       glow('rgba(255,205,130,1)', 1.7, 0, 3.55, -2.35, 0.5);
       // nattes de jonc de la halqa, tapis du maître
       var nt = floor(3.9, 3.1, MAT.carpet(), 0, 0.014, -2.45); nt.receiveShadow = true;
-      box(1.4, 0.03, 1.0, M('tapisMaitre', function () { return std({ map: MAT.carpet().map, color: '#9A4438', roughness: 1 }); }), 0, 0.02, -3.6);
+      box(1.4, 0.03, 1.0, M('tapisMaitre', function () { return std({ map: MAT.carpet().map, color: '#84493E', roughness: 1 }); }), 0, 0.02, -3.6);
       return {
         walk: [[-HW, -D + 0.3, HW, 0.1], [-0.85, -0.6, 0.85, 1.0]],
         pass: { sortie: [-0.85, 0.45, 0.85, 1.0] },
@@ -1815,5 +1821,5 @@ window.TALIB = window.TALIB || {};
     };
   }
 
-  T.monde3d = { supported: supported, create: create, figure: figure }; // figure : aussi utile pour les essais
+  T.monde3d = { supported: supported, create: create, figure: figure, outils: outils }; // figure : aussi utile pour les essais
 })();
