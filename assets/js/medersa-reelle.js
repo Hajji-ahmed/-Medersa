@@ -208,7 +208,7 @@
       cedre: function () { return M('reel:cedre', function () { return std({ color: '#4E4842', roughness: 0.82, side: THREE.DoubleSide }); }); },
       portail: function () { return pm('portail', 'rue-portail', { bumpScale: 0.016, color: '#DACBB9' }); },
       auvent: function () { return pm('auvent', 'rue-portail', { bumpScale: 0.016, color: '#B8B0AC' }); },
-      rive: function () { return pm('rive', 'rue-rive', { side: THREE.DoubleSide }); },
+      rive: function () { return pm('riveAuvent', 'rue-rive', { side: THREE.DoubleSide }); },
       fontaine: function () { return pm('fontaine', 'rue-fontaine', { bumpScale: 0.02, color: '#DDD2C8' }); },
       pierre: function () { return pm('pierre', 'rue-pierre', { bumpScale: 0.02, color: '#D6C4B6', side: THREE.DoubleSide }, [3.2, 2.6]); },
       enduit: function () { return pm('enduit', 'rue-enduit', { bumpScale: 0.015, color: '#F0E4DC', side: THREE.DoubleSide }, [2.6, 1.5]); },
@@ -480,7 +480,7 @@
       var pos = [], idx = [], n = 20, H = [0, 0.5, 1.0, 1.55, 2.0, 2.3, 2.52, 2.7, 2.83, 2.92, 2.97], r0 = 0.52;
       H.forEach(function (y, j) { var r = y < 2.45 ? r0 : r0 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 2.45) / 0.525, 2))); for (var i = 0; i <= n; i++) { var a = Math.PI * i / n; pos.push(-Math.cos(a) * r, y, -0.12 - Math.sin(a) * r * 0.95); if (i < n && j < H.length - 1) { var b = j * (n + 1) + i; idx.push(b, b + 1, b + n + 1, b + 1, b + n + 2, b + n + 1); } } });
       var ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ng.setIndex(idx); proj(ng, uv[0], uv[1], uv[2], uv[3]); ng.computeVertexNormals(); mesh(ng, MM.mihrab(), 0, 0, 0, 0, g);
-      plan(1.1, 0.7, damier(), 0, 0.012, -0.36, -Math.PI / 2, 0, g).castShadow = false;
+      plan(1.1, 0.8, damier(), 0, 0.0045, -0.39, -Math.PI / 2, 0, g).castShadow = false;
       // colonnettes engagées de part et d'autre
       [-1, 1].forEach(function (s) { mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.98, 12), M('reel:colonnette', function () { return std({ color: '#C2B195', roughness: 0.7 }); }), s * 0.5, 0.99, 0.02, 0, g); });
       return g;

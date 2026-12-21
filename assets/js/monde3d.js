@@ -592,70 +592,6 @@ window.TALIB = window.TALIB || {};
       var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
     });
   }
-  // Visage simple peint sur la sphère de la tête (face vers +z).
-  // Visage peint (sphère : le devant est à u = 0,25) : yeux, sourcils, nez, lèvres, barbe.
-  function txFace(skin, beard, young) {
-    return once('face2' + skin + beard + (young ? 'y' : ''), function () {
-      var W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d'), cx = W * 0.25, cy = H * 0.5, R = rng(7);
-      var base = new THREE.Color(skin), dark = base.clone().multiplyScalar(0.72), light = base.clone().lerp(new THREE.Color('#FFE3C8'), 0.25);
-      g.fillStyle = skin; g.fillRect(0, 0, W, H);
-      // modelé : joues plus claires, tempes et dessous du visage plus sombres
-      var sh = g.createRadialGradient(cx, cy + 6, 8, cx, cy + 6, 90);
-      sh.addColorStop(0, '#' + light.getHexString()); sh.addColorStop(0.55, skin); sh.addColorStop(1, '#' + dark.getHexString());
-      g.fillStyle = sh; g.fillRect(cx - 128, 0, 256, H);
-      [-1, 1].forEach(function (sd) { var b = g.createRadialGradient(cx + sd * 30, cy + 22, 2, cx + sd * 30, cy + 22, 22); b.addColorStop(0, 'rgba(190,80,60,.16)'); b.addColorStop(1, 'rgba(190,80,60,0)'); g.fillStyle = b; g.fillRect(cx + sd * 30 - 22, cy, 44, 44); });
-      // orbites
-      [-1, 1].forEach(function (sd) { var o = g.createRadialGradient(cx + sd * 19, cy - 3, 2, cx + sd * 19, cy - 3, 17); o.addColorStop(0, 'rgba(60,30,15,.28)'); o.addColorStop(1, 'rgba(60,30,15,0)'); g.fillStyle = o; g.fillRect(cx + sd * 19 - 17, cy - 20, 34, 34); });
-      // yeux : blanc, iris, pupille, reflet, paupière
-      [-1, 1].forEach(function (sd) {
-        var ex = cx + sd * 19, ey = cy - 2;
-        g.fillStyle = '#F3EDE4'; g.beginPath(); g.ellipse(ex, ey, 8.5, 4.4, 0, 0, TAU); g.fill();
-        g.fillStyle = '#4A2E1A'; g.beginPath(); g.arc(ex, ey + 0.4, 4.2, 0, TAU); g.fill();
-        g.fillStyle = '#120A05'; g.beginPath(); g.arc(ex, ey + 0.4, 2, 0, TAU); g.fill();
-        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(ex + 1.4, ey - 1, 1, 0, TAU); g.fill();
-        g.strokeStyle = '#2A170C'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(ex, ey + 1.2, 9, 5.6, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
-        g.strokeStyle = 'rgba(70,35,20,.35)'; g.lineWidth = 1; g.beginPath(); g.ellipse(ex, ey - 1, 9, 6, 0, Math.PI * 0.12, Math.PI * 0.88); g.stroke();
-        // sourcil
-        g.strokeStyle = beard || '#24160D'; g.lineCap = 'round';
-        for (var k = 0; k < 7; k++) { g.lineWidth = 1.6; g.beginPath(); var bx = ex - sd * 9 + sd * k * 2.6; g.moveTo(bx, ey - 10 - Math.sin(k / 6 * Math.PI) * 2.5); g.lineTo(bx + sd * 3, ey - 12 - Math.sin(k / 6 * Math.PI) * 3); g.stroke(); }
-      });
-      // nez : arête et narines
-      g.fillStyle = 'rgba(70,35,18,.22)'; g.beginPath(); g.moveTo(cx - 3, cy + 2); g.lineTo(cx - 6, cy + 18); g.lineTo(cx + 6, cy + 18); g.lineTo(cx + 3, cy + 2); g.fill();
-      g.fillStyle = 'rgba(50,22,10,.55)'; [-1, 1].forEach(function (sd) { g.beginPath(); g.ellipse(cx + sd * 4, cy + 19, 2.4, 1.3, 0, 0, TAU); g.fill(); });
-      // lèvres
-      g.fillStyle = '#' + base.clone().lerp(new THREE.Color('#8A3B2E'), 0.55).getHexString();
-      g.beginPath(); g.moveTo(cx - 11, cy + 30); g.quadraticCurveTo(cx - 4, cy + 26, cx, cy + 28); g.quadraticCurveTo(cx + 4, cy + 26, cx + 11, cy + 30); g.quadraticCurveTo(cx, cy + 32, cx - 11, cy + 30); g.fill();
-      g.fillStyle = '#' + base.clone().lerp(new THREE.Color('#A54E3E'), 0.45).getHexString();
-      g.beginPath(); g.moveTo(cx - 10, cy + 30.5); g.quadraticCurveTo(cx, cy + 38, cx + 10, cy + 30.5); g.quadraticCurveTo(cx, cy + 32.5, cx - 10, cy + 30.5); g.fill();
-      g.strokeStyle = 'rgba(60,20,12,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - 10, cy + 30.5); g.quadraticCurveTo(cx, cy + 32, cx + 10, cy + 30.5); g.stroke();
-      // cheveux courts au-dessus du front, sur les côtés et derrière
-      var hair = beard || '#1E140C';
-      g.fillStyle = hair; g.fillRect(0, 0, W, cy - 36);                       // haut du crâne
-      [-1, 1].forEach(function (sd) {                                          // tempes et nuque, bords adoucis
-        var x0 = cx + sd * 74, gr = g.createLinearGradient(x0, 0, x0 + sd * 26, 0);
-        gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, hair);
-        g.fillStyle = gr; g.fillRect(Math.min(x0, x0 + sd * 26), 0, 26, cy + 6);
-      });
-      g.fillStyle = hair; g.fillRect(cx + 100, 0, W - cx - 228, cy + 16);
-      // barbe et moustache : traits de poils
-      if (beard && !young) {
-        g.strokeStyle = beard; g.lineCap = 'round';
-        for (var i = 0; i < 2600; i++) {
-          // barbe qui suit la mâchoire : des tempes au menton, sous la bouche
-          var x = cx + (R() - 0.5) * 132, y = cy + 10 + R() * 64, dx = (x - cx) / 66, top = cy + 14 + 22 * (1 - Math.abs(dx));
-          if (dx * dx + Math.pow((y - (cy + 40)) / 36, 2) > 1 || y < top) continue;
-          if (Math.abs(x - cx) < 13 && y < cy + 36) continue; // bouche dégagée
-          g.lineWidth = 1 + R(); g.globalAlpha = 0.55 + R() * 0.45;
-          g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 2, y + 3 + R() * 4); g.stroke();
-        }
-        for (var m = 0; m < 160; m++) { var mx = cx + (R() - 0.5) * 26, my = cy + 23 + R() * 4; g.lineWidth = 1.2; g.globalAlpha = 0.8; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + (mx < cx ? -3 : 3), my + 3); g.stroke(); }
-        g.globalAlpha = 1;
-      }
-      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
-    });
-  }
-
-
   /* ================================================================== */
   /* Matériaux                                                          */
   /* ================================================================== */
@@ -774,129 +710,60 @@ window.TALIB = window.TALIB || {};
   /* Personnages                                                         */
   /* ================================================================== */
 
+  // robe et raies de laine, longueur de barbe (m), âge (rides)
   var FIG = {
-    player: { robe: '#8A5D35', skin: '#B98760', head: 'cap', cap: '#EFE8DA', h: 1.7 },
-    nour: { robe: '#2F6B52', skin: '#C08A5E', head: 'cap', cap: '#F1EBDD', beard: '#2A1D14', h: 1.72, item: 'scroll' }, // Idriss, talib plus âgé
-    maalem: { robe: '#4E6B78', skin: '#A8744B', head: 'turban', cap: '#ECE4D2', beard: '#3A2A20', apron: '#8A6440', h: 1.72, item: 'hammer' },
-    maitre: { robe: '#F0EBE0', skin: '#B98760', head: 'turban', cap: '#FFFFFF', beard: '#E2DDD3', pose: 'seated', h: 1.72, item: 'book' },
-    eleve: { robe: '#8A6A4A', skin: '#C08A5E', head: 'cap', cap: '#EFE8DA', pose: 'seated', h: 1.55, item: 'tablet' },
-    gardien: { robe: '#6B4A2E', skin: '#A8744B', head: 'hood', beard: '#2A1D14', h: 1.76, item: 'staff' },
-    marchand: { robe: '#B5793A', skin: '#B07D55', head: 'turban', cap: '#E8DDC6', beard: '#3A2A20', h: 1.7 },
-    nadhir: { robe: '#E2D8C2', cloak: '#4F4033', skin: '#B98760', head: 'turban', cap: '#FFFFFF', beard: '#4A3A30', h: 1.7, item: 'register' },
-    muwaqqit: { robe: '#2E3F6B', skin: '#B07D55', head: 'turban', cap: '#F4F0E6', beard: '#8C8478', h: 1.73 },
+    player: { robe: '#7C5C3C', raie: '#B99A70', skin: '#B98760', head: 'cap', cap: '#E9E1D0', h: 1.7 },
+    nour: { robe: '#3E5B49', raie: '#6E8A70', skin: '#BC8860', head: 'cap', cap: '#EDE6D6', beard: '#2A1D14', barbe: 0.017, h: 1.72, item: 'scroll' }, // Idriss, talib plus âgé
+    maalem: { robe: '#5B7079', raie: '#8295A0', skin: '#A8744B', head: 'turban', cap: '#E6DCC6', beard: '#3A2A20', barbe: 0.02, apron: '#7E5C3C', age: 1, h: 1.72, item: 'hammer' },
+    maitre: { robe: '#E9E2D3', raie: '#CFC2A8', skin: '#B98760', head: 'turban', cap: '#F4F0E8', beard: '#DAD4C9', barbe: 0.052, age: 2, pose: 'seated', h: 1.72, item: 'book' },
+    eleve: { robe: '#8A6A4A', skin: '#C08A5E', head: 'cap', cap: '#E9E1D0', pose: 'seated', h: 1.55, item: 'tablet' },
+    gardien: { robe: '#71543A', raie: '#A98D66', force: 0.6, skin: '#A8744B', head: 'hood', beard: '#2A1D14', barbe: 0.022, age: 1, h: 1.76, item: 'staff' },
+    marchand: { robe: '#D3BD97', raie: '#7C5B38', force: 0.75, skin: '#B07D55', head: 'turban', cap: '#DCCFB2', beard: '#3A2A20', barbe: 0.018, h: 1.7 }, // djellaba rayée, comme sur la photo de l'entrée
+    nadhir: { robe: '#DDD3BD', raie: '#BDAE8E', cloak: '#54443A', skin: '#B98760', head: 'turban', cap: '#F1ECE2', beard: '#574942', barbe: 0.032, age: 1, h: 1.7, item: 'register' },
+    muwaqqit: { robe: '#36466A', raie: '#5D6E92', skin: '#B07D55', head: 'turban', cap: '#EEE9DE', beard: '#9A9288', barbe: 0.036, age: 2, h: 1.73 },
   };
   function cloth(color) { return std({ color: color, map: txFabric(), roughness: 0.95 }); }
-  // Personnage : djellaba (capuchon dans le dos, larges manches), bras pliés, mains, babouches,
-  // tête modelée (menton, nez, oreilles), visage peint, barbe en volume.
-  function figure(who, override) {
-    var f = Object.assign({}, FIG[who] || FIG.nour, override || {}), g = new THREE.Group(), seated = f.pose === 'seated';
-    var s = f.h / 1.7, robeM = cloth(f.robe), skinM = std({ color: f.skin, roughness: 0.62 });
-    var young = who === 'eleve' || who === 'player';
-    function V(x, y, z) { return new THREE.Vector3(x * s, y * s, z * s); }
-    function limb(a, b, r0, r1, mat) {
-      var dir = b.clone().sub(a), len = dir.length();
-      var m = new THREE.Mesh(new THREE.CylinderGeometry(r1 * s, r0 * s, len, 14), mat);
-      m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); g.add(m); return m;
-    }
-    function joint(p, r, mat) { var m = new THREE.Mesh(new THREE.SphereGeometry(r * s, 12, 10), mat); m.position.copy(p); g.add(m); return m; }
-    function hand(p, dir) { // paume aplatie et pouce
-      var h = new THREE.Group(), palm = new THREE.Mesh(new THREE.SphereGeometry(0.045 * s, 12, 10), skinM); palm.scale.set(0.8, 1.35, 0.42); h.add(palm);
-      var th = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.012 * s, 0.035 * s, 4, 8) : new THREE.CylinderGeometry(0.012 * s, 0.012 * s, 0.05 * s, 8), skinM);
-      th.position.set(0.03 * s, 0.01 * s, 0.015 * s); th.rotation.z = 0.6; h.add(th);
-      h.position.copy(p); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize()); g.add(h); return h;
-    }
-    var hy, hr = 0.104 * s, arms = [null, null];
-    // Regroupe les pièces ajoutées depuis l'indice k0 dans un groupe qui pivote en « pivot » (épaule, cou).
-    function regroup(k0, pivot) {
-      var grp = new THREE.Group(); grp.position.copy(pivot);
-      g.children.slice(k0).forEach(function (o) { g.remove(o); o.position.sub(pivot); grp.add(o); });
-      g.add(grp); return grp;
-    }
-    if (!seated) {
-      // djellaba : épaules, poitrine, taille, ourlet ; section ovale (plus large que profonde)
-      var prof = [[0.001, 0.02], [0.3, 0.02], [0.295, 0.08], [0.265, 0.42], [0.225, 0.86], [0.205, 1.06], [0.215, 1.24], [0.225, 1.32], [0.19, 1.39], [0.11, 1.43], [0.065, 1.445], [0.001, 1.445]];
-      var robe = new THREE.Mesh(new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0] * s, p[1] * s); }), 36), robeM);
-      robe.scale.z = 0.74; g.add(robe);
-      if (f.cloak) { var ck = new THREE.Mesh(new THREE.LatheGeometry(prof.slice(2, 9).map(function (p) { return new THREE.Vector2(p[0] * s * 1.07, p[1] * s); }), 30, -Math.PI * 0.55, Math.PI * 1.1), cloth(f.cloak)); ck.rotation.y = Math.PI; ck.scale.z = 0.78; g.add(ck); }
-      if (f.apron) { var ap = new THREE.Mesh(planeGeo(0.36, 0.7), std({ color: f.apron, roughness: 0.9, side: THREE.DoubleSide })); ap.position.set(0, 0.6 * s, 0.215 * s); ap.rotation.x = -0.05; g.add(ap); }
-      // ceinture de tissu
-      var belt = new THREE.Mesh(new THREE.TorusGeometry(0.205 * s, 0.022 * s, 8, 28), std({ color: new THREE.Color(f.robe).multiplyScalar(0.6), roughness: 0.9 })); belt.rotation.x = Math.PI / 2; belt.scale.y = 0.74; belt.position.y = 1.02 * s; g.add(belt);
-      // capuchon de la djellaba, rabattu dans le dos
-      if (f.head !== 'hood') { var qob = new THREE.Mesh(new THREE.ConeGeometry(0.11 * s, 0.32 * s, 14, 1, true), std({ color: f.robe, map: txFabric(), roughness: 0.95, side: THREE.DoubleSide })); qob.position.set(0, 1.27 * s, -0.17 * s); qob.rotation.x = Math.PI - 0.25; qob.scale.z = 0.5; g.add(qob); }
-      // babouches
-      [-1, 1].forEach(function (sd) { var b = new THREE.Mesh(new THREE.SphereGeometry(0.06 * s, 12, 8), std({ color: young ? '#D9B44A' : '#E2C46A', roughness: 0.6 })); b.scale.set(0.75, 0.42, 1.6); b.position.set(sd * 0.085 * s, 0.025 * s, 0.13 * s); g.add(b); });
-      // bras : épaule → coude → poignet, manches larges
-      [-1, 1].forEach(function (sd) {
-        var sh2 = V(sd * 0.205, 1.31, 0), el = V(sd * 0.265, 1.06, 0.03), wr = f.item && sd > 0 ? V(sd * 0.25, 0.86, 0.15) : V(sd * 0.2, 0.86, 0.16);
-        var k0 = g.children.length;
-        limb(sh2, el, 0.072, 0.066, robeM); joint(el, 0.067, robeM);
-        var cuff = el.clone().lerp(wr, 0.82);
-        limb(el, cuff, 0.068, 0.088, robeM);
-        hand(wr, wr.clone().sub(el));
-        arms[sd > 0 ? 1 : 0] = regroup(k0, sh2);
+  // Décor fixe : les éléments qui partagent la même matière sont réunis en un seul objet. L'image est la
+  // même, avec beaucoup moins d'appels de dessin (petits ordinateurs, tablettes).
+  function fusionner(root) {
+    root.updateMatrixWorld(true);
+    var inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), lots = {}, m4 = new THREE.Matrix4(), n3 = new THREE.Matrix3(), v = new THREE.Vector3();
+    (function voir(o) {   // « only » : pièce animée ou qui apparaît plus tard, laissée à part avec ses enfants
+      if (o.userData.only || !o.visible) return;
+      o.children.forEach(voir);
+      if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
+      var a = o.geometry.attributes, ombre = o.renderOrder === 1 && o.material.isMeshBasicMaterial;   // ombre de contact posée à plat
+      if (!a.position || !a.normal || !a.uv || (!ombre && (o.renderOrder || o.material.transparent || Object.prototype.hasOwnProperty.call(o, 'raycast')))) return;
+      var k = [o.material.uuid, o.userData.hunt || '', o.castShadow, o.receiveShadow, ombre].join('|');
+      (lots[k] = lots[k] || []).push(o);
+    })(root);
+    Object.keys(lots).forEach(function (k) {
+      var l = lots[k]; if (l.length < 2) return;
+      var nv = 0, ni = 0; l.forEach(function (o) { var g = o.geometry, c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; });
+      var P1 = new Float32Array(nv * 3), N1 = new Float32Array(nv * 3), U1 = new Float32Array(nv * 2), I1 = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), b = 0, q = 0;
+      l.forEach(function (o) {
+        var g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, i, c = p.count;
+        m4.multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(m4);
+        for (i = 0; i < c; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(m4); P1[(b + i) * 3] = v.x; P1[(b + i) * 3 + 1] = v.y; P1[(b + i) * 3 + 2] = v.z;
+          v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize(); N1[(b + i) * 3] = v.x; N1[(b + i) * 3 + 1] = v.y; N1[(b + i) * 3 + 2] = v.z;
+          U1[(b + i) * 2] = u.getX(i); U1[(b + i) * 2 + 1] = u.getY(i);
+        }
+        if (g.index) for (i = 0; i < g.index.count; i++) I1[q++] = b + g.index.getX(i); else for (i = 0; i < c; i++) I1[q++] = b + i;
+        b += c;
       });
-      hy = 1.575 * s;
-    } else {
-      // assis en tailleur : buste, genoux croisés, bras vers le livre
-      var tp = [[0.001, 0.12], [0.24, 0.12], [0.235, 0.32], [0.215, 0.6], [0.23, 0.76], [0.2, 0.82], [0.11, 0.86], [0.001, 0.87]];
-      var torso = new THREE.Mesh(new THREE.LatheGeometry(tp.map(function (p) { return new THREE.Vector2(p[0] * s, p[1] * s); }), 30), robeM); torso.scale.z = 0.76; g.add(torso);
-      var lap = new THREE.Mesh(new THREE.SphereGeometry(0.42 * s, 24, 12), robeM); lap.scale.set(1, 0.32, 0.72); lap.position.set(0, 0.11 * s, 0.1 * s); g.add(lap);
-      [-1, 1].forEach(function (sd) { var k = new THREE.Mesh(new THREE.SphereGeometry(0.1 * s, 14, 10), robeM); k.scale.set(1.3, 0.75, 1); k.position.set(sd * 0.27 * s, 0.13 * s, 0.24 * s); g.add(k); });
-      if (f.head !== 'hood') { var qob2 = new THREE.Mesh(new THREE.ConeGeometry(0.1 * s, 0.28 * s, 14, 1, true), std({ color: f.robe, map: txFabric(), roughness: 0.95, side: THREE.DoubleSide })); qob2.position.set(0, 0.66 * s, -0.16 * s); qob2.rotation.x = Math.PI - 0.25; qob2.scale.z = 0.5; g.add(qob2); }
-      [-1, 1].forEach(function (sd) {
-        var sh3 = V(sd * 0.2, 0.75, 0), el2 = V(sd * 0.25, 0.5, 0.1), wr2 = V(sd * 0.11, 0.44, 0.3);
-        limb(sh3, el2, 0.068, 0.064, robeM); joint(el2, 0.064, robeM);
-        limb(el2, el2.clone().lerp(wr2, 0.8), 0.066, 0.082, robeM);
-        hand(wr2, wr2.clone().sub(el2));
-      });
-      hy = 0.99 * s;
-    }
-    // cou et tête (crâne + mâchoire), oreilles, nez
-    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.043 * s, 0.05 * s, 0.11 * s, 12), skinM); neck.position.y = hy - hr - 0.03 * s; g.add(neck);
-    var h0 = g.children.length;
-    var faceM = std({ map: txFace(f.skin, f.beard, young), roughness: 0.62 });
-    // tête d'une seule pièce : le bas est allongé et affiné pour former mâchoire et menton
-    var hg = new THREE.SphereGeometry(hr, 36, 28), hp = hg.attributes.position;
-    for (var vi = 0; vi < hp.count; vi++) {
-      var vy = hp.getY(vi) / hr;
-      if (vy < 0) { var k = -vy; hp.setY(vi, hp.getY(vi) * (1 + 0.28 * k)); hp.setX(vi, hp.getX(vi) * (1 - 0.22 * k * k)); hp.setZ(vi, hp.getZ(vi) * (1 - 0.12 * k * k) + (hp.getZ(vi) > 0 ? 0.06 * hr * k : 0)); }
-    }
-    hg.computeVertexNormals();
-    var head = new THREE.Mesh(hg, faceM); head.position.y = hy; head.scale.set(0.9, 1.05, 1.0); g.add(head);
-    var nose = new THREE.Mesh(new THREE.SphereGeometry(hr, 12, 10), skinM); nose.scale.set(0.11, 0.2, 0.17); nose.position.set(0, hy - hr * 0.16, hr * 0.9); g.add(nose);
-    [-1, 1].forEach(function (sd) { var e = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.24, 10, 8), skinM); e.scale.set(0.45, 1, 0.7); e.position.set(sd * hr * 0.9, hy - hr * 0.02, -hr * 0.02); g.add(e); });
-    if (f.beard && !young) {
-      var bm = std({ color: f.beard, map: txFabric(), roughness: 1 }), bd = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.66, 20, 14, 0, TAU, Math.PI * 0.5, Math.PI * 0.5), bm);
-      bd.position.set(0, hy - hr * 0.72, hr * 0.3); bd.scale.set(0.95, 1.05, 0.85); g.add(bd);
-    }
-    // coiffes
-    var capM = std({ color: f.cap || '#EEE', map: txFabric(), roughness: 0.95 });
-    if (f.head === 'cap') { var cap = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.02, 24, 12, 0, TAU, 0, Math.PI * 0.36), capM); cap.position.y = hy + hr * 0.3; cap.scale.set(0.92, 1, 1.0); g.add(cap); }
-    if (f.head === 'turban') {
-      [0.58, 0.86].forEach(function (k, i) { var tb = new THREE.Mesh(new THREE.TorusGeometry(hr * (0.96 - i * 0.1), hr * 0.27, 12, 28), capM); tb.rotation.x = Math.PI / 2 + (i ? 0.14 : -0.12); tb.scale.set(0.92, 1, 1); tb.position.y = hy + hr * k; g.add(tb); });
-      var tc = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.94, 20, 10, 0, TAU, 0, Math.PI * 0.5), capM); tc.position.y = hy + hr * 0.82; tc.scale.set(0.9, 0.6, 0.98); g.add(tc);
-    }
-    if (f.head === 'hood') { var hd = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.38, 24, 16, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.62), robeM); hd.position.set(0, hy - 0.01, -0.02); g.add(hd); var hd2 = hd.clone(); hd2.material = std({ color: f.robe, roughness: 0.95, side: THREE.BackSide }); g.add(hd2); var tip = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.5, hr * 1.2, 12), robeM); tip.position.set(0, hy + hr * 1.25, -hr * 0.35); tip.rotation.x = -0.5; g.add(tip); }
-    // bouche (s'ouvre quand le personnage parle), posée sur le visage
-    var mouth = new THREE.Mesh(new THREE.CircleGeometry(hr * 0.13, 16), new THREE.MeshBasicMaterial({ color: '#3A140C' }));
-    mouth.position.set(0, hy - hr * 0.43, hr * 0.97); mouth.rotation.x = 0.28; mouth.scale.set(1.1, 0.08, 1); g.add(mouth);
-    var headG = regroup(h0, new THREE.Vector3(0, hy - hr * 0.95, 0));
-    // objets tenus
-    var it = null, rh = seated ? V(0.11, 0.44, 0.3) : (f.item ? V(0.25, 0.86, 0.15) : V(0.2, 0.86, 0.16));
-    if (f.item === 'scroll') { it = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.3, 12), MAT.paper()); it.position.copy(rh).add(V(0, -0.02, 0.04)); it.rotation.x = 0.4; }
-    if (f.item === 'staff') { it = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 1.75 * s, 8), MAT.cedarDark()); it.position.copy(rh); it.position.y = 0.87 * s; }
-    if (f.item === 'hammer') { it = new THREE.Group(); var hh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), MAT.cedarDark()); var hm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.035, 0.035), MAT.iron()); hm.position.y = 0.15; it.add(hh); it.add(hm); it.position.copy(V(-0.2, 0.86, 0.16)); }
-    if (f.item === 'book' || f.item === 'tablet' || f.item === 'register') {
-      it = new THREE.Mesh(new THREE.BoxGeometry(f.item === 'tablet' ? 0.26 : 0.24, f.item === 'tablet' ? 0.012 : 0.04, 0.18), f.item === 'tablet' ? MAT.cedar() : std({ color: f.item === 'register' ? '#5A2A1E' : '#7E2C22', roughness: 0.8 }));
-      if (seated) { it.position.set(0, 0.47 * s, 0.34 * s); it.rotation.x = -0.35; }
-      else { it.position.copy(V(0.18, 0.92, 0.2)); it.rotation.set(-0.5, 0, 0.2); }
-    }
-    if (it) { var hold = arms[it.position.x < 0 ? 0 : 1]; if (f.item === 'staff' || !hold || seated) g.add(it); else { it.position.sub(hold.position); hold.add(it); } } // l'objet suit la main de son côté
-    g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    mouth.castShadow = false;
-    g.userData = { head: hy, seated: seated, headG: headG, mouth: mouth, arms: arms };
-    return g;
+      var G = new THREE.BufferGeometry(), o0 = l[0], M1;
+      G.setAttribute('position', new THREE.BufferAttribute(P1, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N1, 3)); G.setAttribute('uv', new THREE.BufferAttribute(U1, 2)); G.setIndex(new THREE.BufferAttribute(I1, 1));
+      M1 = new THREE.Mesh(G, o0.material); M1.castShadow = o0.castShadow; M1.receiveShadow = o0.receiveShadow; M1.renderOrder = o0.renderOrder; M1.userData.hunt = o0.userData.hunt;
+      if (o0.renderOrder === 1) M1.raycast = function () {};
+      l.forEach(function (o) { o.parent.remove(o); o.geometry.dispose(); });
+      root.add(M1);
+    });
   }
+
+
+  // Personnages : assets/js/personnages.js
+  var figure = T.personnages({ M: M, once: once, std: std, canvas: canvas, rng: rng, MAT: MAT, FIG: FIG, fusionner: fusionner }).figure;
 
   /* ================================================================== */
   /* Le monde                                                            */
@@ -1131,8 +998,8 @@ window.TALIB = window.TALIB || {};
       door(1.3, 1.95, -0.8, 0, 2.595, Math.PI);
       panel(0.7, 0.9, MAT.lattice(), 2.4, 3.8, 2.59, Math.PI);
       archWall(6, 7.2, 0.6, [{ x: -0.2, w: 2.5, s: 2.7, rect: true }], MAT.limeWarm(), 8, 0, 2.9);
-      box(2.5, 2.7, 0.05, MAT.shade(), 7.8, 0, 4.9);
-      box(0.05, 2.7, 2, MAT.shade(), 6.55, 0, 3.9); box(0.05, 2.7, 2, MAT.shade(), 9.05, 0, 3.9);
+      box(2.5, 2.7, 0.05, MAT.rough(), 7.8, 0, 4.9);
+      box(0.05, 2.7, 2, MAT.rough(), 6.55, 0, 3.9); box(0.05, 2.7, 2, MAT.rough(), 9.05, 0, 3.9);
       ceil(2.5, 2, MAT.cedarDark(), 7.8, 2.7, 3.9);
       floor(2.5, 2, MAT.bejmat(), 7.8, 0.01, 3.9);
       box(2.3, 0.85, 0.5, MAT.cedar(), 7.8, 0, 2.55);
@@ -1226,7 +1093,7 @@ window.TALIB = window.TALIB || {};
       glow('rgba(255,205,130,1)', 1.7, 0, 3.55, -2.35, 0.5);
       // nattes de jonc de la halqa, tapis du maître
       var nt = floor(3.9, 3.1, MAT.carpet(), 0, 0.014, -2.45); nt.receiveShadow = true;
-      box(1.4, 0.03, 1.0, std({ color: '#7E2C22', roughness: 1 }), 0, 0.02, -3.6);
+      box(1.4, 0.03, 1.0, M('tapisMaitre', function () { return std({ map: MAT.carpet().map, color: '#9A4438', roughness: 1 }); }), 0, 0.02, -3.6);
       return {
         walk: [[-HW, -D + 0.3, HW, 0.1], [-0.85, -0.6, 0.85, 1.0]],
         pass: { sortie: [-0.85, 0.45, 0.85, 1.0] },
@@ -1484,6 +1351,11 @@ window.TALIB = window.TALIB || {};
         var open = talking ? 0.15 + 0.85 * Math.abs(Math.sin(t * 11 + ph) * Math.sin(t * 4.3 + ph * 2)) : 0.08;
         u.mouth.scale.y = lerp(u.mouth.scale.y, open, Math.min(1, dt * 18));
       }
+      if (u.lids && u.lids.length) {
+        if (n.cligne === undefined || t > n.cligne + 0.17) { if (n.cligne === undefined || t > n.cligne + 0.2) n.cligne = t + 1.6 + Math.random() * 3.6; }
+        var cl = t > n.cligne ? Math.sin(Math.min(1, (t - n.cligne) / 0.17) * Math.PI) : 0;
+        u.lids.forEach(function (l) { l.rotation.x = 0.04 + cl * 0.6; });
+      }
       if (u.headG) {
         var nod = talking ? Math.sin(t * 3.1 + ph) * 0.07 + 0.03 : (speaker === 'player' ? Math.max(0, Math.sin(t * 2.2)) * 0.09 : Math.sin(t * 0.7 + ph) * 0.02);
         var turn = talking ? Math.sin(t * 1.3 + ph) * 0.12 : Math.sin(t * 0.35 + ph) * 0.18;
@@ -1529,42 +1401,6 @@ window.TALIB = window.TALIB || {};
       s.scale.set(size, size, 1); s.renderOrder = 10; s.raycast = function () {};
       if (post) post.overlay(s);   // repère net, dessiné après l'occlusion
       return s;
-    }
-
-    // Décor fixe : les éléments qui partagent la même matière sont réunis en un seul objet. L'image est la
-    // même, avec beaucoup moins d'appels de dessin (petits ordinateurs, tablettes).
-    function fusionner(root) {
-      root.updateMatrixWorld(true);
-      var inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), lots = {}, m4 = new THREE.Matrix4(), n3 = new THREE.Matrix3(), v = new THREE.Vector3();
-      root.traverse(function (o) {
-        if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o.userData.only || !o.visible) return;
-        var a = o.geometry.attributes, ombre = o.renderOrder === 1 && o.material.isMeshBasicMaterial;   // ombre de contact posée à plat
-        if (!a.position || !a.normal || !a.uv || (!ombre && (o.renderOrder || o.material.transparent || Object.prototype.hasOwnProperty.call(o, 'raycast')))) return;
-        var k = [o.material.uuid, o.userData.hunt || '', o.castShadow, o.receiveShadow, ombre].join('|');
-        (lots[k] = lots[k] || []).push(o);
-      });
-      Object.keys(lots).forEach(function (k) {
-        var l = lots[k]; if (l.length < 2) return;
-        var nv = 0, ni = 0; l.forEach(function (o) { var g = o.geometry, c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; });
-        var P1 = new Float32Array(nv * 3), N1 = new Float32Array(nv * 3), U1 = new Float32Array(nv * 2), I1 = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), b = 0, q = 0;
-        l.forEach(function (o) {
-          var g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, i, c = p.count;
-          m4.multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(m4);
-          for (i = 0; i < c; i++) {
-            v.fromBufferAttribute(p, i).applyMatrix4(m4); P1[(b + i) * 3] = v.x; P1[(b + i) * 3 + 1] = v.y; P1[(b + i) * 3 + 2] = v.z;
-            v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize(); N1[(b + i) * 3] = v.x; N1[(b + i) * 3 + 1] = v.y; N1[(b + i) * 3 + 2] = v.z;
-            U1[(b + i) * 2] = u.getX(i); U1[(b + i) * 2 + 1] = u.getY(i);
-          }
-          if (g.index) for (i = 0; i < g.index.count; i++) I1[q++] = b + g.index.getX(i); else for (i = 0; i < c; i++) I1[q++] = b + i;
-          b += c;
-        });
-        var G = new THREE.BufferGeometry(), o0 = l[0], M1;
-        G.setAttribute('position', new THREE.BufferAttribute(P1, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N1, 3)); G.setAttribute('uv', new THREE.BufferAttribute(U1, 2)); G.setIndex(new THREE.BufferAttribute(I1, 1));
-        M1 = new THREE.Mesh(G, o0.material); M1.castShadow = o0.castShadow; M1.receiveShadow = o0.receiveShadow; M1.renderOrder = o0.renderOrder; M1.userData.hunt = o0.userData.hunt;
-        if (o0.renderOrder === 1) M1.raycast = function () {};
-        l.forEach(function (o) { o.parent.remove(o); o.geometry.dispose(); });
-        root.add(M1);
-      });
     }
 
     function load(id, ctx) {
@@ -1672,7 +1508,18 @@ window.TALIB = window.TALIB || {};
     }
     function angDiff(a, b) { var d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
     function distTo(o) { return Math.hypot(o.pos.x - P.x, o.pos.z - P.z); }
-    function faceTo(o) { var dx = o.pos.x - P.x, dz = o.pos.z - P.z; P.yaw = Math.atan2(-dx, -dz); }
+    // Se tourner vers l'objet ou la personne, en douceur. On vise le visage, placé au-dessus du cadre de dialogue.
+    var vise = null;
+    function faceTo(o) {
+      var dx = o.pos.x - P.x, dz = o.pos.z - P.z, d = Math.max(0.6, Math.hypot(dx, dz));
+      vise = { yaw: Math.atan2(-dx, -dz), pitch: o.npc ? Math.max(-0.75, Math.min(0.2, Math.atan2(o.npc.fig.userData.head - EYE, d) - 0.13)) : null, t: 0 };
+    }
+    function viser(dt) {
+      if (!vise) return;
+      vise.t += dt; var k = Math.min(1, dt * 7);
+      P.yaw += angDiff(P.yaw, vise.yaw) * k; if (vise.pitch !== null) P.pitch += (vise.pitch - P.pitch) * k;
+      if (vise.t > 0.9 || drag) vise = null;
+    }
     function approach(o) {
       var dx = o.pos.x - P.x, dz = o.pos.z - P.z, d = Math.hypot(dx, dz) || 1;
       walkTo = { x: o.pos.x - dx / d * Math.min(o.r * 0.55, 1.3), z: o.pos.z - dz / d * Math.min(o.r * 0.55, 1.3) };
@@ -1874,8 +1721,8 @@ window.TALIB = window.TALIB || {};
         var size = 160, rt = new THREE.WebGLRenderTarget(size, size, { encoding: THREE.sRGBEncoding });
         var ps = new THREE.Scene(); ps.background = new THREE.Color('#E8DAC0');
         var fig = figure(who, { pose: 'stand' }); ps.add(fig);
-        ps.add(new THREE.HemisphereLight('#FFFFFF', '#8A6A4A', 0.9));
-        var dl = new THREE.DirectionalLight('#FFF1DC', 1.4); dl.position.set(1.2, 2.4, 2.2); ps.add(dl);
+        ps.add(new THREE.HemisphereLight('#FFFFFF', '#8A6A4A', 0.62));
+        var dl = new THREE.DirectionalLight('#FFF1DC', 0.95); dl.position.set(1.2, 2.4, 2.2); ps.add(dl);
         var hy = fig.userData.head, pc = new THREE.PerspectiveCamera(24, 1, 0.1, 10);
         pc.position.set(0.22, hy + 0.04, 1.15); pc.lookAt(0, hy - 0.08, 0);
         var tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
@@ -1910,6 +1757,7 @@ window.TALIB = window.TALIB || {};
         camera.lookAt(ti.target[0], ti.target[1], ti.target[2]);
       } else {
         if (active) move(dt); else { walkTo = approachO = null; walking = false; }
+        viser(dt);
         updateFocus();
         camera.position.set(P.x, EYE + bob, P.z);
         camera.rotation.set(P.pitch, P.yaw, 0);

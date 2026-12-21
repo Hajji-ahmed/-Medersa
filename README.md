@@ -186,6 +186,7 @@ assets/
   js/lang/ar.js, en.js  traductions arabe et anglaise (interface + contenus)
   js/web.js             version Web (récit, dialogues, chronique, mini-jeux, journal, carte, mode 2D)
   js/monde3d.js         monde 3D du jeu Web (lieux, matières générées, lumière, personnages, déplacements)
+  js/personnages.js     personnages : visages modelés, barbes, turbans, djellabas à plis, mains
   js/medersa-reelle.js  architecture relevée sur les vraies photos (façades, colonnes, bassin, mihrab, portail, fontaine)
   js/rendu3d.js         rendu photographique commun (ombres d'angle, vignettage, reflets)
   js/web-art.js         décors et personnages de la version Web (SVG générés)
