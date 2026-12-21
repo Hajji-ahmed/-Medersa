@@ -375,7 +375,7 @@
   function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0 }, o)); }
   var MAT = {
     plaster: std({ map: TX.plaster() }),
-    stucco: std({ map: photoTex('assets/img/tex/stuc.jpg', [0.62, 1.1]), roughness: 0.85 }),
+    stucco: (function () { var t = photoTex('assets/img/tex/stuc.jpg', [0.62, 1.1]); return std({ map: t, bumpMap: t, bumpScale: 0.012, roughness: 0.85 }); })(),   // relief du stuc sculpté
     ochre: std({ map: TX.ochre() }),
     stone: std({ map: TX.stone() }),
     checker: std({ map: TX.checker(), roughness: 0.38 }),
@@ -385,8 +385,8 @@
     bejmat: std({ map: TX.bejmat(), roughness: 0.85 }),
     bejmatD: std({ map: TX.bejmat('#9A6B48', 17), roughness: 0.85 }),
     cedar: std({ map: TX.cedar(), roughness: 0.75 }),
-    frieze: std({ map: photoTex('assets/img/tex/cedre-frise.jpg', [6.4, 1]), roughness: 0.8 }),
-    ceiling: std({ map: photoTex('assets/img/tex/plafond.jpg', [2.6, 3.4]), roughness: 0.8 }),
+    frieze: (function () { var t = photoTex('assets/img/tex/cedre-frise.jpg', [6.4, 1]); return std({ map: t, bumpMap: t, bumpScale: 0.015, roughness: 0.8 }); })(),
+    ceiling: (function () { var t = photoTex('assets/img/tex/plafond.jpg', [2.6, 3.4]); return std({ map: t, bumpMap: t, bumpScale: 0.012, roughness: 0.8 }); })(),
     lattice: std({ map: TX.lattice(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 }),
     mat: std({ map: TX.mat(), roughness: 1 }),
     tiles: std({ map: TX.greenTile(), roughness: 0.3, metalness: 0.05 }),
@@ -404,7 +404,7 @@
     glass: new THREE.MeshStandardMaterial({ color: '#DDEBF2', transparent: true, opacity: 0.16, roughness: 0.1, metalness: 0, depthWrite: false, side: THREE.DoubleSide }),
     iron: std({ color: '#2A2724', roughness: 0.5, metalness: 0.5 }),
   };
-  function photoMat(url) { return std({ map: photoTex(url), roughness: 0.85 }); }
+  function photoMat(url) { var t = photoTex(url); return std({ map: t, bumpMap: t, bumpScale: 0.01, roughness: 0.85 }); }
 
   /* ------------------------------------------------------------------ */
   /* Géométrie                                                           */
@@ -980,7 +980,7 @@
 
   scene.background = TX.sky();
   scene.fog = new THREE.Fog('#DCE0DA', 120, 900);
-  scene.add(new THREE.HemisphereLight('#E4ECF4', '#8A7660', 0.62));
+  scene.add(new THREE.HemisphereLight('#E4ECF4', '#8A7660', 0.38));
   var sun = new THREE.DirectionalLight('#FFF1D8', 1.5);
   sun.position.set(6, 20, 9); sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
@@ -989,6 +989,8 @@
   sun.shadow.bias = -0.0004;
   scene.add(sun); scene.add(sun.target);
   scene.add(new THREE.AmbientLight('#FFFFFF', 0.12));
+  // rendu photographique (assets/js/rendu3d.js) : occlusion ambiante, vignettage, reflets du ciel
+  var post = T.rendu3d ? T.rendu3d.create(renderer, scene, camera, { scale: coarse ? 0.4 : 0.5, samples: coarse ? 8 : 12, radius: 1.0, intensity: 2.0 }) : null;
 
   /* ------------------------------------------------------------------ */
   /* Déplacement : zones praticables (inset des murs), colonnes, bassin  */
@@ -1126,7 +1128,7 @@
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, w / 2, h / 2 + 2, w - 40);
       });
       tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.repeat.set(1, 1);
-      if (!sg.sprite) { sg.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false })); sg.sprite.scale.set(1.3, 0.325, 1); sg.sprite.renderOrder = 11; sg.sprite.position.set(sg.p[0], sg.p[1], sg.p[2]); scene.add(sg.sprite); }
+      if (!sg.sprite) { sg.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false })); sg.sprite.scale.set(1.3, 0.325, 1); sg.sprite.renderOrder = 11; sg.sprite.position.set(sg.p[0], sg.p[1], sg.p[2]); scene.add(sg.sprite); if (post) post.overlay(sg.sprite); }
       if (sg.sprite.material.map) sg.sprite.material.map.dispose();
       sg.sprite.material.map = tx; sg.sprite.material.needsUpdate = true;
     });
@@ -1136,7 +1138,7 @@
     var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, depthTest: false, transparent: true }));
     sp.position.set(h.p[0], h.p[1], h.p[2]); sp.scale.set(0.42, 0.42, 1); sp.renderOrder = 10;
     if (/minaret|regreg|rabat/.test(h.id)) { sp.material.sizeAttenuation = false; sp.scale.set(0.05, 0.05, 1); }
-    sp.userData.info = h; h.sprite = sp; scene.add(sp);
+    sp.userData.info = h; h.sprite = sp; scene.add(sp); if (post) post.overlay(sp);
   });
 
   /* ------------------------------------------------------------------ */
@@ -1235,6 +1237,7 @@
   stage.addEventListener('pointercancel', function () { drag = null; });
 
   var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  ray.layers.enableAll();   // les points d'information sont sur la couche des repères (voir rendu3d.js)
   function pick(cx, cy) {
     ndc.set(cx / window.innerWidth * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
@@ -1246,7 +1249,7 @@
     if (standAt(p.x, p.z, p.y) || standAt(p.x, p.z, me.y)) { target = { x: p.x, z: p.z }; showRing(p); }
   }
   var ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 32), new THREE.MeshBasicMaterial({ color: '#F2D58A', transparent: true, opacity: 0.9, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+  ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring); if (post) post.overlay(ring);
   function showRing(p) { ring.position.set(p.x, p.y + 0.02, p.z); ring.visible = true; ring.userData.t = performance.now(); }
 
   var KEYMAP = { KeyW: 'f', KeyZ: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyQ: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'run', ShiftRight: 'run' };
@@ -1387,6 +1390,7 @@
   }
   window.addEventListener('resize', resize); resize();
 
+  if (T.rendu3d) T.rendu3d.environment(renderer, scene, scene.background, 0.6);
   var startId = (location.hash || '').replace('#', '');
   renderStatic();
   place(START[startId] ? startId : 'parvis');
@@ -1434,6 +1438,7 @@
     if (ring.visible && now - ring.userData.t > 1200) ring.visible = false;
     occlude(now);
     renderer.render(scene, camera);
+    if (post) post.render();
     drawMap();
     requestAnimationFrame(frame);
   }

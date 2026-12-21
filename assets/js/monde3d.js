@@ -745,7 +745,7 @@ window.TALIB = window.TALIB || {};
     cedarDark: function () { return M('cedarD', function () { return surf(txCedar('ced', '#3A2516', 22), { bumpScale: 0.0015, roughness: 0.75 }); }); },
     // frise de cèdre sculpté : photo de la médersa (assets/img/tex/cedre-frise.jpg), en relief
     carved: function () { return M('carved', function () { var t = photoTile('assets/img/tex/cedre-frise.jpg', 2.3, 0.36); return std({ map: t, bumpMap: t, bumpScale: 0.012, color: '#F2E6D8', roughness: 0.72 }); }); },
-    ceilPhoto: function () { return M('ceilPhoto', function () { return std({ map: photoTile('assets/img/tex/plafond.jpg', 2.6, 3.4), roughness: 0.8 }); }); },
+    ceilPhoto: function () { return M('ceilPhoto', function () { var t = photoTile('assets/img/tex/plafond.jpg', 2.6, 3.4); return std({ map: t, bumpMap: t, bumpScale: 0.012, roughness: 0.8 }); }); },
     lattice: function () { return M('lat', function () { return std({ map: txLattice().map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7 }); }); },
     tiles: function () { return M('tiles', function () { return surf(txTiles(), { bumpScale: 0.008, roughness: 0.3, metalness: 0.05 }); }); },
     paving: function () { return M('pav', function () { return surf(txPaving(), { bumpScale: 0.012, roughness: 0.95 }); }); },
@@ -982,6 +982,8 @@ window.TALIB = window.TALIB || {};
     scene.add(camera);
     var world = new THREE.Group(), proxies = new THREE.Group();
     scene.add(world); scene.add(proxies);
+    // rendu photographique (assets/js/rendu3d.js) : occlusion ambiante, vignettage, reflets du ciel
+    var post = T.rendu3d ? T.rendu3d.create(renderer, scene, camera, { scale: touch ? 0.4 : 0.5, samples: touch ? 8 : 12, radius: 1.0, intensity: 2.0 }) : null, envKind = null;
     var raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3();
 
     var lay = null, curId = null, objs = [], npcs = [], hunt = null, huntMarks = [], candle = null, flame = null;
@@ -1106,12 +1108,13 @@ window.TALIB = window.TALIB || {};
     function preset(kind, o) {
       o = o || {};
       var P0 = {
-        day: { hemi: ['#D6E4F2', '#A88C6A', 0.78], sun: ['#FFF1DA', 2.35], exp: 0.95, fog: ['#E2E2DA', 45, 260] },
-        sunset: { hemi: ['#E9C9AE', '#6E5038', 0.6], sun: ['#FFBF86', 2.4], exp: 1.0, fog: ['#E8C29C', 90, 430] },
+        day: { hemi: ['#D6E4F2', '#A88C6A', 0.5], sun: ['#FFF1DA', 2.35], exp: 0.98, fog: ['#E2E2DA', 45, 260] },
+        sunset: { hemi: ['#E9C9AE', '#6E5038', 0.42], sun: ['#FFBF86', 2.4], exp: 1.02, fog: ['#E8C29C', 90, 430] },
         interior: { hemi: ['#EADCC3', '#4A3626', 0.42], sun: ['#FFE6C2', 1.4], exp: 1.15 },
         night: { hemi: ['#56627E', '#1E1611', 0.42], sun: ['#BDC9E6', 0.62], exp: 1.3 },
         dark: { hemi: ['#3A4566', '#0E0B09', 0.14], sun: null, exp: 1.2 },
       }[kind];
+      envKind = kind;
       renderer.toneMappingExposure = P0.exp;
       scene.fog = P0.fog ? new THREE.Fog(P0.fog[0], P0.fog[1], P0.fog[2]) : null;
       scene.background = new THREE.Color(kind === 'night' || kind === 'dark' ? '#05070C' : '#D8D2C4');
@@ -1735,6 +1738,7 @@ window.TALIB = window.TALIB || {};
     function sparkSprite(size) {
       var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: txSpark(), transparent: true, depthTest: false, depthWrite: false }));
       s.scale.set(size, size, 1); s.renderOrder = 10; s.raycast = function () {};
+      if (post) post.overlay(s);   // repère net, dessiné après l'occlusion
       return s;
     }
 
@@ -1743,6 +1747,9 @@ window.TALIB = window.TALIB || {};
       curId = id;
       lay = B[id]();
       lay.id = id;
+      // reflets du ciel dehors (jour, couchant) ; à l'intérieur et la nuit, pas de reflets
+      if (T.rendu3d) T.rendu3d.environment(renderer, scene, envKind === 'day' || envKind === 'sunset' ? txSky(envKind) : null, 0.55);
+      if (post) post.refresh();
       var npcDefs = {};
       (ctx && ctx.npcs || []).forEach(function (n) { npcDefs[n.who] = n; });
       // personnages
@@ -1963,7 +1970,7 @@ window.TALIB = window.TALIB || {};
     function showRing(p) {
       if (!ring) {
         ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 32), new THREE.MeshBasicMaterial({ color: '#F2C46A', transparent: true, opacity: 0.9, depthWrite: false }));
-        ring.rotation.x = -Math.PI / 2; ring.raycast = function () {}; world.add(ring);
+        ring.rotation.x = -Math.PI / 2; ring.raycast = function () {}; world.add(ring); if (post) post.overlay(ring);
       }
       ring.position.set(p.x, p.y + 0.02, p.z); ringT = 1; ring.visible = true;
     }
@@ -2016,6 +2023,7 @@ window.TALIB = window.TALIB || {};
         var p = lay.huntPos[id]; if (!p) return;
         var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: txCheck(), transparent: true, depthTest: false }));
         var cs = ((lay.huntSizes && lay.huntSizes[id]) || lay.huntSize || 0.55) * 0.6; s.scale.set(cs, cs, 1); s.position.set(p[0], p[1], p[2]); s.renderOrder = 11; s.raycast = function () {};
+        if (post) post.overlay(s);
         world.add(s); huntMarks.push(s);
       });
     }
@@ -2097,6 +2105,7 @@ window.TALIB = window.TALIB || {};
       if (lay.tick) lay.tick(t, dt);
       if (++frameN % 6 === 0) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
+      if (post) post.render();
       placePrompt();
     }
 
