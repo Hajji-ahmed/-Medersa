@@ -40,7 +40,7 @@
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = !coarse;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   $('#stage').appendChild(renderer.domElement);
@@ -75,7 +75,7 @@
   }
   function mottle(g, w, h, base, amt, seed, n) {
     var R = rng(seed);
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    if (base !== 'rgba(0,0,0,0)') { g.fillStyle = base; g.fillRect(0, 0, w, h); }
     for (var i = 0; i < (n || 900); i++) {
       var r = 3 + R() * 18, x = R() * w, y = R() * h, a = R() * amt;
       g.fillStyle = (R() < 0.5 ? 'rgba(255,255,255,' : 'rgba(60,40,20,') + a + ')';
@@ -100,42 +100,72 @@
         }
       }, [3, 3]);
     },
+    // Sol des galeries et du patio : damier de zellige noir et blanc posé en losanges (photos de la médersa)
     checker: function () {
       return canvasTex(256, 256, function (g, w, h) {
-        var n = 4, s = w / n, R = rng(17);
-        for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
-          var dark = (i + j) % 2 === 0, v = R() * 14;
-          g.fillStyle = dark ? 'rgb(' + (28 + v) + ',' + (30 + v) + ',' + (32 + v) + ')' : 'rgb(' + (226 + v / 2) + ',' + (224 + v / 2) + ',' + (216 + v / 2) + ')';
-          g.fillRect(i * s, j * s, s, s);
+        var P = 128, R = rng(29), img = g.createImageData(w, h), d = img.data, jit = {};
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+          var u = x + y, v = x - y + w * 2, iu = Math.floor(u / P), iv = Math.floor(v / P), dark = (iu + iv) % 2 === 0;
+          var key = (iu % 4) + ',' + (iv % 4), jj = jit[key] !== undefined ? jit[key] : (jit[key] = (R() - 0.5) * 18);
+          var grout = (u % P) < 3 || (v % P) < 3, p = (y * w + x) * 4;
+          var c = grout ? [178, 170, 156] : dark ? [30 + jj, 33 + jj, 34 + jj] : [232 + jj / 2, 229 + jj / 2, 220 + jj / 2];
+          d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255;
         }
-        g.strokeStyle = 'rgba(150,140,125,.8)'; g.lineWidth = 2;
-        for (var k = 0; k <= n; k++) { g.beginPath(); g.moveTo(k * s, 0); g.lineTo(k * s, h); g.stroke(); g.beginPath(); g.moveTo(0, k * s); g.lineTo(w, k * s); g.stroke(); }
-      }, [0.5, 0.5]);
+        g.putImageData(img, 0, 0);
+        mottle(g, w, h, 'rgba(0,0,0,0)', 0.02, 33, 300);
+      }, [0.3, 0.3]);
     },
-    // Colonnes : mosaïque en losanges noir, blanc et bleu-vert (d'après les photos de la cour)
+    // Colonnes : fine mosaïque en chevrons noir, blanc, vert et bleu (photos de la cour)
     zelCol: function () {
       return canvasTex(256, 256, function (g, w, h) {
-        g.fillStyle = '#E8E4DA'; g.fillRect(0, 0, w, h);
-        var n = 8, s = w / n, cols = ['#1E2A2C', '#2F6F73', '#1E2A2C', '#3E7F6C'];
-        for (var j = 0; j <= n * 2; j++) for (var i = 0; i <= n; i++) {
-          var cx = i * s + (j % 2 ? s / 2 : 0), cy = j * s / 2;
-          g.fillStyle = (j % 4 === 0) ? cols[i % 4] : (j % 2 ? '#1E2A2C' : '#E8E4DA');
-          g.beginPath(); g.moveTo(cx, cy - s / 2 + 2); g.lineTo(cx + s / 2 - 2, cy); g.lineTo(cx, cy + s / 2 - 2); g.lineTo(cx - s / 2 + 2, cy); g.closePath(); g.fill();
+        var R = rng(9), rh = 16, cw = 16, rows = ['#F0EBE0', '#1A1E1D', '#F0EBE0', '#22624E', '#F0EBE0', '#1A1E1D', '#E8E1CF', '#2C5E7A'];
+        g.fillStyle = '#CFC6B4'; g.fillRect(0, 0, w, h);
+        for (var j = -1; j <= h / rh; j++) for (var i = 0; i < w / cw; i++) {
+          var x = i * cw, y = j * rh, up = i % 2 ? -rh / 2 : 0, dy = i % 2 ? rh / 2 : -rh / 2, c = new THREE.Color(rows[((j % rows.length) + rows.length) % rows.length]);
+          c.offsetHSL(0, 0, (R() - 0.5) * 0.06);
+          g.fillStyle = '#' + c.getHexString(); g.beginPath(); g.moveTo(x + 1, y + up + 1); g.lineTo(x + cw - 1, y + up + dy + 1); g.lineTo(x + cw - 1, y + up + dy + rh - 1); g.lineTo(x + 1, y + up + rh - 1); g.closePath(); g.fill();
         }
-      }, [0.36, 0.36]);
+      }, [0.3, 0.3]);
     },
-    // Lambris de zellige : treillis diagonal noir sur fond blanc, touches vertes
+    // Lambris de zellige (1,3 m) : réseau de petits losanges noirs et vert sombre sur fond blanc, bandeau en haut
     dado: function () {
-      return canvasTex(256, 256, function (g, w, h) {
-        g.fillStyle = '#ECE8DE'; g.fillRect(0, 0, w, h);
-        g.strokeStyle = '#1C2526'; g.lineWidth = 9;
-        for (var k = -4; k <= 8; k++) {
-          g.beginPath(); g.moveTo(k * w / 4, 0); g.lineTo(k * w / 4 + h, h); g.stroke();
-          g.beginPath(); g.moveTo(k * w / 4, 0); g.lineTo(k * w / 4 - h, h); g.stroke();
+      return canvasTex(256, 666, function (g, w, h) {
+        var R = rng(7), band = 64, dw = 32, dh = 40, gap = 4;
+        g.fillStyle = '#ECE6D8'; g.fillRect(0, 0, w, h);
+        for (var j = 0; band + 6 + j * dh / 2 < h + dh; j++) for (var i = -1; i <= w / dw; i++) {
+          var cx = i * dw + (j % 2 ? dw / 2 : 0), cy = band + 6 + j * dh / 2, c = new THREE.Color(j % 6 === 2 ? '#25463C' : j % 6 === 5 ? '#33302A' : '#1B201F');
+          c.offsetHSL(0, 0, (R() - 0.5) * 0.05);
+          g.fillStyle = '#' + c.getHexString(); g.beginPath(); g.moveTo(cx, cy - dh / 2 + gap); g.lineTo(cx + dw / 2 - gap, cy); g.lineTo(cx, cy + dh / 2 - gap); g.lineTo(cx - dw / 2 + gap, cy); g.closePath(); g.fill();
         }
-        g.fillStyle = '#2E7466';
-        for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { g.beginPath(); g.arc(i * w / 4 + w / 8, j * h / 4 + h / 8, 7, 0, TAU); g.fill(); }
-      }, [0.5, 0.5]);
+        g.fillStyle = '#ECE6D8'; g.fillRect(0, 0, w, band + 4);
+        g.fillStyle = '#1B201F'; g.fillRect(0, 4, w, 7); g.fillRect(0, band - 8, w, 7);
+        for (var k = 0; k < w / 16; k++) {
+          var x = k * 16;
+          g.fillStyle = k % 2 ? '#2A6150' : '#1B201F'; g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 8, 30); g.lineTo(x + 16, 18); g.lineTo(x + 16, 26); g.lineTo(x + 8, 38); g.lineTo(x, 26); g.closePath(); g.fill();
+          g.fillStyle = k % 3 ? '#1B201F' : '#2F6E8A'; g.beginPath(); g.moveTo(x + 8, 42); g.lineTo(x + 14, 49); g.lineTo(x + 8, 56); g.lineTo(x + 2, 49); g.closePath(); g.fill();
+        }
+      }, [0.5, 1.3]);
+    },
+    // Bandeau de zellige vert qui borde le sol le long des murs
+    greenBand: function () {
+      return canvasTex(128, 32, function (g, w, h) {
+        g.fillStyle = '#E8E2D4'; g.fillRect(0, 0, w, h);
+        for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#1F5B49' : '#2B7560'; g.fillRect(i * 16 + 1, 4, 14, 24); }
+        g.fillStyle = '#1B201F'; g.fillRect(0, 0, w, 3); g.fillRect(0, 29, w, 3);
+      }, [0.32, 0.08]);
+    },
+    // Briquettes de terre cuite (bejmat) des étages : usées, joints sombres
+    bejmat: function (base, seed) {
+      return canvasTex(256, 256, function (g, w, h) {
+        var R = rng(seed || 13), cw = w / 4, ch = h / 8;
+        g.fillStyle = '#5E4330'; g.fillRect(0, 0, w, h);
+        for (var j = 0; j < 8; j++) for (var i = -1; i < 5; i++) {
+          var x = i * cw + (j % 2 ? cw / 2 : 0), y = j * ch, c = new THREE.Color(base || '#B07E55');
+          c.offsetHSL((R() - 0.5) * 0.02, (R() - 0.5) * 0.1, (R() - 0.5) * 0.09);
+          g.fillStyle = '#' + c.getHexString(); g.fillRect(x + 1.5, y + 1.5, cw - 3, ch - 3);
+        }
+        mottle(g, w, h, 'rgba(0,0,0,0)', 0.05, (seed || 13) + 1, 500);
+      }, [0.56, 0.56]);
     },
     cedar: function () {
       return canvasTex(256, 256, function (g, w, h) {
@@ -153,11 +183,16 @@
         g.lineWidth = 10; g.strokeRect(0, 0, w, h);
       }, [0.3, 0.3]);
     },
+    // Nattes de jonc tressé (hsira) : brins serrés, bandes rouges et noires
     mat: function () {
-      return canvasTex(256, 256, function (g, w, h) {
-        var R = rng(31); g.fillStyle = '#B98F55'; g.fillRect(0, 0, w, h);
-        for (var y = 0; y < h; y += 4) { g.fillStyle = 'rgba(' + (R() < 0.5 ? '90,60,30' : '230,200,140') + ',' + (0.15 + R() * 0.2) + ')'; g.fillRect(0, y, w, 2); }
-        g.fillStyle = 'rgba(140,40,30,.55)'; g.fillRect(0, h * 0.1, w, 10); g.fillRect(0, h * 0.85, w, 10);
+      return canvasTex(512, 512, function (g, w, h) {
+        var R = rng(61);
+        g.fillStyle = '#C3A366'; g.fillRect(0, 0, w, h);
+        for (var x = 0; x < w; x += 4) { var c = new THREE.Color(R() < 0.5 ? '#C9AA6C' : '#B8975A'); c.offsetHSL(0, 0, (R() - 0.5) * 0.06); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, 0, 3, h); }
+        for (var y = 0; y < h; y += 6) { g.fillStyle = 'rgba(70,45,20,.18)'; g.fillRect(0, y, w, 1); }
+        [[60, 10, '#7A2A1C'], [74, 4, '#1E1A16'], [82, 10, '#7A2A1C'], [316, 6, '#1E1A16'], [326, 14, '#8A3322'], [344, 6, '#1E1A16'], [430, 5, '#2E5B45']].forEach(function (b) {
+          for (var x2 = 0; x2 < w; x2 += 4) { g.fillStyle = b[2]; g.fillRect(x2, b[0], 3, b[1]); }
+        });
       }, [1.2, 1.2]);
     },
     tiles: function () {
@@ -330,15 +365,25 @@
     },
   };
 
+  function aoTex(disc) {
+    var c = document.createElement('canvas'); c.width = disc ? 128 : 8; c.height = 128;
+    var g = c.getContext('2d'), gr = disc ? g.createRadialGradient(64, 64, 0, 64, 64, 64) : g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(disc ? 0.45 : 0.25, 'rgba(0,0,0,.55)'); gr.addColorStop(disc ? 1 : 0.6, disc ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,.15)'); if (!disc) gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, c.width, 128);
+    return new THREE.CanvasTexture(c);
+  }
   function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0 }, o)); }
   var MAT = {
     plaster: std({ map: TX.plaster() }),
     stucco: std({ map: photoTex('assets/img/tex/stuc.jpg', [0.62, 1.1]), roughness: 0.85 }),
     ochre: std({ map: TX.ochre() }),
     stone: std({ map: TX.stone() }),
-    checker: std({ map: TX.checker(), roughness: 0.45 }),
-    zelCol: std({ map: TX.zelCol(), roughness: 0.35 }),
-    dado: std({ map: TX.dado(), roughness: 0.4 }),
+    checker: std({ map: TX.checker(), roughness: 0.38 }),
+    zelCol: std({ map: TX.zelCol(), roughness: 0.32 }),
+    dado: std({ map: TX.dado(), roughness: 0.36 }),
+    greenBand: std({ map: TX.greenBand(), roughness: 0.35 }),
+    bejmat: std({ map: TX.bejmat(), roughness: 0.85 }),
+    bejmatD: std({ map: TX.bejmat('#9A6B48', 17), roughness: 0.85 }),
     cedar: std({ map: TX.cedar(), roughness: 0.75 }),
     frieze: std({ map: photoTex('assets/img/tex/cedre-frise.jpg', [6.4, 1]), roughness: 0.8 }),
     ceiling: std({ map: photoTex('assets/img/tex/plafond.jpg', [2.6, 3.4]), roughness: 0.8 }),
@@ -347,7 +392,7 @@
     tiles: std({ map: TX.greenTile(), roughness: 0.3, metalness: 0.05 }),
     roof: std({ map: TX.limeRoof(), roughness: 0.95 }),
     lime: std({ map: TX.limeWall(), roughness: 0.92 }),
-    terracotta: std({ color: '#8A4526', roughness: 0.85 }),
+    terracotta: std({ color: '#6E3A22', roughness: 0.9 }),
     leaf: std({ color: '#4F6F38', roughness: 0.9 }),
     paving: std({ map: TX.paving(), roughness: 0.95 }),
     door: std({ map: TX.door(), roughness: 0.7 }),
@@ -382,6 +427,21 @@
     return add(m, true, true);
   }
   function floor(x0, x1, z0, z1, y, mat) { var m = plane(x1 - x0, z1 - z0, mat, (x0 + x1) / 2, y, (z0 + z1) / 2, -Math.PI / 2); floors.push(m); return m; }
+  // Ombres de contact (pied des murs, sous les colonnes) : des dégradés sombres posés à plat, qui
+  // assoient le décor sur le sol comme la lumière diffuse le fait dans la vraie médersa.
+  var AOL = aoTex(false), AOD = aoTex(true);
+  function aoM(t, op) { return new THREE.MeshBasicMaterial({ color: '#000000', map: t, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
+  var AO_F = aoM(AOL, 0.42), AO_W = aoM(AOL, 0.3), AO_D = aoM(AOD, 0.5), AO_B = aoM(AOD, 0.28);
+  function decal(geo, mat) { var m = new THREE.Mesh(geo, mat); m.raycast = function () {}; m.renderOrder = 1; m.rotation.order = 'YXZ'; world.add(m); return m; }
+  // le long d'un mur de (x0, z0) à (x1, z1), du côté (nx, nz) ; wallH : hauteur assombrie sur le mur
+  function aoSeg(x0, z0, x1, z1, nx, nz, y, wallH, depth, off) {
+    var dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz), n = [dz / len, -dx / len];
+    if (n[0] * nx + n[1] * nz < 0) n = [-n[0], -n[1]];
+    var ry = Math.atan2(n[0], n[1]), dp = depth || 0.7, o = off || 0, mx = (x0 + x1) / 2 + n[0] * o, mz = (z0 + z1) / 2 + n[1] * o;
+    var f = decal(new THREE.PlaneGeometry(len, dp), AO_F); f.rotation.set(-Math.PI / 2, ry, 0); f.position.set(mx + n[0] * dp / 2, y + 0.006, mz + n[1] * dp / 2);
+    if (wallH) { var w = decal(new THREE.PlaneGeometry(len, wallH), AO_W); w.rotation.set(0, ry, Math.PI); w.position.set(mx + n[0] * 0.03, y + wallH / 2, mz + n[1] * 0.03); }
+  }
+  function aoDisc(r, x, y, z, mat) { var m = decal(new THREE.CircleGeometry(r, 24), mat || AO_D); m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(x, y + 0.006, z); return m; }
 
   // Arc brisé outrepassé mérinide : piédroits jusqu'à s, puis deux arcs qui se rejoignent au sommet.
   function archPath(cx, w, s, y0) {
@@ -478,6 +538,9 @@
     var x = axis === 'x' ? mid : fixed, z = axis === 'x' ? fixed : mid, ry = axis === 'x' ? 0 : Math.PI / 2;
     wall(len + 0.4, TOP, 0.34, holes, MAT.stucco, x, 0, z, ry);
     var sg = fixed > 0 ? 1 : -1;
+    // côté couloir de l'étage, le mur du patio est enduit (le stuc sculpté ne regarde que la cour)
+    var win = holes.slice(spans.length - 1).map(function (hp) { return hp.map(function (q) { return [q[0], q[1] - UP]; }); });
+    wall(len + 0.4, ROOF - UP, 0.03, win, MAT.ochre, axis === 'x' ? mid : fixed + sg * 0.186, UP, axis === 'x' ? fixed + sg * 0.186 : mid, ry);
     for (i = 0; i < spans.length - 1; i++) {
       var cc = (spans[i] + spans[i + 1]) / 2, w2 = Math.min(1.05, (spans[i + 1] - spans[i]) * 0.55);
       var lx = axis === 'x' ? cc : fixed, lz = axis === 'x' ? fixed : cc;
@@ -530,6 +593,11 @@
   // mur entre portique nord et salle de prière, percé de la porte centrale
   seg(WX, (HS + NZ) / 2, xE(NZ), (HS + NZ) / 2, UP + 0.2, NZ - HS, [[-WX, 1.6, 2.35]], MAT.plaster);
   dadoSeg(WX, NZ, -0.95, NZ, 0, 1); dadoSeg(0.95, NZ, xE(NZ), NZ, 0, 1);
+  // au-dessus du lambris, le fond des galeries est couvert de stuc sculpté jusqu'au plafond (photos de la médersa)
+  [[WX, NZ, WX, VZ0, 1, 0], [xE(NZ), NZ, XS, SZ, -1, 0], [-CX, SZ, XS, SZ, 0, -1], [WX, NZ, -0.95, NZ, 0, 1], [0.95, NZ, xE(NZ), NZ, 0, 1]].forEach(function (d) {
+    var len = Math.hypot(d[2] - d[0], d[3] - d[1]), ang = Math.atan2(-(d[3] - d[1]), d[2] - d[0]);
+    box(len, GH - 1.3, 0.02, MAT.stucco, (d[0] + d[2]) / 2 + d[4] * 0.01, (1.3 + GH) / 2, (d[1] + d[3]) / 2 + d[5] * 0.01, ang);
+  });
   box(0.36, 3.5, 0.08, MAT.stucco, -1.0, 1.75, NZ + 0.05); box(0.36, 3.5, 0.08, MAT.stucco, 1.0, 1.75, NZ + 0.05);
   box(2.36, 0.55, 0.08, MAT.stucco, 0, 3.6, NZ + 0.05);
   var lamp1 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.3, 8), MAT.bronze); lamp1.position.set(0, 3.45, NZ + 0.55); add(lamp1);
@@ -614,7 +682,7 @@
   function flight(x0, x1, zFrom, zTo, y0, y1, n, base) {
     for (var i = 0; i < n; i++) {
       var t = (i + 0.5) / n, zz = zFrom + (zTo - zFrom) * t, yy = y0 + (y1 - y0) * (i + 1) / n, hh = yy - base;
-      box(x1 - x0, hh, Math.abs(zTo - zFrom) / n + 0.02, i % 2 ? MAT.ochre : MAT.plaster, (x0 + x1) / 2, base + hh / 2, zz); // marche pleine
+      box(x1 - x0, hh, Math.abs(zTo - zFrom) / n + 0.02, i % 2 ? MAT.bejmat : MAT.bejmatD, (x0 + x1) / 2, base + hh / 2, zz); // marche pleine, en terre cuite
     }
     var r = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, Math.hypot(zTo - zFrom, y1 - y0)), std({ visible: false }));
     r.rotation.set(-Math.PI / 2 + Math.sign(zTo - zFrom) * Math.atan2(y1 - y0, Math.abs(zTo - zFrom)), 0, 0);
@@ -622,11 +690,11 @@
   }
   var YM1 = UP / 2, YM2 = UP + (ROOF - UP) / 2;
   flight(SA, SM, SZa, SZb, 0, YM1, 9, 0);            // 1re volée, vers le sud
-  box(SB - SA, YM1, SZ - SZb, MAT.ochre, (SA + SB) / 2, YM1 / 2, (SZb + SZ) / 2); // palier
+  box(SB - SA, YM1, SZ - SZb, MAT.bejmat, (SA + SB) / 2, YM1 / 2, (SZb + SZ) / 2); // palier
   flight(SM, SB, SZb, SZa, YM1, UP, 9, 0);           // 2e volée, vers le nord : arrivée à l'étage
-  floor(SA, SB, VZ1, SZa, UP, MAT.ochre);         // palier d'arrivée à l'étage
+  floor(SA, SB, VZ1, SZa, UP, MAT.bejmat);        // palier d'arrivée à l'étage
   flight(SA, SM, SZa, SZb, UP, YM2, 8, UP);           // 3e volée
-  box(SB - SA, YM2 - UP, SZ - SZb, MAT.ochre, (SA + SB) / 2, (YM2 + UP) / 2, (SZb + SZ) / 2);
+  box(SB - SA, YM2 - UP, SZ - SZb, MAT.bejmat, (SA + SB) / 2, (YM2 + UP) / 2, (SZb + SZ) / 2);
   flight(SM, SB, SZb, SZa, YM2, ROOF, 8, UP);         // 4e volée : arrivée sur la terrasse
   box(0.12, UP, SZb - SZa, MAT.plaster, SM, UP / 2, (SZa + SZb) / 2);                  // mur d'échiffre
   box(0.12, ROOF - UP, SZb - SZa, MAT.plaster, SM, (UP + ROOF) / 2, (SZa + SZb) / 2);
@@ -636,7 +704,7 @@
   var RING = [[WX, -CX - 0.17, NZ, VZ1], [-CX - 0.17, xE(NZ) - 0.0, NZ, -CZ - 0.17], [CX + 0.17, XS, -CZ - 0.17, SZ], [-CX - 0.17, CX + 0.17, CZ + 0.17, SZ]];
   RING.forEach(function (r) {
     box(r[1] - r[0], 0.2, r[3] - r[2], MAT.plaster, (r[0] + r[1]) / 2, UP - 0.1, (r[2] + r[3]) / 2);
-    floor(r[0], r[1], r[2], r[3], UP, MAT.ochre);
+    floor(r[0], r[1], r[2], r[3], UP, MAT.bejmat);
     plane(r[1] - r[0], r[3] - r[2], MAT.cedar, (r[0] + r[1]) / 2, 7.6, (r[2] + r[3]) / 2, Math.PI / 2);
   });
   // cellules au-dessus des nefs de la salle de prière ; une est ouverte
@@ -649,12 +717,30 @@
   floor(CEL[0], CEL[1], CEL[2], CEL[3], UP + 0.001, MAT.mat);
   plane(CEL[1] - CEL[0], CEL[3] - CEL[2], MAT.cedar, (CEL[0] + CEL[1]) / 2, UP + 2.9, (CEL[2] + CEL[3]) / 2, Math.PI / 2);
   box(CEL[1] - CEL[0], ROOF - UP - 2.9, CEL[3] - CEL[2], MAT.plaster, (CEL[0] + CEL[1]) / 2, (UP + 2.9 + ROOF) / 2, (CEL[2] + CEL[3]) / 2);
-  box(1.0, 0.08, 1.9, MAT.mat, -4.2, UP + 0.04, -7.9); box(0.8, 0.16, 1.7, std({ color: '#7A3B2A', roughness: 1 }), -4.2, UP + 0.12, -7.95);
+  // natte, matelas et couverture de laine rayée (hanbel)
+  var hanbel = canvasTex(256, 256, function (g, w, h) {
+    var R = rng(151), y = 0, cols = ['#8E2E22', '#1E1A16', '#E8DCC4', '#8E2E22', '#C8782E', '#1E1A16', '#E8DCC4', '#2E4F45'];
+    while (y < h) { var bh = 6 + R() * 22; g.fillStyle = cols[(R() * cols.length) | 0]; g.fillRect(0, y, w, bh); y += bh; }
+    for (var k = 0; k < 900; k++) { g.fillStyle = 'rgba(255,255,255,' + (R() * 0.06) + ')'; g.fillRect(R() * w, R() * h, 2, 1); }
+  }, [0.8, 0.8]);
+  box(1.0, 0.08, 1.9, MAT.mat, -4.2, UP + 0.04, -7.9);
+  box(0.82, 0.1, 1.75, std({ color: '#E6DCC8', roughness: 1 }), -4.2, UP + 0.13, -7.95);
+  var blanket = box(0.86, 0.05, 1.15, std({ map: hanbel, roughness: 1 }), -4.2, UP + 0.205, -7.65); blanket.rotation.y = 0.03;
+  box(0.5, 0.12, 0.3, std({ color: '#D9CDB3', roughness: 1 }), -4.2, UP + 0.24, -8.6);
   box(0.4, 0.32, 0.6, MAT.cedar, -2.75, UP + 0.16, -8.4);
   var book = box(0.2, 0.04, 0.26, std({ color: '#E8DDC2' }), -2.75, UP + 0.34, -8.4); book.rotation.y = 0.3;
   box(0.05, 0.12, 0.05, MAT.dark, -2.65, UP + 0.38, -8.6);
-  box(0.62, 0.9, 0.22, MAT.dark, -3.5, UP + 1.45, -8.88);
-  ['#7A2E22', '#2F5E4A', '#8C6A2E', '#5A3A6A'].forEach(function (c, i) { box(0.05 + i * 0.01, 0.26, 0.2, std({ color: c, roughness: 0.8 }), -3.72 + i * 0.09, UP + 1.13, -8.8); });
+  // niche murale en arc, bordée de stuc, avec son étagère de cèdre et les livres du talib
+  (function () {
+    function archMesh(w, sp, mat, z) {
+      var p = archPath(0, w, sp, 0), sh = new THREE.Shape(); sh.moveTo(p[0][0], p[0][1]); p.forEach(function (q) { sh.lineTo(q[0], q[1]); }); sh.lineTo(p[0][0], p[0][1]);
+      var m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat); m.position.set(-3.5, UP + 0.95, z); add(m, false, true); return m;
+    }
+    archMesh(0.8, 0.82, MAT.stucco, -8.893);
+    archMesh(0.62, 0.75, std({ color: '#3A2C20', roughness: 1 }), -8.889);
+    box(0.62, 0.03, 0.2, MAT.cedar, -3.5, UP + 0.985, -8.8);
+  })();
+  ['#7A2E22', '#2F5E4A', '#8C6A2E', '#5A3A6A'].forEach(function (c, i) { box(0.05 + i * 0.01, 0.26, 0.17, std({ color: c, roughness: 0.8 }), -3.72 + i * 0.09, UP + 1.13, -8.8); });
   box(0.12, 0.18, 0.12, std({ color: '#F4EBD8' }), -2.95, UP + 0.41, -8.6);
   var flame = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), MAT.glow); flame.position.set(-2.95, UP + 0.53, -8.6); add(flame, false);
   var candle = new THREE.PointLight('#FFB45A', 0.9, 5, 1.8); candle.position.set(-2.95, UP + 0.7, -8.6); scene.add(candle);
@@ -852,14 +938,50 @@
   var mzr = new THREE.Mesh(new THREE.ConeGeometry(10.5, 6, 4), MAT.tiles); mzr.rotation.y = Math.PI / 4; mzr.position.set(HASX + 30, 13, HASZ + 8); scene.add(mzr);
   var esp = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), std({ color: '#D8CDB8', roughness: 1 })); esp.rotation.x = -Math.PI / 2; esp.position.set(HASX + 10, -0.02, HASZ + 4); scene.add(esp);
 
+  /* ---------- Ombres de contact, bandeaux de zellige au pied des murs ---------- */
+  // rez-de-chaussée : galeries, vestibule (porte de la rue et porte de l'escalier laissées libres)
+  [[WX, NZ, WX, VZ0, 1, 0], [WX, VZ0, WX, DOORZ - 0.63, 1, 0], [WX, DOORZ + 0.63, WX, VZ1, 1, 0], [xE(NZ), NZ, XS, SZ, -1, 0], [-CX, SZ, XS, SZ, 0, -1],
+    [WX, NZ, -0.95, NZ, 0, 1], [0.95, NZ, xE(NZ), NZ, 0, 1], [WX, VZ0 + 0.1, -CX - 0.17, VZ0 + 0.1, 0, 1], [-3.0, VZ1 - 0.1, -CX - 0.17, VZ1 - 0.1, 0, -1]].forEach(function (d) {
+    aoSeg(d[0], d[1], d[2], d[3], d[4], d[5], 0, 0.9, 0.75, 0.02);
+  });
+  [[WX, NZ, WX, VZ0, 1, 0], [xE(NZ), NZ, XS, SZ, -1, 0], [-CX, SZ, XS, SZ, 0, -1], [WX, NZ, -0.95, NZ, 0, 1], [0.95, NZ, xE(NZ), NZ, 0, 1]].forEach(function (d) {
+    var len = Math.hypot(d[2] - d[0], d[3] - d[1]), ang = Math.atan2(-(d[3] - d[1]), d[2] - d[0]);
+    var bd = box(len, 0.004, 0.08, MAT.greenBand, (d[0] + d[2]) / 2 + d[4] * 0.06, 0.002, (d[1] + d[3]) / 2 + d[5] * 0.06, ang); bd.castShadow = false;
+  });
+  Object.keys(seenCol).forEach(function (k) { var q = k.split(','); aoDisc(0.6, +q[0], 0, +q[1]); });
+  aoDisc(1.35, 0, 0, 0, AO_B);
+  // salle de prière (le mihrab et la porte laissés libres), piliers
+  [[WX, HN, -0.75, HN, 0, 1], [0.75, HN, XN, HN, 0, 1], [WX, HN, WX, HS, 1, 0], [XN, HN, xE(HS), HS, -1, 0], [WX, HS, -0.85, HS, 0, -1], [0.85, HS, xE(HS), HS, 0, -1]].forEach(function (d) {
+    aoSeg(d[0], d[1], d[2], d[3], d[4], d[5], 0.001, 0.9, 0.8, 0.02);
+  });
+  [-HX, HX].forEach(function (x) { aoDisc(0.55, x, 0.001, HMID); });
+  // étage : couloirs autour du patio, cellule ouverte
+  [[WX, NZ, WX, VZ1, 1, 0], [xE(-CZ - 0.17), -CZ - 0.17, XS, SZ, -1, 0], [-CX - 0.17, SZ, XS, SZ, 0, -1], [WX, NZ + 0.125, -4.02, NZ + 0.125, 0, 1], [-2.98, NZ + 0.125, xE(NZ), NZ + 0.125, 0, 1],
+    [-CX - 0.19, -CZ - 0.19, -CX - 0.19, VZ1, -1, 0], [CX + 0.19, -CZ - 0.19, CX + 0.19, CZ + 0.19, 1, 0], [-CX - 0.19, -CZ - 0.19, CX + 0.19, -CZ - 0.19, 0, -1], [-CX - 0.19, CZ + 0.19, CX + 0.19, CZ + 0.19, 0, 1],
+    [-CX - 0.07, CZ + 0.19, -CX - 0.07, SZ, 1, 0]].forEach(function (d) {
+    aoSeg(d[0], d[1], d[2], d[3], d[4], d[5], UP, 0.8, 0.6, 0.0);
+  });
+  [[WX, -9.0, WX, NZ, 1, 0], [-HX - 0.12, -9.0, -HX - 0.12, NZ, -1, 0], [WX, -8.9, -HX - 0.12, -8.9, 0, 1], [WX, NZ - 0.125, -4.02, NZ - 0.125, 0, -1], [-2.98, NZ - 0.125, -HX - 0.12, NZ - 0.125, 0, -1]].forEach(function (d) {
+    aoSeg(d[0], d[1], d[2], d[3], d[4], d[5], UP + 0.001, 0.7, 0.55, 0.0);
+  });
+  // terrasse : pied des acrotères, du rebord du patio et de l'édicule
+  [[WX, HN, WX, SZ, 1, 0], [WX, HN, XN, HN, 0, 1], [XN, HN, XS, SZ, -1, 0], [WX, SZ, XS, SZ, 0, -1],
+    [-CX - 0.2, -CZ - 0.2, -CX - 0.2, CZ + 0.2, -1, 0], [CX + 0.2, -CZ - 0.2, CX + 0.2, CZ + 0.2, 1, 0], [-CX - 0.2, -CZ - 0.2, CX + 0.2, -CZ - 0.2, 0, -1], [-CX - 0.2, CZ + 0.2, CX + 0.2, CZ + 0.2, 0, 1],
+    [-HX - 0.15, HN + 0.1, -HX - 0.15, HS, -1, 0], [HX + 0.15, HN + 0.1, HX + 0.15, HS, 1, 0], [-HX - 0.15, HS, HX + 0.15, HS, 0, 1]].forEach(function (d) {
+    aoSeg(d[0], d[1], d[2], d[3], d[4], d[5], ROOF, 0, 0.6, 0.0);
+  });
+  // rue : pied de la façade et des maisons d'en face
+  [[FX, -14.5, FX, FZ0 - 0.8], [FX, DOORZ + PX + PW / 2 + 0.1, FX, 11.5]].forEach(function (d) { aoSeg(d[0], d[1], d[2], d[3], -1, 0, 0, 0.8, 0.8, 0); });
+  aoSeg(-12.9, -15, -12.9, 12, 1, 0, 0, 0.8, 0.8, 0);
+
   /* ------------------------------------------------------------------ */
   /* Lumière et ciel                                                     */
   /* ------------------------------------------------------------------ */
 
   scene.background = TX.sky();
   scene.fog = new THREE.Fog('#DCE0DA', 120, 900);
-  scene.add(new THREE.HemisphereLight('#E8F0F8', '#8A7660', 0.85));
-  var sun = new THREE.DirectionalLight('#FFF1D8', 1.25);
+  scene.add(new THREE.HemisphereLight('#E4ECF4', '#8A7660', 0.62));
+  var sun = new THREE.DirectionalLight('#FFF1D8', 1.5);
   sun.position.set(6, 20, 9); sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -967,7 +1089,7 @@
     { id: 'natte', p: [-4.2, UP + 0.9, -7.9], t: fx(N_('Une cellule de talib'), N_('Les tolba dormaient dans ces petites cellules, logés gratuitement grâce aux biens habous.')) },
     { id: 'ecritoire', p: [-2.75, UP + 0.85, -8.4], t: fx(N_("L'écritoire"), N_('Calame, encrier, papier : on étudiait le Coran, le droit (fiqh) et la grammaire arabe.')) },
     { id: 'minaret', p: [MNX, 31, MNZ], t: stHs('terrasse', 'minaret') },
-    { id: 'regreg', p: [0, 3, (RVZ0 + RVZ1) / 2], t: stHs('terrasse', 'regreg') },
+    { id: 'regreg', p: [0, 6.5, (RVZ0 + RVZ1) / 2], t: stHs('terrasse', 'regreg') },
     { id: 'rabat', p: [HASX, 47, HASZ], t: stHs('terrasse', 'rabat') },
     { id: 'cellules', p: [-3.5, UP + 1.6, NZ + 0.5], t: fx(N_('Des chambres sans vue'), N_("À Salé, les chambres des étudiants n'ont pas de fenêtres donnant sur la cour : une particularité parmi les médersas mérinides.")) },
   ];
@@ -1116,7 +1238,7 @@
   function pick(cx, cy) {
     ndc.set(cx / window.innerWidth * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    var hit = ray.intersectObjects(INFO.map(function (h) { return h.sprite; }))[0];
+    var hit = ray.intersectObjects(INFO.map(function (h) { return h.sprite; }).filter(function (sp) { return sp.visible; }))[0];
     if (hit) { openCard(hit.object.userData.info); return; }
     var all = ray.intersectObjects(world.children, true)[0];
     if (!all || floors.indexOf(all.object) === -1) return;
@@ -1283,6 +1405,17 @@
     c.fillStyle = 'rgba(201,154,59,.45)'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 22, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); c.closePath(); c.fill();
     c.fillStyle = '#F2D58A'; c.beginPath(); c.arc(0, 0, 4.5, 0, TAU); c.fill(); c.restore();
   }
+  var occT = 0, occRay = new THREE.Raycaster(), occV = new THREE.Vector3();
+  function occlude(now) {
+    if (now - occT < 200) return; occT = now;
+    var cam = camera.position;
+    INFO.map(function (h) { return h.sprite; }).concat(SIGNS.map(function (sg) { return sg.sprite; })).forEach(function (sp) {
+      if (!sp) return;
+      occV.copy(sp.position).sub(cam); var d = occV.length();
+      occRay.set(cam, occV.normalize()); occRay.far = Math.max(0.01, d - 0.35);
+      sp.visible = occRay.intersectObjects(world.children, true).length === 0;
+    });
+  }
   var bob = 0;
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -1299,6 +1432,7 @@
     camera.rotation.set(me.pitch, me.yaw, 0);
     water.material.color.offsetHSL(0, 0, Math.sin(now / 700) * 0.0004);
     if (ring.visible && now - ring.userData.t > 1200) ring.visible = false;
+    occlude(now);
     renderer.render(scene, camera);
     drawMap();
     requestAnimationFrame(frame);
