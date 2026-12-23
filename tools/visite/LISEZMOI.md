@@ -36,7 +36,7 @@ JEU=horizon  python tools/visite/pano.py travail-horizon 8192 36           # Sal
 JEU=horizon  python tools/visite/paquet.py travail-horizon horizon         # écrit assets/jeu/horizon-*.webp
 ```
 
-Les personnages ne sont pas dans ces calculs : le jeu leur donne le même soleil, le jour capté sur place dans le décor, et dessine leur ombre sur le sol (`assets/js/monde3d.js`). Si le soleil de `rendu.py` change, reporter sa direction dans `SOLEIL`.
+Les personnages (atelier : `tools/personnages/`) ne sont pas dans ces calculs : le jeu leur donne le même soleil, le jour capté sur place dans le décor, et dessine leur ombre sur le sol (`assets/js/monde3d.js`). Si le soleil de `rendu.py` change, reporter sa direction dans `SOLEIL`.
 
 ## Qui fait quoi
 

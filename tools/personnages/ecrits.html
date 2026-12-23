@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Amiri;src:url(../../assets/fonts/amiri-arabic-400-normal.woff2)}@font-face{font-family:Amiri;font-weight:700;src:url(../../assets/fonts/amiri-arabic-700-normal.woff2)}body{margin:0;font-family:Amiri}</style><canvas id="c" width="768" height="512"></canvas><script>
+// Écrits véritables : l'abjad maghrébin sur la planchette de l'élève ; vers classiques sur le savoir dans le livre du maître.
+var P = [['أبجد هوز', 'حطي كلمن', 'صعفض قرست', 'ثخذ ظغش', 'العلم نور'],
+  ['بسم الله الرحمن الرحيم', 'أخي لن تنال العلم إلا بستة', 'سأنبيك عن تفصيلها ببيان', 'ذكاء وحرص واجتهاد وبلغة', 'وصحبة أستاذ وطول زمان', 'ما الفخر إلا لأهل العلم إنهم', 'على الهدى لمن استهدى أدلاء'],
+  ['وقدر كل امرئ ما كان يحسنه', 'والجاهلون لأهل العلم أعداء', 'ففز بعلم تعش حيا به أبدا', 'الناس موتى وأهل العلم أحياء']];
+window.pret = document.fonts.load('30px Amiri', 'أبجد').then(function () { return document.fonts.load('700 30px Amiri', 'أبجد'); }).then(function () {
+  var g = document.getElementById('c').getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 768, 512); g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  P.forEach(function (L, k) { var x = 128 + 256 * k, n = L.length, t = k ? 25 : 46, pas = k ? 46 : 64, y0 = k === 2 ? 66 : k ? 40 : 58; g.font = (k ? '' : '700 ') + t + 'px Amiri';
+    L.forEach(function (s, i) { var y = y0 + i * pas, l = g.measureText(s).width; g.fillStyle = k === 1 && i === 0 ? '#8a2f1c' : '#3a2415'; g.save(); g.translate(x, y); if (l > 226) g.scale(226 / l, 1); g.fillText(s, 0, 0); g.restore(); g.strokeStyle = 'rgba(120,80,45,.22)'; g.lineWidth = 1; if (!k) { g.beginPath(); g.moveTo(x - 112, y + pas / 2); g.lineTo(x + 112, y + pas / 2); g.stroke(); } });
+    if (k) { g.strokeStyle = 'rgba(150,70,40,.45)'; g.lineWidth = 1.5; g.strokeRect(x - 118, 10, 236, 352); } });
+  return document.getElementById('c').toDataURL('image/png');
+});
+</script>
