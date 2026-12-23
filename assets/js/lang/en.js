@@ -523,6 +523,7 @@ TALIB.I18N.en = {
   "Parcours la médersa à 360°, salle par salle, avec un audioguide : pour préparer la visite, ou découvrir les étages et la terrasse si l’escalier ne t’est pas accessible.": "Walk through the madrasa in 360°, room by room, with an audio guide: to prepare your visit, or to discover the upper floors and the terrace if the stairs are not accessible to you.",
   "Entrer dans une cellule": "Enter a cell",
   "Ressortir dans la galerie": "Back to the gallery",
+  "Ressortir dans le couloir": "Back to the corridor",
   "Médersa Mérinide de Salé": "Marinid Madrasa of Salé",
   "Ce lieu n’a pas pu être chargé.": "This place could not be loaded.",
   "Lieu {n} sur {m}": "Place {n} of {m}",

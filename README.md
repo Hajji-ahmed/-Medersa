@@ -154,7 +154,7 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 
 | | Français | العربية | English |
 |---|---|---|---|
-| Interface (728 phrases) | langue source | ✓ (droite à gauche) | ✓ |
+| Interface (732 phrases) | langue source | ✓ (droite à gauche) | ✓ |
 | Récits, missions, quiz, frise, badges | ✓ | ✓ | ✓ |
 | Agent Idriss (questions et réponses) | ✓ | ✓ | ✓ |
 | Visite 3D : fiches et lecture à voix haute | ✓ | ✓ | ✓ |
@@ -195,11 +195,10 @@ assets/
   js/i18n.js            langues : choix, sens d'écriture, application des traductions
   js/lang/ar.js, en.js  traductions arabe et anglaise (interface + contenus)
   js/web.js             version Web (récit, dialogues, chronique, mini-jeux, journal, carte, mode 2D)
-  js/monde3d.js         monde 3D du jeu Web (lieux, matières générées, lumière, personnages, déplacements)
-  js/decor3d.js         affichage des décors à lumière calculée d'avance, commun à la visite 3D et au jeu (rue, terrasse)
+  js/monde3d.js         monde 3D du jeu Web (lieux, passages, personnages, déplacements, chasse, bougie, exposition)
+  js/decor3d.js         affichage des décors à lumière calculée d'avance, commun à la visite 3D et au jeu
   js/gens3d.js          personnages réalistes : lecture, peau, étoffes, regard, parole, gestes
-  js/medersa-reelle.js  architecture relevée sur les vraies photos (façades, colonnes, bassin, mihrab, portail, fontaine), pour le jeu et l'atelier 3D
-  js/rendu3d.js         rendu photographique commun au jeu et à la visite 3D (ombres d'angle, vignettage)
+  js/rendu3d.js         couche des repères dessinée par-dessus l'image, commune au jeu et à la visite 3D
   js/web-art.js         décors et personnages de la version Web (SVG générés)
   js/visite.js          visite en photos (lieux, images à 360°, fiches, visite guidée, plan)
   js/medersa3d.js       « Marcher dans la médersa » : affichage de la visite calculée, déplacement libre, fiches
@@ -209,7 +208,7 @@ assets/
   js/dashboard.js       console (données simulées déterministes)
   js/landing.js         page de présentation
   visite/               visite 3D prête à afficher : géométrie, matières, lumière calculée, horizon, images à 360°
-  jeu/                  la rue et la terrasse du jeu vers 1341, prêtes à afficher (mêmes matières que la visite)
+  jeu/                  les lieux du jeu vers 1341, prêts à afficher : rue, cour et salle de prière, étages la nuit, terrasse (mêmes matières que la visite)
   gens/                 les personnages du jeu, prêts à afficher, et leurs portraits pour les dialogues
   img/                  illustrations SVG originales + icônes
   fonts/                Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic (licence OFL)

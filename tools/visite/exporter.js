@@ -1,6 +1,6 @@
 /*
  * Étape 1 de la visite 3D : exporte vers l'atelier de rendu (Blender) les parties modélisées en JavaScript d'après
- * les photos (assets/js/medersa-reelle.js) : cour, salle de prière, portail, auvent, portes de cellules.
+ * les photos (medersa-reelle.js, avec les outils de outils3d.js) : cour, salle de prière, portail, auvent, portes de cellules.
  *
  *   python3 -m http.server 8765        (à la racine du dépôt)
  *   node tools/visite/exporter.js <dossier de travail>
@@ -13,9 +13,9 @@ const OUT = process.argv[2]; fs.mkdirSync(path.join(OUT, 'tex'), { recursive: tr
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage();
   pg.on('pageerror', e => console.log('PAGE', e.message));
   await pg.goto((process.env.BASE || 'http://localhost:8765') + '/index.html');
-  for (const f of ['vendor/three/three.min.js', 'js/monde3d.js', 'js/medersa-reelle.js']) await pg.addScriptTag({ url: '/assets/' + f });
+  for (const f of ['assets/vendor/three/three.min.js', 'tools/visite/outils3d.js', 'tools/visite/medersa-reelle.js']) await pg.addScriptTag({ url: '/' + f });
   const R = await pg.evaluate(async () => {
-    const T = window.TALIB, THREE = window.THREE, W = new THREE.Group(), OU = T.monde3d.outils(W), REEL = T.medersaReelle(OU);
+    const T = window.TALIB, THREE = window.THREE, W = new THREE.Group(), OU = T.outils3d(W), REEL = T.medersaReelle(OU);
     // plan de 1921 (mètres ; mur est en biais)
     const WX = -4.84, NZ = -5.92, HS = -6.55, HN = -11.35, SZ = 6.41, XE0 = 3.84, XE1 = 4.76, xE = z => XE0 + (z - NZ) * (XE1 - XE0) / (SZ - NZ), CX = 2.6, UP = 4.4, VZ0 = 2.83, VZ1 = 4.47, DOORZ = 3.65;
     const lots = {}, lot = (n, f) => { const g = new THREE.Group(); W.add(g); f(g); lots[n] = g; };

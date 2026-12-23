@@ -11,7 +11,7 @@ MAT={
  'porte-maison':(T+'porte-maison.png',None,None,.6,.3),'volet':(T+'volet.png',None,None,.7,0),'volet-gris':(T+'volet-gris.png',None,None,.75,0),'minaret':(T+'minaret.png',None,(.53,.345,.15),.95,0),'pierre-min':(P+'rue-pierre.webp',(3.2,2.6),(.54,.35,.155),.95,0),
  'panneau':(P+'rue-panneau.webp',None,(.62,.60,.56),.4,.3),'ocre-etage':(T+'ocre-etage.png',(2.4,1.46),(.52,.375,.195),.95,0),
  'cadre-stuc':(T+'cadre-stuc.png',None,(.62,.53,.40),.95,0),'stuc-uni':(T+'chaux-fine.png',(1.3,1.3),(.62,.53,.40),.95,0),
- 'brique':('tex/js-bej.png',(.62,.62),(.22,.125,.072),.75,.1),'plancher':(T+'bois-patine.png',(2.4,.62),(.15,.105,.07),.7,.1),'natte':(T+'natte.png',(1.1,1.1),None,.95,0),'hanbel':(T+'hanbel.png',None,None,.98,0),'toile':(T+'chaux-fine.png',(1,1),(.55,.49,.38),.98,0),'lin':(None,None,(.62,.57,.47),.98,0),
+ 'brique':('tex/js-bej.png',(.62,.62),(.22,.125,.072),.75,.1),'bejmat':(T+'bejmat.png',(1.24,1.24),(.225,.135,.080),.8,.1),'plancher':(T+'bois-patine.png',(2.4,.62),(.15,.105,.07),.7,.1),'natte':(T+'natte.png',(1.1,1.1),None,.95,0),'hanbel':(T+'hanbel.png',None,None,.98,0),'toile':(T+'chaux-fine.png',(1,1),(.55,.49,.38),.98,0),'lin':(None,None,(.62,.57,.47),.98,0),
  'mur-ville':(T+'chaux-fine.png',(3.1,3.1),(.72,.705,.67),.95,0),'toit-ville':(T+'terrasse.png',(3.6,3.6),(.43,.40,.36),.95,0),'ruelle':(T+'terrasse.png',(4,4),(.24,.20,.17),.95,0),'hassan':(P+'rue-pierre.webp',(9,7.3),(.47,.26,.14),.95,0),
  'toit-pale':(T+'toit-pale.png',(1.2,1.5),(.50,.45,.36),.95,0),
  # sans image : couleur seule (les tuiles portent leur teinte par sommet)

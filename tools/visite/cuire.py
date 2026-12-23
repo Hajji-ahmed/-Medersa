@@ -1,5 +1,5 @@
 # Étape 3 : cuisson de la lumière.  python cuire.py <dossier> preparer | cuire <ech. cartes> <ech. sommets>
-# JEU=rue ou JEU=terrasse devant la commande : décor du jeu (jeu.py), dans son propre dossier de travail.
+# JEU=rue, terrasse, cour ou etages devant la commande : décor du jeu (jeu.py), dans son propre dossier de travail.
 # preparer : ne garde que les faces visibles d'un endroit où l'on marche, les oriente, puis les déplie (xatlas) en quatre cartes.
 # cuire    : lumière diffuse directe et indirecte (Cycles) sur les cartes et sur les sommets des petites pièces.
 import sys,os,time,pickle; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode=True
@@ -10,7 +10,7 @@ LOTS=dict(cour='rdc',salle='rdc',murs='rdc',etages='etages',facade='rue',fontain
 ECH=dict(cour=1.,salle=.8,murs=.75,etages=1.,facade=1.15,fontaine=1.6,sols=1.,portail=1.3,mosquee=.5,terrasse=1.,proche=.20); ECH['en-face']=.75
 FINS={'mosq-porte':1.9,'mosq-vantail':1.9,'marche-mosq':1.7,'marche':1.4,'seuil':1.8,'seuil-face':1.8}      # matières plus finement éclairées
 SOMMET={'reel:chapiteau','reel:volute','reel:torsade','reel:anneaux','reel:couronne','marbre-vasque','laiton','laiton-uni','laiton-vieux','patine','verre-lanterne','dorure','reel:cedre','reel:rivecedre','reel:tuile','reel:colonnette','bronze','iron','gold'}
-JEU=os.environ.get('JEU','')      # « rue » ou « terrasse » : décor du jeu (jeu.py) ; sinon, la visite
+JEU=os.environ.get('JEU','')      # « rue », « terrasse », « cour » ou « etages » : décor du jeu (jeu.py) ; sinon, la visite
 if JEU: import jeu; CARTES,LOTS,ECH=jeu.CARTES,jeu.LOTS,jeu.ECH
 POINTS_BOIS=jeu.BOIS if JEU else dict(proche=5.,mosquee=12.)      # points de lumière par mètre sur les petites pièces (24 ailleurs)
 def points_de_vue():
@@ -49,7 +49,7 @@ def preparer():
     from rendu import tout; t0=time.time(); L=jeu.tout(W) if JEU else tout(W); Q=[]
     for n in L:
         for m in L[n]:
-            at='toits' if n=='murs' and m['mat']=='enduit' and not JEU else LOTS[n]; lit='s' if m['mat'] in SPEC else 'v' if m['mat'] in SOMMET else m['lit']; Q.append(dict(m,lot=n,carte=at,lit=lit,C=None if m['C'] is None else np.asarray(m['C'],float),k=ECH[n]*FINS.get(m['mat'],1.)))
+            at='toits' if n=='murs' and m['mat']=='enduit' and not JEU else LOTS[n]; lit='s' if m['mat'] in SPEC else 'v' if m['mat'] in SOMMET else m['lit']; Q.append(dict(m,lot=n,carte=at,lit=lit,C=None if m['C'] is None else np.asarray(m['C'],float),k=ECH[n]*FINS.get(m['mat'],1.)*(jeu.FINS_JEU.get((n,m['mat']),jeu.FINS_JEU.get(m['mat'],1.)) if JEU else 1.)))
     P=np.concatenate([m['V'][m['T']] for m in Q]); ip=np.concatenate([np.full(len(m['T']),i) for i,m in enumerate(Q)]); sp=np.array([m['lit']=='s' for m in Q])[ip]; n=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); a=np.linalg.norm(n,axis=1)/2; n/=np.maximum(2*a,1e-12)[:,None]
     sc=r.EmbreeScene(); TriangleMesh(sc,P[~sp].astype(np.float32)); vrai=np.nonzero(~sp)[0]; vp=points_de_vue(); g=np.random.default_rng(2); vu=np.zeros((len(P),2),bool)
     # a) de chaque face vers les points de vue
@@ -132,7 +132,7 @@ def cuire(e1,e2,seules=None):
     for c_ in CARTES: z=np.load(W+'/lm-'+c_+'.npz'); I[c_]=bpy.data.images.new('lm-'+c_,TAILLE,TAILLE,float_buffer=True); I[c_].colorspace_settings.name='Non-Color'; O[c_]=obj('carte-'+c_,[q for q in R if q['carte']==c_ and q['lit']=='l'],I[c_],z['uv'][z['ix'].ravel()])
     obj('petites',[q for q in R if q['lit'] in('v','q')]); bk=sc.render.bake; bk.use_pass_direct=True; bk.use_pass_indirect=True; bk.use_pass_color=False
     # à l'intérieur, calculs séparés puis additionnés : lampes, petites fenêtres des chambres, soleil et ciel (sinon les plus faibles sont noyées dans le bruit)
-    fond=sc.world.node_tree.nodes['Background'].inputs[1]; jour=fond.default_value; JEUX=lambda carte:dict(rdc=(('lampes',1.2),('ciel',.9)),etages=(('lampes',1.),('chambres',.5),('ciel',1.4)),**(dict(rue=(('ciel',.6),('echoppe',.4))) if JEU else {})).get(carte,(('ciel',.6),))      # (lumières allumées, part des échantillons)
+    fond=sc.world.node_tree.nodes['Background'].inputs[1]; jour=fond.default_value; JEUX=lambda carte:{**dict(rdc=(('lampes',1.2),('ciel',.9)),etages=(('lampes',1.),('chambres',.5),('ciel',1.4))),**(dict(rue=(('ciel',.6),('echoppe',.4)),salle=(('lampes',1.2),('ciel',.9)),etages=(('lampes',1.2),('ciel',1.))) if JEU else {})}.get(carte,(('ciel',.6),))      # (lumières allumées, part des échantillons)
     def allume(carte,jeu):
         fond.default_value=jour if jeu=='ciel' else 0.
         for o in bpy.data.objects:

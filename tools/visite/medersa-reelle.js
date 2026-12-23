@@ -50,7 +50,7 @@
 
   /* ================================================================== */
 
-  // K : outils du moteur du jeu (monde3d.js)
+  // K : outils de construction (outils3d.js)
   T.medersaReelle = function (K) {
     var M = K.M, once = K.once, std = K.std, mesh = K.mesh, canvas = K.canvas, rng = K.rng, jitter = K.jitter, MAT = K.MAT, add = K.add;
 

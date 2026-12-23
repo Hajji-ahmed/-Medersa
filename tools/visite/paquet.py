@@ -7,12 +7,16 @@ os.makedirs(S,exist_ok=True)
 srgb=lambda l:np.where(l<=.0031308,l*12.92,1.055*np.maximum(l,1e-9)**(1/2.4)-.055); lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4); g=np.random.default_rng(3)
 # luminance maximale gardée dans chaque carte (au-delà : blanc éclatant)
 MAXI=dict(rdc=1.0,etages=.75,rue=2.0,toits=2.0,bois=2.0)
+if JEU: MAXI['salle']=1.0      # la cour du jeu a deux cartes : la cour, la salle de prière
 TEINTE=((-1.1,2.4),(-3.2,4.4))      # rouge/clarté et bleu/clarté : plus petite valeur et étendue, en puissances de deux (mêmes nombres dans LUMIERE, medersa3d.js)
 # à l'intérieur, l'écart entre clair et sombre est resserré, comme sur les photos au téléphone : puissance, luminance qui reste inchangée
 SERRE=dict(rdc=(.66,.22),etages=(.82,.08))
+if JEU: SERRE.update(rdc=(.56,.22),salle=SERRE['rdc'])      # la cour à ciel ouvert : grand soleil et galeries à l'ombre dans la même vue
 def serre(a,c):
     if c not in SERRE: return a
-    p,r=SERRE[c]; l=np.maximum(a@np.array([.2126,.7152,.0722]),2e-4); return a*((l/r)**(p-1))[...,None]
+    p,r=SERRE[c]; l=np.maximum(a@np.array([.2126,.7152,.0722]),2e-4)
+    if JEU=='cour': a=a+(l[...,None]-a)*(.55*np.clip((a[...,2]-a[...,0])/np.maximum(a[...,2],1e-4)/.45,0,1))[...,None]      # l'œil s'habitue au bleu du ciel dans l'ombre
+    return a*((l/r)**(p-1))[...,None]
 def debruite(a):
     import pyoidn; d=pyoidn.Device(); d.commit(); a=np.ascontiguousarray(a.astype(np.float32)); o=np.zeros_like(a); f=pyoidn.Filter(d,'RTLightmap') if True else None
     f.set_image('color',a,pyoidn.OIDN_FORMAT_FLOAT3,a.shape[1],a.shape[0]); f.set_image('output',o,pyoidn.OIDN_FORMAT_FLOAT3,a.shape[1],a.shape[0]); f.set_bool('hdr',True); f.commit(); f.execute(); return o
@@ -65,8 +69,9 @@ def decor():
         for q,a,f0,f1 in zip(l,of,ft[:-1],ft[1:]): t=ix[f0:f1]; u,inv=np.unique(t,return_inverse=True); s=vm[u]-a; q['T']=inv.reshape(-1,3); q['UV2']=uv[u]; q['V']=q['V'][s]; q['UV']=q['UV'][s]; q['C']=None if q['C'] is None else q['C'][s]
     G={}
     SONDE=dict(salle='salle',cour='cour',murs='cour',etages='etages',terrasse='air',proche='air')      # lieu dont la matière brillante reflète l'image
-    if JEU: SONDE=dict.fromkeys(SONDE,'air' if JEU=='terrasse' else 'rue')
-    for q in R: b=MAT[q['mat']][4]>0; G.setdefault((q['lit'],q['carte'] if q['lit']=='l' else zone(q),q['mat'],SONDE.get(q['lot'],'air' if JEU=='terrasse' else 'rue') if b else '',q['lot'] if q['lot'] in('mosquee','proche') else ''),[]).append(q)
+    if JEU: SONDE=dict.fromkeys(SONDE,dict(terrasse='air',cour='cour',etages='etages').get(JEU,'rue')); JEU=='cour' and SONDE.update(salle='salle')
+    sonde=lambda q:'salle' if JEU=='cour' and q['lot']=='objets' and q['V'][:,2].mean()<-6.5 else SONDE.get(q['lot'],dict(terrasse='air',cour='cour',etages='etages').get(JEU,'rue'))
+    for q in R: b=MAT[q['mat']][4]>0; G.setdefault((q['lit'],q['carte'] if q['lit']=='l' else zone(q),q['mat'],sonde(q) if b else '',q['lot'] if q['lot'] in('mosquee','proche') else ''),[]).append(q)
     noms=sorted({k[2] for k in G}); M=matieres(noms); blob=bytearray(); H=dict(mat=M,maxi=MAXI,morceaux=[]); nv=nt=0
     def ajoute(a): 
         while len(blob)%4: blob.append(0)
@@ -92,7 +97,7 @@ def decor():
             i=T.ravel().astype(np.int64); d['i']=[ajoute((np.diff(i,prepend=0)&0xffffffff).astype(np.uint32) if len(V)>65535 else (np.diff(i,prepend=0)&0xffff).astype(np.uint16)),4 if len(V)>65535 else 2]; H['morceaux'].append(d); nv+=len(V); nt+=len(T)
     h=json.dumps(H,separators=(',',':'),ensure_ascii=False).encode(); h+=b' '*(-len(h)%4); b=np.array([len(h)],np.uint32).tobytes()+h+bytes(blob); open(S+'/decor.bin','wb').write(b); z=gzip.compress(b,9); open(S+'/decor.bin.gz','wb').write(z); print('morceaux',len(H['morceaux']),'sommets',nv,'triangles',nt,'brut',len(b)//1024,'Ko, compressé',len(z)//1024,'Ko')
 def zone(q):   # petites pièces regroupées par lieu, pour ne dessiner que ce qui peut se voir
-    x,y,z=q['V'].mean(0); l=q['lot']; return l if l in('cour','salle','etages','terrasse','proche','mosquee') else 'rue'
+    x,y,z=q['V'].mean(0); l=q['lot']; l=('salle' if z<-6.5 else 'cour') if JEU=='cour' and l=='objets' else 'etages' if l=='objets' else l; return l if l in('cour','salle','etages','terrasse','proche','mosquee') else 'rue'
 def horizon():
     from ciel import directions,ciel,voile_air; z=np.load(W+'/pano-8192.npz'); a,d=z['a'].astype(np.float32),z['d']; w,h=a.shape[1],a.shape[0]; D=directions(-26,13,w,h); al=np.clip(a[...,3:],0,1); dd=np.where(al[...,0]>.02,d/np.maximum(al[...,0],.02),0); c=voile_air(a[...,:3]/np.maximum(al,.02),dd,D); c=c*al+ciel(D)*(1-al); b=np.clip(srgb(np.clip(c/1.6,0,1))*255+g.uniform(-.5,.5,c.shape),0,255).astype(np.uint8); im=Image.fromarray(b)
     for i in (0,1): k=im.crop((i*w//2,0,(i+1)*w//2,h)); k.save(S+'/horizon-%d.webp'%i,quality=82,method=6); k.resize((2048,h//2),Image.LANCZOS).save(S+'/horizon-%d-m.webp'%i,quality=84,method=6); print('horizon',i,k.size,os.path.getsize(S+'/horizon-%d.webp'%i)//1024,'Ko')

@@ -56,8 +56,8 @@ def etages(portes):
     for y0,ya,x0,x1,za,zb,n,bas in ((0,YM1,WX,SM,SZa,SZb,9,0),(YM1,UP,SM,SB,SZb,SZa,9,0),(UP,YM2,WX,SM,SZa,SZb,9,UP),(YM2,ROOF,SM,SB,SZb,SZa,9,UP)):
         for i in range(n):
             a,b=za+(zb-za)*i/n,za+(zb-za)*(i+1)/n; y=y0+(ya-y0)*(i+1)/n; yb=y-(ya-y0)/n; s=np.sign(zb-za); L.boite('brique',x0,x1,yb-.02,y,a,b,'Y'); L.rect('brique',A(x1 if s>0 else x0,yb-.01,a),-X_*s,Y_,x1-x0,y-yb+.01); L.poutre('bois-patine',A(x0+.01,y-.022,a+s*.02),A(x1-.01,y-.022,a+s*.02),.055,.05,lit='v')
-        d=A(0,ya-y0,zb-za); l=np.linalg.norm(d); dn=d/l; L.plan('chaux',A(x0,y0-.24+(0 if y0>0 else .0),za),X_ if zb<za else X_,dn,R4(0,x1-x0,.15,l)) if y0>0 else None
-    for y in (YM1,YM2): plancher(L,'brique',WX,SB,SZb,SZ,y); L.plan('chaux',A(WX,y-.16,SZb),X_,Z_,R4(0,SB-WX,0,SZ-SZb))
+        d=A(0,ya-y0,zb-za); l=np.linalg.norm(d); dn=d/l; L.plan('chaux',A(x0,y0-.24+(0 if y0>0 else .0),za),X_ if zb<za else X_,dn,R4(0,x1-x0,.08/dn[1],l)) if y0>0 else None
+    for y in (YM1,YM2): plancher(L,'brique',WX,SB,SZb,SZ,y); L.plan('chaux',A(WX,y-.16,SZb-.042),X_,Z_,R4(0,SB-WX,0,SZ-SZb+.042))      # rejoint la pente sous la volée du dessus
     plancher(L,'brique',WX,SB,4.47,SZa,ROOF); L.boite('chaux',SM-.06,SM+.06,0,UP,SZa,SZb,'xXzZ'); L.boite('chaux',SM-.06,SM+.06,UP,ROOF+.92,SZa-.12,SZb,'xXzZY')
     # mur au-dessus du couloir (linteau, retour d'angle), garde-corps du vide et bout de seuil en haut
     L.plan('chaux',A(0,0,SZa),X_,Y_,R4(WX,SB,6.5,ROOF)); L.plan('chaux',A(WX,6.5,4.47),X_,Z_,R4(0,SB-WX,0,SZa-4.47)); L.plan('ocre-etage',A(0,0,4.47),-X_,Y_,R4(IX,-WX,6.5,6.66)); L.plan('chaux',A(0,0,4.47),X_,Y_,R4(-IX,SB,UP,6.6))

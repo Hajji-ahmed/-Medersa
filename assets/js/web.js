@@ -245,7 +245,7 @@
             if (done('cellules')) return learn('natte');
             candleGame();
           } },
-        { id: 'echelle', x: 1680, w: 110, h: 520, label: N_('Grimper sur la terrasse'), quest: function () { return canDo('terrasse') && !done('terrasse'); },
+        { id: 'echelle', x: 1680, w: 110, h: 520, label: N_('Monter sur la terrasse'), quest: function () { return canDo('terrasse') && !done('terrasse'); },
           act: function () {
             if (canDo('terrasse')) return goScene('terrasse', 'fromEtages');
             talk([{ who: 'nour', t: N_('Le toit attendra : retrouve d’abord le feuillet caché dans ma cellule !') }]);
@@ -278,7 +278,7 @@
         { id: 'natte', x: 300, w: 100, h: 100, label: N_('Examiner la natte'), quest: function () { return !done('cellules') && !cellFound('natte'); }, act: function () { cellFind('natte'); } },
         { id: 'ecritoire', x: 600, w: 100, h: 100, label: N_('Examiner l’écritoire'), quest: function () { return !done('cellules') && !cellFound('ecritoire'); }, act: function () { cellFind('ecritoire'); } },
         { id: 'feuillet', x: 400, w: 60, h: 60, label: N_('Ramasser le feuillet'), show: function () { return cellFound('natte') && !done('cellules'); }, quest: function () { return true; }, act: function () { cellFind('feuillet'); } },
-        { id: 'sortie', x: 900, w: 100, h: 200, label: N_('Ressortir dans la galerie'), act: function () { goScene('etages', 'fromCellule'); } },
+        { id: 'sortie', x: 900, w: 100, h: 200, label: N_('Ressortir dans le couloir'), act: function () { goScene('etages', 'fromCellule'); } },
       ],
     },
   };
@@ -317,6 +317,7 @@
         label: function (o) { return esc(lbl(o)); },
         hunt: function (id) { huntFind(id); },
         step: function () { if (S.sound) sfx.step(); },
+        bougie: function () { return !!S.flags.candle; },
         promptEl: prompt,
         progres: function (k) { var b = $('#fade b'); if (b) b.textContent = _('Chargement du décor… {n} %', { n: Math.round(k * 100) }); },
       });
@@ -343,11 +344,11 @@
   function lbl(o) { return _(typeof o.label === 'function' ? o.label() : o.label); }
   function shown(o) { return !o.show || o.show(); }
 
-  function buildScene(id) {
+  function buildScene(id, suite) {   // suite (3D) : la pièce voisine, où l'on entre à pied
     cur = SCENES[id];
     cur.id = id;
     if (W3) {
-      W3.load(id, { objects: cur.objects, npcs: cur.npcs });
+      W3.load(id, { objects: cur.objects, npcs: cur.npcs }, suite);
       huntSync();
       refreshObjects();
       sfx.ambient(S.sound ? cur.amb : null);
@@ -478,8 +479,16 @@
     pending = null;
   });
 
-  function goScene(id, entry) {
+  function goScene(id, entry, rideauTire) {
     if (ui.fade) return;
+    // De la cour à la salle, de la galerie à la chambre : on passe la porte en marchant, sans rideau
+    var porte = W3 && !rideauTire ? W3.passer(id, function () { goScene(id, entry, true); }) : '';
+    if (porte === 'marche') return;
+    if (porte) {
+      buildScene(id, true); S.p3 = W3.pos(); S.scene = id; save();
+      updateHUD(); sceneTitle(); track('entered', 'scene:' + id);
+      return;
+    }
     ui.fade = true;
     fade.classList.add('on');
     target = null; pending = null; keys.l = keys.r = false;

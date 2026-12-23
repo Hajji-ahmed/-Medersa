@@ -4,7 +4,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); sys.dont_write_by
 from materiaux import MAT, ajoute_reelle
 RAC=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'))
 B=lambda V:np.stack([V[:,0],-V[:,2],V[:,1]],1)             # repère de la visite -> Blender (z en haut)
-SOLEIL=np.array([-.281,.743,-.609]); SOLEIL/=np.linalg.norm(SOLEIL)
+SOLEIL=np.array(dict(cour=[-.1155,.9613,-.2503],etages=[-.42,.82,-.39]).get(os.environ.get('JEU'),[-.281,.743,-.609])); SOLEIL/=np.linalg.norm(SOLEIL)      # dans le jeu, la cour est vue vers midi, les étages au clair de lune
 METAUX={'bronze','cuivre','laiton','laiton-uni','laiton-vieux','patine','dorure'}
 _im={}
 def reelle(W):
@@ -59,13 +59,15 @@ from etages import LANTERNES
 LAMPES+=[(tuple(np.array(p)+np.array(n)*.17+[0,.02,0]),(1,.70,.42),w) for p,n,w in LANTERNES]
 JOURS=[((x,5.45,-6.62),(0,-.55,-1),.62,.95,6.) for x in (-1.05,0,1.05)]+[((s*2.15,5.4,-8.95),(-s,-.6,0),1.6,.8,4.5) for s in (-1,1)]+[((6.0,y+1.75,z+.9),(-.5,-.35,-1),.4,.5,w) for y,w in ((4.4,1.6),(6.8,2.6)) for z in (-3.85,-1.1,1.65,4.0)]     # claustras hautes de la salle, petite fenêtre de chaque chambre : jour du ciel (position, direction, largeur, hauteur, watts)
 def lampes(sc):
-    for i,(p,c,w) in enumerate(LAMPES): l=bpy.data.lights.new('lampe','POINT'); l['cartes']='rdc' if i==1 else 'rdc etages' if i==2 else 'etages'; l.energy=w; l.color=c; l.shadow_soft_size=.05; o=bpy.data.objects.new('lampe',l); o.location=B(np.array([p]))[0]; sc.collection.objects.link(o)
+    JEU=os.environ.get('JEU','')
+    for i,(p,c,w) in enumerate(LAMPES): l=bpy.data.lights.new('lampe','POINT'); l['cartes']='rdc salle' if i==1 else 'rdc salle etages' if i==2 else 'etages'; l.energy=w; l.color=c; l.shadow_soft_size=.05; o=bpy.data.objects.new('lampe',l); o.location=B(np.array([p]))[0]; sc.collection.objects.link(o)
     import mathutils
-    for p,d,w,h,e in JOURS: l=bpy.data.lights.new('jour','AREA'); l['cartes']='rdc' if p[0]<4 else 'etages'; l['jeu']='lampes' if p[0]<4 else 'chambres'; l.shape='RECTANGLE'; l.size=w; l.size_y=h; l.energy=e; l.color=(1,.97,.92); o=bpy.data.objects.new('jour',l); o.location=B(np.array([p]))[0]; o.rotation_euler=mathutils.Vector(-B(np.array([d],float))[0]).to_track_quat('Z','Y').to_euler(); sc.collection.objects.link(o)
+    for p,d,w,h,e in [] if JEU=='etages' else JOURS: l=bpy.data.lights.new('jour','AREA'); l['cartes']='rdc salle' if p[0]<4 else 'etages'; l['jeu']='lampes' if p[0]<4 else 'chambres'; l.shape='RECTANGLE'; l.size=w; l.size_y=h; l.energy=e; l.color=(1,.97,.92); o=bpy.data.objects.new('jour',l); o.location=B(np.array([p]))[0]; o.rotation_euler=mathutils.Vector(-B(np.array([d],float))[0]).to_track_quat('Z','Y').to_euler(); sc.collection.objects.link(o)
+    if JEU: return      # la cour du jeu est à ciel ouvert
     a=(5.3,8.8); l=bpy.data.lights.new('verriere','AREA'); l['cartes']='rdc'; l.shape='RECTANGLE'; l.size,l.size_y=a; m=float(DIFFUS.max()); l.color=tuple(DIFFUS/m); l.energy=math.pi*a[0]*a[1]*m; o=bpy.data.objects.new('verriere',l); o.location=(0,0,9.60); sc.collection.objects.link(o)
 def portails(sc):   # ouvertures par où entre le jour du ciel : Cycles y dirige ses rayons (bien moins de bruit à l'intérieur)
-    import mathutils; from etages import fenetres,WX,NZ,UP,N2; L=[((3.38,9.10,-.48),(0,-1,0),1.06,10.9),((-5.23,1.65,3.65),(1,0,0),1.7,3.3),((-3.25,10.2,4.46),(0,0,1),.95,2.1)]+[((WX+.01,(a+b)/2,z),(1,0,0),w,b-a) for z,a,b,w in fenetres(-9.6,4.47,UP,N2)]; R=[]
-    for i,(p,d,w,h) in enumerate(L): l=bpy.data.lights.new('portail','AREA'); l['cartes']='rdc' if i==1 else 'etages'; l.shape='RECTANGLE'; l.size=w; l.size_y=h; l.cycles.is_portal=True; o=bpy.data.objects.new('portail',l); o.location=B(np.array([p]))[0]; o.rotation_euler=mathutils.Vector(-B(np.array([d],float))[0]).to_track_quat('Z','Y').to_euler(); sc.collection.objects.link(o); R.append(o)
+    import mathutils; from etages import fenetres,WX,NZ,UP,N2; L=[((3.38,9.10,-.48),(0,-1,0),1.06,10.9),((-5.23,1.65,3.65),(1,0,0),1.7,3.3),((-3.25,10.2,4.46),(0,0,1),.95,2.1)]+[((0,8.24,0),(0,-1,0),3.2,6.72)]*(os.environ.get('JEU')=='cour')+[((WX+.01,(a+b)/2,z),(1,0,0),w,b-a) for z,a,b,w in fenetres(-9.6,4.47,UP,N2)]; R=[]
+    for i,(p,d,w,h) in enumerate(L): l=bpy.data.lights.new('portail','AREA'); l['cartes']='rdc salle etages' if os.environ.get('JEU') else 'rdc' if i==1 else 'etages'; l.shape='RECTANGLE'; l.size=w; l.size_y=h; l.cycles.is_portal=True; o=bpy.data.objects.new('portail',l); o.location=B(np.array([p]))[0]; o.rotation_euler=mathutils.Vector(-B(np.array([d],float))[0]).to_track_quat('Z','Y').to_euler(); sc.collection.objects.link(o); R.append(o)
     return R
 _mt={}
 def objet(W,nom,morceaux,plat=False):
@@ -86,7 +88,9 @@ def scene(ech=48,l=900,h=600,fort=1.):
     sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=0
     w=bpy.data.worlds.new('ciel'); sc.world=w; w.use_nodes=True; n=w.node_tree.nodes; s=n.new('ShaderNodeTexSky'); s.sky_type='MULTIPLE_SCATTERING'; s.sun_disc=False; s.sun_elevation=math.asin(SOLEIL[1]); d=B(SOLEIL[None])[0]; s.sun_rotation=math.atan2(d[0],d[1]); s.altitude=30; s.air_density=1.15; s.aerosol_density=.55; s.ozone_density=1.6
     w.node_tree.links.new(s.outputs[0],n['Background'].inputs[0]); n['Background'].inputs[1].default_value=.115*fort
-    L=bpy.data.lights.new('soleil','SUN'); L.energy=5.2*fort; L.color=(1,.915,.77); L.angle=.0093; o=bpy.data.objects.new('soleil',L); sc.collection.objects.link(o); import mathutils; o.rotation_euler=mathutils.Vector(d).to_track_quat('Z','Y').to_euler(); return sc
+    nuit=os.environ.get('JEU')=='etages'
+    if nuit: import mathutils; r=n.new('ShaderNodeRGB'); r.outputs[0].default_value=(.32,.52,1.,1); w.node_tree.links.new(r.outputs[0],n['Background'].inputs[0]); n['Background'].inputs[1].default_value=.0075*fort      # nuit de pleine lune
+    L=bpy.data.lights.new('soleil','SUN'); L.energy=(.11 if nuit else 5.2)*fort; L.color=(.48,.68,1.) if nuit else (1,.915,.77); L.angle=.0093; o=bpy.data.objects.new('soleil',L); sc.collection.objects.link(o); import mathutils; o.rotation_euler=mathutils.Vector(d).to_track_quat('Z','Y').to_euler(); return sc
 def camera(sc,C,F,U,f,l,cx=None):
     """C position, F direction, U haut (repère visite), f focale en pixels pour une image large de l"""
     import mathutils; C,F,U=[B(np.asarray(q,float)[None])[0] for q in (C,F,U)]; F=F/np.linalg.norm(F); R=np.cross(F,U); R/=np.linalg.norm(R); U=np.cross(R,F); cam=bpy.data.cameras.new('c'); cam.sensor_fit='HORIZONTAL'; cam.sensor_width=36; cam.lens=36*f/l; cam.clip_end=4000; cam.clip_start=.03

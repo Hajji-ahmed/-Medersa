@@ -523,6 +523,7 @@ TALIB.I18N.ar = {
   "Parcours la médersa à 360°, salle par salle, avec un audioguide : pour préparer la visite, ou découvrir les étages et la terrasse si l’escalier ne t’est pas accessible.": "تجوّل في المدرسة بزاوية 360°، قاعةً بعد قاعة، مع دليل صوتي: لتحضير زيارتك، أو لاكتشاف الطوابق والسطح إن تعذّر عليك صعود الدرج.",
   "Entrer dans une cellule": "ادخل إحدى الحجرات",
   "Ressortir dans la galerie": "اخرج إلى الرواق",
+  "Ressortir dans le couloir": "اخرج إلى الممر",
   "Médersa Mérinide de Salé": "المدرسة المرينية بسلا",
   "Ce lieu n’a pas pu être chargé.": "تعذّر تحميل هذا المكان.",
   "Lieu {n} sur {m}": "المكان {n} من {m}",

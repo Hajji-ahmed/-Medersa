@@ -11,7 +11,7 @@
   var TAU = Math.PI * 2;
 
   // Grain fin des enduits et des pierres, plaqué en mètres : les murs restent nets de près
-  var GRAIN = /^(fac-rue|enduit|enduit-pale|chaux|chaux-blanche|creme|pierre|pierre-ocre|pierre-mosq|mosq-porte|rue-fontaine|marche|marche-mosq|seuil|seuil-face|seuil-mosq|pavage|terre|terrasse|acrotere|ocre-etage|marbre|crepi-rouge|brique|minaret|pierre-min|cadre-stuc|stuc-uni|mur-ville|toit-ville|ruelle)$|^reel:(platre|enduit|pierre|portail|porche|galerie2?|etoile2?|flanc|mihrab|nord|sud|long|stuc|filet|chapiteau)$/;
+  var GRAIN = /^(fac-rue|enduit|enduit-pale|chaux|chaux-blanche|creme|pierre|pierre-ocre|pierre-mosq|mosq-porte|rue-fontaine|marche|marche-mosq|seuil|seuil-face|seuil-mosq|pavage|terre|terrasse|acrotere|ocre-etage|marbre|crepi-rouge|brique|minaret|pierre-min|bejmat|cadre-stuc|stuc-uni|mur-ville|toit-ville|ruelle)$|^reel:(platre|enduit|pierre|portail|porche|galerie2?|etoile2?|flanc|mihrab|nord|sud|long|stuc|filet|chapiteau)$/;
   // Carte de lumière en gris (tools/visite/paquet.py, planche) : la clarté en haut ; en bas, réduits, rouge/clarté puis bleu/clarté
   var LUMIERE = ['vec3 lumiere(vec2 u) {', ' float l = texture2D(lightMap, vec2(u.x, 1.0 - (1.0 - u.y) * 2048.0 / 3088.0)).r; l *= l; l *= l;', ' vec2 q = vec2((8.0 + u.x * 1008.0) / 2048.0, 1.0 - (2072.0 + (1.0 - u.y) * 1008.0) / 3088.0);',
     ' float r = exp2(texture2D(lightMap, q).r * 2.4 - 1.1), b = exp2(texture2D(lightMap, q + vec2(0.5, 0.0)).r * 4.4 - 3.2); return l * vec3(r, (1.0 - 0.2126 * r - 0.0722 * b) / 0.7152, b); }'].join('\n');
@@ -21,12 +21,16 @@
     ' for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) { vec2 w = vec2(x == -1 ? 1.0 - f.x : x == 2 ? f.x : 1.0, y == -1 ? 1.0 - f.y : y == 2 ? f.y : 1.0); s += w.x * w.y * (1.0 - omb(q + vec2(float(x), float(y)) / n, z)); }',
     ' return mix(l, min(l, uOmF), s / 9.0 * uOmK * smoothstep(0.0, 0.06, min(b.x, b.y))); }'].join('\n');
 
-  // o : { tactile, calme, boites : volumes des reflets recalés sur les murs, ombre : ombres des personnages (jeu) }
+  // Lueur d'une bougie tenue à la main (jeu, la nuit) : elle s'ajoute à la lumière enregistrée ; uBoP : la flamme, uBoC : sa couleur et sa force
+  var LUEUR = 'vec3 bN = normalize(cross(dFdx(vMP), dFdy(vMP))), bL = uBoP - vMP; if (dot(bN, uCam - vMP) < 0.0) bN = -bN; outgoingLight += bA * uBoC * max(dot(bN, normalize(bL)), 0.0) / (dot(bL, bL) + 0.04);\n';
+
+  // o : { tactile, calme, boites : volumes des reflets recalés sur les murs, ombre : ombres des personnages (jeu), bougie : lueur que porte le joueur (jeu) }
   function create(renderer, o) {
     o = o || {};
     var coarse = !!o.tactile, reduce = !!o.calme, BOITES = o.boites || {}, MAXANI = Math.min(8, renderer.capabilities.getMaxAnisotropy()), gl2 = renderer.capabilities.isWebGL2;
     var manager = o.manager || new THREE.LoadingManager(), loader = new THREE.TextureLoader(manager), cartes = {}, reflets = [], uT = { value: 0 }, uCam = { value: new THREE.Vector3() };
     var ombre = o.ombre && gl2 ? { uOm: { value: null }, uOmM: { value: new THREE.Matrix4() }, uOmF: { value: new THREE.Vector3(1, 1, 1) }, uOmK: { value: 0 } } : null;
+    var bougie = o.bougie && gl2 ? { uBoP: { value: new THREE.Vector3() }, uBoC: { value: new THREE.Vector3() } } : null;
     var LUX = renderer.physicallyCorrectLights ? Math.PI : 1;   // Three.js multiplie déjà par π dans son mode de lumière d'origine
     var ECLAT = 1.6;   // échelle de luminance des images d'horizon
 
@@ -66,8 +70,8 @@
     var v3 = function (a) { return new THREE.Vector3(a[0], a[1], a[2]); };
 
     // Matière éclairée d'avance : couleur × lumière, plus un reflet sur le zellige, les tuiles, le bronze et l'eau.
-    function matiere(d, M, H, dossier, ld) {
-      var def = M[d.m], p = { color: new THREE.Color(def.k[0], def.k[1], def.k[2]) }, br = def.br || 0, spec = d.lit === 's', grain = uGrain.value && d.lit !== 's' && GRAIN.test(d.m), net = !!def.carte && gl2, eau = /^(eau|reel:eauv)$/.test(d.m), metal = /^(bronze|cuivre|laiton|laiton-uni|laiton-vieux|patine|dorure)$/.test(d.m), sale = d.m === 'verre' && !!uGrain.value, boite = BOITES[d.z], om = ombre && (d.lit === 'l' || d.lit === 'q');
+    function matiere(d, M, H, dossier, ld, nuit) {
+      var def = M[d.m], p = { color: new THREE.Color(def.k[0], def.k[1], def.k[2]) }, br = def.br || 0, spec = d.lit === 's', grain = uGrain.value && d.lit !== 's' && GRAIN.test(d.m), net = !!def.carte && gl2, eau = /^(eau|reel:eauv)$/.test(d.m), metal = /^(bronze|cuivre|laiton|laiton-uni|laiton-vieux|patine|dorure)$/.test(d.m), sale = d.m === 'verre' && !!uGrain.value, boite = BOITES[d.z], om = ombre && !nuit && (d.lit === 'l' || d.lit === 'q'), bo = nuit && bougie && d.m !== 'flamme';
       if (def.carte) p.map = image(def.carte, false, ld);
       if (d.c4) p.vertexColors = true;
       var m = new THREE.MeshBasicMaterial(p); m.name = d.m; m.fog = false;
@@ -76,8 +80,10 @@
       if (d.m === 'verre') { m.transparent = true; m.side = THREE.DoubleSide; m.depthWrite = false; br = 1.5; }
       if (eau) { m.color.setRGB(0.020, 0.040, 0.037); m.transparent = true; m.opacity = d.m === 'eau' ? 0.42 : 0.15; m.depthWrite = false; br = 1.2; }
       if (d.m === 'flamme') m.color.setRGB(2.4, 1.25, 0.42);
-      var pos = br || grain, u = { uC: { value: d.c4 ? d.c4[1] : 1 }, uEnv: { value: null }, uBr: { value: br * (metal ? 1.35 : 1.6) }, uFlou: { value: 1 + 6 * Math.min(1, def.rug || 0.3) }, uPoli: { value: def.rug >= 0.6 ? Math.max(0, 0.96 - def.rug) : 0.96 }, uOcc: { value: spec ? 1e3 : metal ? 10 : 5 }, uT: uT, uCam: uCam, uGrain: uGrain };
+      if (!gl2) m.extensions = { derivatives: true };   // dFdx et dFdy sur les vieux navigateurs
+      var pos = br || grain || bo, u = { uC: { value: d.c4 ? d.c4[1] : 1 }, uEnv: { value: null }, uBr: { value: br * (metal ? 1.35 : 1.6) }, uFlou: { value: 1 + 6 * Math.min(1, def.rug || 0.3) }, uPoli: { value: def.rug >= 0.6 ? Math.max(0, 0.96 - def.rug) : 0.96 }, uOcc: { value: spec ? 1e3 : metal ? 10 : 5 }, uT: uT, uCam: uCam, uGrain: uGrain };
       if (br && boite) { u.uB0 = { value: v3(boite[0]) }; u.uB1 = { value: v3(boite[1]) }; u.uBc = { value: v3(boite[2]) }; }
+      if (bo) { u.uBoP = bougie.uBoP; u.uBoC = bougie.uBoC; }
       if (om) { u.uOm = ombre.uOm; u.uOmM = ombre.uOmM; u.uOmK = ombre.uOmK; u.uOmF = { value: ombre.uOmF.value.clone().divideScalar(d.lit === 'l' ? H.maxi[d.c] : H.maxi.bois) }; m.userData.fond = u.uOmF; m.userData.maxi = d.lit === 'l' ? H.maxi[d.c] : H.maxi.bois; }
       m.onBeforeCompile = function (sh) {
         for (var k in u) sh.uniforms[k] = u[k];
@@ -90,6 +96,9 @@
         if (net) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NETTE).replace('#include <map_fragment>', 'diffuseColor *= nette(map, vUv);');
         if (grain) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uGrain;' + (br ? '' : ' varying vec3 vMP;'))
           .replace('#include <color_fragment>', '#include <color_fragment>\n vec3 gN = abs(cross(dFdx(vMP), dFdy(vMP))); vec2 gU = gN.x > max(gN.y, gN.z) ? vMP.zy : gN.y > gN.z ? vMP.xz : vMP.xy;\n diffuseColor.rgb *= 2.0 * texture2D(uGrain, gU * 1.35).g * (0.35 + 1.3 * texture2D(uGrain, gU * 0.043 + 0.31).g) * (0.25 + 1.5 * texture2D(uGrain, gU.yx * 6.1).g);   // de loin, des nuances qui cassent la répétition ; de près, le sable');
+        if (bo) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBoP, uBoC;' + (br ? '' : ' uniform vec3 uCam;') + (br || grain ? '' : ' varying vec3 vMP;'))
+          .replace('#include <color_fragment>', d.lit === 'v' ? 'vec3 bA = diffuseColor.rgb;\n#include <color_fragment>' : '#include <color_fragment>\nvec3 bA = diffuseColor.rgb;')   // aux sommets, la couleur contient déjà la lumière enregistrée
+          .replace('#include <output_fragment>', LUEUR + '#include <output_fragment>');
         if (!br) return;
         if (metal) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'vec3 rA = diffuseColor.rgb;\n#include <color_fragment>');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform samplerCube uEnv; uniform float uBr, uFlou, uPoli, uOcc, uT; uniform vec3 uCam; varying vec3 vMP; varying vec3 vMN;' + (sale ? ' uniform sampler2D uGrain;' : '') + (boite ? ' uniform vec3 uB0, uB1, uBc;' : ''))
@@ -101,8 +110,8 @@
             'float rF = ' + (metal ? '1.0' : '0.04 + uPoli * pow(1.0 - max(dot(rN, rV), 0.0), 5.0)') + '; vec3 rE = textureCube(uEnv, rR, uFlou).rgb; ' + (metal ? 'float rL = dot(rE, vec3(0.333)); rE *= pow(clamp(rL / 0.035, 0.02, 1.4), 0.55) / (1.0 + max(rL - 0.05, 0.0) * 14.0) * min(rA * 1.6, vec3(1.0)); ' : '') + 'rE *= ' + 'rF * uBr * clamp(' + (d.lit === 'v' ? 'dot(vColor.rgb, vec3(0.333))' : 'dot(outgoingLight / max(diffuseColor.rgb, vec3(0.02)), vec3(0.333))') + ' * uOcc, 0.0, 1.0);',
             (metal ? 'outgoingLight *= 0.14; ' : '') + 'outgoingLight += min(rE, vec3(2.5))' + (d.m === 'verre' ? ' * (1.0 - 0.9 * dessous)' : '') + ';' + (m.transparent ? ' diffuseColor.a = clamp(diffuseColor.a + rF * ' + (d.m === 'verre' ? '0.75' : '0.6') + ', 0.0, 1.0);' : ''), '#include <output_fragment>'].join('\n'));
       };
-      m.customProgramCacheKey = function () { return 'v' + (net ? 1 : 0) + (grain ? 1 : 0) + (d.lit === 'v' ? 1 : d.lit === 'l' ? 2 : 0) + (br ? 1 : 0) + (eau ? 1 : 0) + (d.m === 'verre' ? 1 : 0) + (m.transparent ? 1 : 0) + (metal ? def.carte ? 2 : 1 : 0) + (br && boite ? 1 : 0) + (d.vent ? 1 : 0) + (om ? 'o' : ''); };
-      if (br) reflets.push({ u: u.uEnv, z: d.z });
+      m.customProgramCacheKey = function () { return 'v' + (net ? 1 : 0) + (grain ? 1 : 0) + (d.lit === 'v' ? 1 : d.lit === 'l' ? 2 : 0) + (br ? 1 : 0) + (eau ? 1 : 0) + (d.m === 'verre' ? 1 : 0) + (m.transparent ? 1 : 0) + (metal ? def.carte ? 2 : 1 : 0) + (br && boite ? 1 : 0) + (d.vent ? 1 : 0) + (om ? 'o' : '') + (bo ? 'b' : ''); };
+      if (br) reflets.push({ u: u.uEnv, z: d.z, d: dossier });
       return m;
     }
     // Linge étendu sur les terrasses : chaque pièce, tenue par le haut, se balance un peu au vent
@@ -122,7 +131,7 @@
       }
       g.setAttribute('vent', new THREE.BufferAttribute(v, 4));
     }
-    function construire(buf, dossier, world, ld) {
+    function construire(buf, dossier, world, ld, nuit) {
       var n = new Uint32Array(buf, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n;
       function u16(o, nv, k, a, e) {   // écarts successifs, colonne par colonne
         var q = new Uint16Array(buf, B + o, nv * k), r = new Float32Array(nv * k);
@@ -139,16 +148,26 @@
         var ni = d.nt * 3, s = 0; if (d.i[1] === 2) { q = new Uint16Array(buf, B + d.i[0], ni); r = new Uint16Array(ni); for (i = 0; i < ni; i++) r[i] = s = (s + q[i]) & 65535; } else { q = new Uint32Array(buf, B + d.i[0], ni); r = new Uint32Array(ni); for (i = 0; i < ni; i++) r[i] = s = (s + q[i]) >>> 0; }
         g.setIndex(new THREE.BufferAttribute(r, 1));
         if (d.m === 'tissu' && d.lit === 'v' && !reduce) { vent(g); d.vent = true; }
-        var m = new THREE.Mesh(g, matiere(d, H.mat, H, dossier, ld)); m.matrixAutoUpdate = false; if (m.material.transparent) { m.renderOrder = 2; m.raycast = function () {}; } world.add(m);
+        var m = new THREE.Mesh(g, matiere(d, H.mat, H, dossier, ld, nuit)); m.matrixAutoUpdate = false; if (m.material.transparent) { m.renderOrder = 2; m.raycast = function () {}; } world.add(m);
       });
       return world;
     }
 
-    // Ciel : dégradé calculé, identique à celui de l'horizon peint (tools/visite/ciel.py)
-    function ciel() {
-      var c = new THREE.Mesh(new THREE.SphereGeometry(o.rayonCiel || 1000, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+    // Nuit claire : lune presque pleine et étoiles semées sur une grille (une par case, clartés très inégales), à peine scintillantes
+    var NUIT = ['varying vec3 vD; uniform vec3 S; uniform float uT; vec3 h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }',
+      'vec3 astres(vec3 d, float n, float k) { vec3 a = abs(d), p = a.x > max(a.y, a.z) ? vec3(d.yz / d.x, 1.0 + sign(d.x)) : a.y > a.z ? vec3(d.xz / d.y, 4.0 + sign(d.y)) : vec3(d.xy / d.z, 7.0 + sign(d.z)); vec2 q = p.xy * n, c = floor(q); vec3 h = h3(vec3(c, p.z * 17.0 + n)); float f = pow(h.z, k), r = length(q - c - 0.15 - 0.7 * h.xy) / n, e = 0.0011 + 0.5 * fwidth(r);',
+      ' return mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.86, 0.70), h.x * h.y * 1.6) * f * smoothstep(e, 0.0, r) * (1.0 + 0.18 * sin(uT * (2.0 + 5.0 * h.y) + 40.0 * h.x)); }',
+      'float tache(vec2 p) { return exp(-8.0 * dot(p - vec2(-0.30, 0.34), p - vec2(-0.30, 0.34))) + 0.9 * exp(-9.0 * dot(p - vec2(0.24, 0.42), p - vec2(0.24, 0.42))) + 0.8 * exp(-10.0 * dot(p - vec2(0.40, 0.08), p - vec2(0.40, 0.08))) + 0.7 * exp(-6.0 * dot(p - vec2(-0.42, -0.12), p - vec2(-0.42, -0.12))); }',
+      'void main() { vec3 d = normalize(vD); float y = clamp(d.y, 0.0, 1.0); vec3 c = mix(vec3(0.0021, 0.0036, 0.0078), vec3(0.0068, 0.0092, 0.0140), exp(-y * 3.2)); vec3 M = normalize(S), U = normalize(cross(vec3(0.0, 1.0, 0.0), M)), W = cross(M, U); float g = acos(clamp(dot(d, M), -1.0, 1.0)); vec2 m = vec2(dot(d, U), dot(d, W)) / 0.0105; float r = length(m), w = fwidth(r) + 0.02;',
+      ' c += (astres(d, 30.0, 26.0) * 0.55 + astres(d, 64.0, 9.0) * 0.05) * smoothstep(0.02, 0.22, d.y) * (1.0 - smoothstep(1.0 + w, 1.0 - w, r)); c += vec3(0.62, 0.74, 1.0) * (0.030 * exp(-g / 0.035) + 0.008 * exp(-g / 0.22));',
+      ' c = mix(c, vec3(1.0, 0.95, 0.86) * (0.26 - 0.10 * tache(m)) * smoothstep(1.15, 0.35, length(m - vec2(0.22, 0.05)) - 0.30), smoothstep(1.0 + w, 1.0 - w, r));',
+      ' gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0; }'].join('\n');
+    // Ciel : dégradé calculé, identique à celui de l'horizon peint (tools/visite/ciel.py) ; uniforms.S : direction du soleil. Avec « nuit » : la lune et les étoiles
+    function ciel(nuit) {
+      var c = new THREE.Mesh(new THREE.SphereGeometry(o.rayonCiel || 1000, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, extensions: { derivatives: !gl2 && !!nuit },
         vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: ['varying vec3 vD; void main() { vec3 d = normalize(vD); vec3 S = normalize(vec3(-0.281, 0.743, -0.609)); float y = clamp(d.y, 0.0, 1.0);',
+        uniforms: { S: { value: new THREE.Vector3(-0.281, 0.743, -0.609).normalize() }, uT: uT },
+        fragmentShader: nuit ? NUIT : ['varying vec3 vD; uniform vec3 S; void main() { vec3 d = normalize(vD); float y = clamp(d.y, 0.0, 1.0);',
           'float a = exp(-y * 9.0) * 0.86, b = exp(-y * 2.4), g = acos(clamp(dot(d, S), -1.0, 1.0));',
           'vec3 c = mix(mix(vec3(0.050, 0.235, 0.92), vec3(0.150, 0.440, 1.14), b), vec3(0.70, 0.90, 1.08), a) + vec3(1.0, 0.93, 0.80) * (0.55 * exp(-g / 0.10) + 0.16 * exp(-g / 0.42)) + vec3(1.0, 0.95, 0.85) * (30.0 * smoothstep(0.011, 0.008, g) + 5.0 * exp(-g / 0.020) + 0.9 * exp(-g / 0.060));',
           'gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0; }'].join('\n') }));
@@ -168,19 +187,19 @@
       var tm = renderer.toneMapping, rt = new THREE.WebGLCubeRenderTarget(n, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(0.1, 1100, rt);
       renderer.toneMapping = THREE.NoToneMapping; cc.position.set(p[0], p[1], p[2]); uCam.value.copy(cc.position); scene.add(cc); cc.update(renderer, scene); scene.remove(cc); renderer.toneMapping = tm; return rt;
     }
-    // Reflets : le lieu lui-même, photographié à 360° une fois le décor chargé ; S : points de prise de vue par lieu
-    function capturer(scene, S, defaut) {
+    // Reflets : le lieu lui-même, photographié à 360° une fois le décor chargé ; S : points de prise de vue par lieu ; dossier : ce décor-là seulement
+    function capturer(scene, S, defaut, dossier) {
       var C = {}; Object.keys(S).forEach(function (k) { C[k] = capture(scene, S[k], coarse ? 128 : 256).texture; });
-      reflets.forEach(function (r) { r.u.value = C[r.z] || C[defaut] || r.u.value; }); return C;
+      reflets.forEach(function (r) { if (!dossier || r.d === dossier) r.u.value = C[r.z] || C[defaut] || r.u.value; }); return C;
     }
-    // Sols et murs en grands triangles : pour viser le sol et savoir si un repère est caché
-    function solide(world, mini) {
-      var P = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    // Sols et murs en grands triangles : pour viser le sol et savoir si un repère est caché ; garder : matières gardées jusqu'au plus petit triangle
+    function solide(world, mini, garder) {
+      var P = [], Q = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
       world.children.forEach(function (m) {
-        if (m.material.transparent) return; var p = m.geometry.attributes.position, ix = m.geometry.index.array;
-        for (var i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]); c.fromBufferAttribute(p, ix[i + 2]); if (n.crossVectors(b.clone().sub(a), c.clone().sub(a)).length() > (mini || 0.07)) P.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); }
+        if (m.material.transparent) return; var p = m.geometry.attributes.position, ix = m.geometry.index.array, seuil = garder && garder.test(m.material.name) ? 0 : mini || 0.07;
+        for (var i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]); c.fromBufferAttribute(p, ix[i + 2]); if (n.crossVectors(b.clone().sub(a), c.clone().sub(a)).length() > seuil) { P.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); Q.push(m.material.name); } }
       });
-      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g = new THREE.Mesh(g, new THREE.MeshBasicMaterial()); g.userData.matieres = Q; return g;   // Q : la matière de chaque triangle
     }
     // Halo des flammes ; l : [x, y, z, force]
     function halos(l) {
@@ -202,18 +221,18 @@
         fragmentShader: 'varying vec2 vQ; varying float vA; void main() { float c = 1.0 - vQ.x * vQ.x, e = smoothstep(0.0, 0.18, vQ.y) * smoothstep(1.0, 0.82, vQ.y); gl_FragColor = vec4(vec3(0.24, 0.27, 0.29) * (0.55 + 0.9 * vA), c * e * vA * 0.85);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
       m.frustumCulled = false; m.renderOrder = 3; m.raycast = function () {}; return m;
     }
-    // Tout un lieu en une fois (jeu) : renvoie, quand la géométrie et toutes ses images sont prêtes, un groupe à montrer
-    function lieu(dossier, horizons, suivi) {
+    // Tout un lieu en une fois (jeu) : renvoie, quand la géométrie et toutes ses images sont prêtes, un groupe à montrer ; nuit : ses murs reçoivent la lueur de la bougie
+    function lieu(dossier, horizons, suivi, nuit) {
       var images = new THREE.LoadingManager(), ld = new THREE.TextureLoader(images), g = new THREE.Group(), k1 = 0, k2 = 0; g.name = dossier;
       function dire() { if (suivi) suivi(0.55 * k1 + 0.45 * k2); }
       images.onProgress = function (u, n, total) { k2 = n / total; dire(); };
       var ims = new Promise(function (ok) { images.onLoad = ok; setTimeout(ok, 30000); });   // filet de sécurité : une image peut manquer
       images.itemStart(dossier);   // tient l'attente ouverte jusqu'à la fin de la construction
       if (horizons) horizon(horizons, ld).forEach(function (m) { g.add(m); });
-      return fichier(dossier, function (k) { k1 = k; dire(); }).then(function (b) { var w = new THREE.Group(); construire(b, dossier, w, ld); images.itemEnd(dossier); g.add(w); g.userData.decor = w; return ims; }).then(function () { return g; });
+      return fichier(dossier, function (k) { k1 = k; dire(); }).then(function (b) { var w = new THREE.Group(); construire(b, dossier, w, ld, nuit); images.itemEnd(dossier); g.add(w); g.userData.decor = w; return ims; }).then(function () { return g; });
     }
 
-    return { manager: manager, loader: loader, uT: uT, uCam: uCam, ombre: ombre, reflets: reflets, canvasTex: canvasTex, image: image, telecharger: telecharger, fichier: fichier, construire: construire, ciel: ciel, horizon: horizon, capture: capture, capturer: capturer, solide: solide, halos: halos, jet: jet, lieu: lieu };
+    return { manager: manager, loader: loader, uT: uT, uCam: uCam, ombre: ombre, bougie: bougie, reflets: reflets, canvasTex: canvasTex, image: image, telecharger: telecharger, fichier: fichier, construire: construire, ciel: ciel, horizon: horizon, capture: capture, capturer: capturer, solide: solide, halos: halos, jet: jet, lieu: lieu };
   }
 
   // Relief de la rue, mètres, repère de la médersa (x vers l'est, z vers le sud ; origine au centre du patio)

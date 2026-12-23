@@ -27,7 +27,7 @@ Les photos réelles de la visite 3D viennent de [Wikimedia Commons](https://comm
 
 ## Architecture 3D : le jeu et « Marcher dans la médersa »
 
-Les façades, le sol et les parois du jeu et de la visite 3D sont des **relevés** tirés des photos ci-dessus : perspective redressée, mise à l'échelle en mètres, teintes accordées, parties cachées (baies, objets et panneaux modernes) complétées à partir des zones voisines. Le volume (arcs, consoles, modillons, niches) est modélisé d'après les contours lus sur ces mêmes photos et sur le plan de 1921 (`assets/js/medersa-reelle.js`).
+Les façades, le sol et les parois du jeu et de la visite 3D sont des **relevés** tirés des photos ci-dessus : perspective redressée, mise à l'échelle en mètres, teintes accordées, parties cachées (baies, objets et panneaux modernes) complétées à partir des zones voisines. Le volume (arcs, consoles, modillons, niches) est modélisé d'après les contours lus sur ces mêmes photos et sur le plan de 1921 (`tools/visite/medersa-reelle.js`).
 
 | Fichier (`assets/img/tex/`) | Photo d'origine | Auteur |
 |---|---|---|
