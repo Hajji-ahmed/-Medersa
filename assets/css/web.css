@@ -101,6 +101,12 @@ body.hunting .stage { cursor: zoom-in; }
 .hud-hunt button svg { width: 16px; height: 16px; }
 .hud-hunt[hidden] { display: none; }
 .controls-hint { position: fixed; inset-inline-start: 14px; bottom: 12px; z-index: 18; display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: rgba(31, 21, 14, .75); color: rgba(251, 246, 236, .85); font-size: .74rem; font-weight: 600; pointer-events: none; }
+/* Téléphone et tablette (web.js) : aucune touche de clavier, l'étiquette est un bouton, et les gestes ne sont rappelés qu'au début */
+.doigt .hud-btn kbd, .doigt .prompt kbd, .doigt .dialog .next kbd { display: none; }
+.doigt .prompt { padding: 12px 18px; border: 1.5px solid var(--gold); font-size: .92rem; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.doigt .controls-hint { inset-inline: 0; width: max-content; max-width: 92vw; margin: 0 auto; padding: 10px 18px; font-size: .92rem; opacity: 0; transition: opacity .6s; }
+.doigt .controls-hint.vu { opacity: 1; }
+.doigt .hud-hunt:not([hidden]) ~ .controls-hint { display: none; }
 .controls-hint kbd { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 2px; border-radius: 4px; background: rgba(255, 255, 255, .16); font: 800 .7rem var(--f-ui); color: #fff; text-align: center; }
 
 /* ---------- Fiche de savoir (toast) ---------- */
@@ -124,7 +130,7 @@ body.hunting .stage { cursor: zoom-in; }
 .dialog .choices { display: grid; gap: 8px; margin-top: 6px; }
 .dialog .choices button { text-align: start; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: .92rem; cursor: pointer; display: flex; gap: 10px; align-items: center; color: var(--ink); }
 .dialog .choices button:hover, .dialog .choices button:focus-visible { border-color: var(--green); background: var(--green-soft); }
-.dialog .choices kbd { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--paper); font: 800 .75rem var(--f-ui); }
+.dialog .choices kbd { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--paper); font: 800 .75rem var(--f-ui); }
 .dialog .vrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 0; }
 .dialog .vrow:empty { display: none; }
 .dialog .v-mic { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--green); background: #fff; color: var(--green-deep); border-radius: 999px; padding: 6px 12px; font: 700 .82rem var(--f-ui); cursor: pointer; }
@@ -196,8 +202,8 @@ body.hunting .stage { cursor: zoom-in; }
 .zboard.done { gap: 0; animation: glow 1.4s ease-out; }
 .zboard.done .cell { border-radius: 0; }
 @keyframes glow { 0% { box-shadow: 0 0 0 0 rgba(201, 154, 59, .9); } 100% { box-shadow: 0 0 0 30px rgba(201, 154, 59, 0); } }
-.tray { display: grid; grid-template-columns: repeat(4, 92px); gap: 10px; margin: 10px 0; }
-.piece { width: 92px; height: 92px; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: #F3EEE2; cursor: grab; box-shadow: 0 3px 8px rgba(0, 0, 0, .2); touch-action: none; }
+.tray { display: grid; grid-template-columns: repeat(4, minmax(0, 92px)); gap: 10px; margin: 10px 0; }
+.piece { width: 100%; aspect-ratio: 1; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: #F3EEE2; cursor: grab; box-shadow: 0 3px 8px rgba(0, 0, 0, .2); touch-action: none; }
 .piece svg { width: 100%; height: 100%; transition: transform .2s var(--ease); pointer-events: none; }
 .piece.sel { box-shadow: 0 0 0 3px var(--gold), 0 3px 8px rgba(0, 0, 0, .2); }
 .piece.ghosted { opacity: .25; }
@@ -305,6 +311,52 @@ body.hunting .stage { cursor: zoom-in; }
 .gain.badge-gain { background: var(--green-soft); color: var(--green-deep); }
 .gain svg { width: 16px; height: 16px; }
 
+/* Téléphone couché : dialogue, récompense et fenêtres de jeu tiennent à l'écran (sinon ils défilent) */
+:root { --haut: 100vh; }
+@supports (height: 100dvh) { :root { --haut: 100dvh; } }
+@media (max-height: 460px) {
+  .dialog { bottom: 8px; gap: 12px; padding: 10px 14px; max-height: calc(var(--haut) - 16px); overflow-y: auto; }
+  .dialog .portrait { width: 58px; height: 58px; }
+  .dialog .text { min-height: 1.35em; margin: 2px 0 4px; font-size: 1.2rem; }
+  .dialog .choices { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 0; }
+  .dialog .choices button { padding: 7px 12px; font-size: .88rem; }
+  .dialog .vrow { margin-top: 6px; }
+  .reward .box { display: flex; width: min(660px, 94vw); max-height: calc(var(--haut) - 16px); }
+  .reward .top { flex: none; display: grid; place-content: center; padding: 14px 26px; }
+  .reward .bd { flex: 1; min-width: 0; margin: auto 0; padding: 14px 18px; max-height: 100%; overflow-y: auto; }
+  .reward .gains { margin: 8px 0 12px; }
+  /* Fenêtres : le bouton Fermer reste visible quand on défile */
+  .mg { padding: 8px; }
+  .mg-card { max-height: calc(var(--haut) - 16px); border-radius: 18px; }
+  .mg-head { position: sticky; top: 0; z-index: 3; padding: 7px 14px 5px; background: inherit; }
+  .mg-head .ttl small { font-size: .62rem; }
+  .mg-head h2 { font-size: 1.35rem; }
+  .mg-close { width: 38px; height: 38px; }
+  .mg-body { gap: 8px 14px; padding: 4px 14px 14px; }
+  .mg-side p, .mg-body > p { margin-bottom: 6px; font-size: .84rem; line-height: 1.4; }
+  .checklist { margin: 6px 0; gap: 5px; }
+  .checklist li { padding: 6px 10px; font-size: .84rem; }
+  .drag-ghost { width: 76px; height: 76px; margin: -38px 0 0 -38px; }
+  /* Atelier de zellige : les neuf cases et les carreaux sont visibles ensemble */
+  .zboard { --c: min(116px, calc((var(--haut) - 104px) / 3)); grid-template-columns: repeat(3, var(--c)); grid-template-rows: repeat(3, var(--c)); }
+  .tray { grid-template-columns: repeat(4, minmax(0, min(84px, calc((var(--haut) - 150px) / 2)))); gap: 8px; margin: 6px 0; }
+  /* Frise : cinq cartes sur un rang, et la réserve disparaît une fois vide */
+  .tl-slots { gap: 6px; padding-top: 20px; }
+  .tl-slots::before { top: 7px; }
+  .tl-slots::after { top: -11px; font-size: .62rem; }
+  .tl-slot { min-height: 76px; padding: 4px; border-radius: 10px; }
+  .tl-slot::before { top: -19px; width: 12px; height: 12px; margin-left: -6px; }
+  .tl-slot .yr { font-size: 1.1rem; line-height: 1.2; }
+  .tl-pool { flex-wrap: nowrap; gap: 6px; min-height: 0; padding: 6px; margin-top: 0; }
+  .tl-pool:empty { display: none; }
+  .tl-card { flex: 1 1 0; width: auto; min-width: 0; padding: 7px 8px; border-radius: 9px; font-size: .74rem; line-height: 1.28; }
+  /* Assistant : la zone de question reste visible sous la conversation */
+  .wchat { gap: 8px; }
+  .wchat .msgs { height: calc(var(--haut) - 192px); padding: 8px 10px; }
+  .wchat .sugg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .wchat .sugg button { flex: none; }
+}
+
 /* Écran titre */
 .title { position: fixed; inset: 0; z-index: 45; overflow: auto; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 30px; padding: 40px 6vw; color: var(--cream);
   background: linear-gradient(90deg, rgba(20, 13, 8, .96) 0%, rgba(20, 13, 8, .86) 45%, rgba(20, 13, 8, .2) 100%), url(../img/portail-1341.svg) 85% 30% / auto 120% no-repeat, #1A120C; }
@@ -313,6 +365,18 @@ body.hunting .stage { cursor: zoom-in; }
 .title-lang { margin-bottom: 20px; }
 .hud-lang { width: auto; display: inline-flex; gap: 4px; padding: 0 8px; }
 .hud-lang .code { font: 800 .74rem var(--f-ui); }
+/* La barre du haut tient sur une seule ligne, même sur un petit téléphone */
+.xp-chip { white-space: nowrap; }
+@media (max-width: 900px) { .hud-brand small { display: none; } }
+@media (max-width: 760px) { .hud-brand { padding: 6px; } .hud-brand span { display: none; } }
+@media (max-width: 660px) {
+  .hud { gap: 8px; padding: 8px; }
+  .hud-right { gap: 4px; }
+  .hud-btn { width: 33px; }
+  .leaves { gap: 2px; padding: 0 2px; }
+  .leaves i { width: 16px; font-size: .58rem; }
+  .hud-lang .code { display: none; }
+}
 .title-lang .lang-switch button[lang="ar"], .hud .lang-switch button[lang="ar"] { font-family: 'IBM Plex Sans Arabic', var(--f-ui); }
 .title h1 { font-family: var(--f-display); font-size: clamp(3rem, 7vw, 5.6rem); line-height: .92; margin: 4px 0 6px; }
 .title h1 span { color: var(--gold); }
@@ -380,6 +444,7 @@ html[dir="rtl"] body.mode-3d.on-title #stage { background-image: url(../img/jeu-
 body.mode-3d.on-title:not(.rue-prete) .w3-canvas { opacity: 0; }
 .w3-canvas:active { cursor: grabbing; }
 .prompt.p3d { position: fixed; z-index: 19; }
+.doigt .prompt.p3d { z-index: 21; }
 .prompt kbd.far { background: rgba(255, 255, 255, .22); color: var(--cream); }
 .portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
 body.mode-3d .title { background: linear-gradient(90deg, rgba(20, 13, 8, .95) 0%, rgba(20, 13, 8, .82) 40%, rgba(20, 13, 8, .12) 72%, rgba(20, 13, 8, 0) 100%); }
@@ -427,6 +492,20 @@ body.on-title .hud, body.on-title .controls-hint, body.on-title .prompt { visibi
 .hud-hunt .hunt-chips button svg { width: 14px; height: 14px; }
 .hud-hunt { max-width: min(760px, 94vw); }
 body.mode-3d .hud-hunt { top: auto; bottom: 58px; }
+body.mode-3d.doigt .hud-hunt { bottom: 12px; }
+/* Téléphone couché : le panneau de recherche tient sur deux lignes, sans cacher le milieu de l'écran */
+@media (max-height: 460px) {
+  .hud-hunt { width: max-content; max-width: min(640px, calc(100vw - 20px)); gap: 8px; padding: 5px 6px 6px 12px; font-size: .82rem; }
+  body.mode-3d.doigt .hud-hunt { bottom: 8px; }
+  #hunt-txt { gap: 3px 8px; }
+  .hunt-tip { font-size: .74rem; }
+  .hunt-chips { gap: 5px; }
+  .hud-hunt .hunt-chips button { padding: 5px 8px; font-size: .74rem; }
+  .hud-hunt button { padding: 7px 10px; }
+  .fact-pop { top: 70px; width: min(340px, 44vw); padding: 10px 12px; }
+  .fact-pop .ic { display: none; }
+  .fact-pop p { font-size: .78rem; line-height: 1.38; }
+}
 
 /* Atelier du maâlem : motif attendu en filigrane, carreau qui se tourne tout seul */
 .zboard .cell .ghost, .zboard .cell .placed { position: absolute; inset: 0; display: block; }

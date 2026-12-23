@@ -927,11 +927,12 @@ window.TALIB = window.TALIB || {};
       if (tmp.z > 1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) { promptEl.hidden = true; return; }
       var r = cvs.getBoundingClientRect(), near = distTo(focus) <= focus.r;
       var html = (near ? '<kbd>E</kbd>' : '<kbd class="far">→</kbd>') + hooks.label(focus.def);
-      if (promptEl._html !== html) { promptEl.innerHTML = html; promptEl._html = html; }
-      promptEl.classList.toggle('far', !near);
       promptEl.hidden = false;
-      promptEl.style.left = Math.max(110, Math.min(r.width - 110, (tmp.x + 1) / 2 * r.width)) + 'px';
-      promptEl.style.top = Math.max(80, (1 - tmp.y) / 2 * r.height) + 'px';
+      if (promptEl._html !== html) { promptEl.innerHTML = html; promptEl._html = html; promptEl._l = promptEl.offsetWidth / 2 + 10; promptEl._h = promptEl.offsetHeight; }
+      promptEl.classList.toggle('far', !near);
+      // entière à l'écran, et jamais sous la barre du haut
+      promptEl.style.left = Math.max(promptEl._l, Math.min(r.width - promptEl._l, (tmp.x + 1) / 2 * r.width)) + 'px';
+      promptEl.style.top = Math.max(68 + promptEl._h, Math.min(r.height - 8, (1 - tmp.y) / 2 * r.height)) + 'px';
     }
 
     /* ---------- chasse aux quatre arts ---------- */

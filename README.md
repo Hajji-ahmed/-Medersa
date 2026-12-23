@@ -81,7 +81,7 @@ Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue
 | Les étages, la nuit | Entrer dans la cellule d’Idriss : seule la bougie éclaire (natte, écritoire, feuillet) | Exploration en 3D |
 | La terrasse | Le muwaqqit raconte la tour de Rabat ; viser les repères du paysage avec l’astrolabe | Dialogue, viseur à faire glisser |
 
-Contrôles en 3D : ZQSD / WASD ou flèches pour marcher, glisser la souris ou le doigt pour regarder, clic sur le sol pour y aller, clic ou E sur un personnage ou un objet pour agir, J journal, M carte (voyage rapide), N demander à Idriss, Échap menu. En 2D : ← → ou Q / D, E. La progression est sauvegardée sur l’appareil. Sons d’ambiance et pas générés par le navigateur (aucun fichier audio).
+Contrôles en 3D : ZQSD / WASD ou flèches pour marcher, glisser la souris ou le doigt pour regarder, clic sur le sol pour y aller, clic ou E sur un personnage ou un objet pour agir, J journal, M carte (voyage rapide), N demander à Idriss, Échap menu. En 2D : ← → ou Q / D, E. **Sur téléphone et tablette**, aucune touche n’est affichée : glisser le doigt pour regarder, toucher le sol pour avancer, toucher une personne, un objet ou son étiquette pour agir ; dialogues, mini-jeux et récompenses s’adaptent à un écran bas. La progression est sauvegardée sur l’appareil. Sons d’ambiance et pas générés par le navigateur (aucun fichier audio).
 
 ### Parler avec les personnages
 
@@ -154,7 +154,7 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 
 | | Français | العربية | English |
 |---|---|---|---|
-| Interface (732 phrases) | langue source | ✓ (droite à gauche) | ✓ |
+| Interface (741 phrases) | langue source | ✓ (droite à gauche) | ✓ |
 | Récits, missions, quiz, frise, badges | ✓ | ✓ | ✓ |
 | Agent Idriss (questions et réponses) | ✓ | ✓ | ✓ |
 | Visite 3D : fiches et lecture à voix haute | ✓ | ✓ | ✓ |

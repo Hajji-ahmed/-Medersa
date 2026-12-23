@@ -30,6 +30,24 @@
     return m === '3d' && !(T.monde3d && T.monde3d.supported()) ? '2d' : m;
   })();
 
+  // Téléphone et tablette : ni clavier ni souris. Aucune touche n'y est montrée (.doigt, web.css) et ces phrases s'y disent autrement.
+  var DOIGT = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  var AU_DOIGT = {
+    'Approche-toi du portail et appuie sur E : la Lentille du temps te montrera son secret.': N_('Approche-toi du portail et touche-le : la Lentille du temps te montrera son secret.'),
+    'Je t’attends dans la cour. Et si tu as une question, appelle-moi avec la touche N !': N_('Je t’attends dans la cour. Et si tu as une question, touche la bulle en haut de l’écran !'),
+    'Contrôles : ZQSD, WASD ou flèches pour marcher, glisser pour regarder, clic pour aller vers un lieu ou agir, E pour agir, J journal, M carte, N Idriss, Échap menu.': N_('Contrôles : glisse le doigt pour regarder, touche le sol pour avancer, touche une personne ou un objet pour agir.'),
+    'Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Idriss, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.': N_('Contrôles : touche le sol pour avancer, touche une personne ou un objet pour agir.'),
+    'Clavier : flèches pour déplacer la lentille, Entrée pour examiner.': '',
+    'Clavier : Tab pour choisir, R pour pivoter, Entrée pour prendre puis poser.': '',
+    'Fais glisser le paysage (ou utilise les flèches) pour placer un repère au centre du viseur, puis identifie-le.': N_('Fais glisser le paysage pour placer un repère au centre du viseur, puis identifie-le.'),
+    'Identifier (E)': N_('Identifier'),
+    'Ces pages rejoignent ta chronique (touche J).': N_('Ces pages rejoignent ta chronique.'),
+  };
+  if (DOIGT) {
+    document.body.classList.add('doigt');
+    _ = function (s, v) { return T._(AU_DOIGT[s] != null ? AU_DOIGT[s] : s, v); };
+  }
+
   /* ================================================================== */
   /* État                                                                */
   /* ================================================================== */
@@ -155,6 +173,7 @@
       var t = h('div', 'chrono-toast', '<span class="ic">' + icon('timeline') + '</span><div><small>' + esc(list.length > 1 ? _('Chronique · {n} nouvelles pages · +{xp} XP', { n: list.length, xp: list.length * 10 }) : _('Chronique · nouvelle page · +10 XP')) + '</small>' +
         list.map(function (x) { return '<b><bdi dir="ltr">' + esc(_(x.y)) + '</bdi> — ' + esc(_(x.t)) + '</b>'; }).join('') + '</div>');
       t.setAttribute('role', 'status');
+      t.onclick = function () { t.remove(); };
       document.body.appendChild(t);
       sfx.found();
       setTimeout(function () { t.remove(); }, 5200);
@@ -166,6 +185,7 @@
     var old = $('.fact-pop'); if (old) old.remove();
     var p = h('div', 'fact-pop', '<span class="ic">' + icon('book') + '</span><div><small>' + (fresh ? _('Nouveau savoir · +10 XP') : _('Savoir')) + '</small><b>' + esc(title) + '</b><p>' + esc(text) + '</p></div>');
     p.setAttribute('role', 'status');
+    p.onclick = function () { p.remove(); };
     document.body.appendChild(p);
     if (fresh) sfx.found(); else sfx.blip();
     setTimeout(function () { p.remove(); }, 6000);
@@ -470,6 +490,13 @@
     o.act();
   }
 
+  // Au doigt, l'étiquette d'une personne ou d'un objet est un bouton
+  if (DOIGT) prompt.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    if (!canMove()) return;
+    if (W3) W3.act(); else if (nearObj) interact(nearObj._o);
+  });
+
   stage.addEventListener('click', function (ev) {
     if (!canMove() || !cur || W3) return;
     if (ev.target.closest('.hit') || ev.target.closest('.hunt-spot')) return;
@@ -593,7 +620,18 @@
     return _(o || N_('La Risala du maître est complète : reçois ton Ijaza'));
   }
 
+  function commandes() {
+    return W3 ? _('Contrôles : ZQSD, WASD ou flèches pour marcher, glisser pour regarder, clic pour aller vers un lieu ou agir, E pour agir, J journal, M carte, N Idriss, Échap menu.') : _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Idriss, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.');
+  }
+  // Au doigt, pas de barre : seulement un rappel, quelques secondes au début
+  var rappelT = 0;
+  function rappel() {
+    var c = $('#controls'); c.classList.add('vu');
+    clearTimeout(rappelT); rappelT = setTimeout(function () { c.classList.remove('vu'); }, 8000);
+  }
+
   function controlsHint() {
+    if (DOIGT) return W3 ? _('Glisse pour regarder · touche le sol pour avancer') : _('Touche le sol pour avancer');
     if (W3) return '<span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ' + _('se déplacer') + '</span><span>' + _('glisser : regarder') + '</span><span>' + _('clic : aller, agir') + '</span><span><kbd>E</kbd> ' + _('agir') + '</span><span><kbd>J</kbd> ' + _('journal') + '</span><span><kbd>M</kbd> ' + _('carte') + '</span><span><kbd>N</kbd> ' + _('Idriss') + '</span>';
     return '<span><kbd>←</kbd><kbd>→</kbd> ' + _('ou') + ' <kbd>Q</kbd><kbd>D</kbd> ' + _('marcher') + '</span><span><kbd>E</kbd> ' + _('agir') + '</span><span><kbd>J</kbd> ' + _('journal') + '</span><span><kbd>M</kbd> ' + _('carte') + '</span><span><kbd>N</kbd> ' + _('Idriss') + '</span><span>' + _('ou clic / toucher') + '</span>';
   }
@@ -1096,7 +1134,7 @@
       else return;
       e.preventDefault();
     };
-    box.focus();
+    box.focus({ preventScroll: true });
     track('attempted', 'mission:portail');
   }
 
@@ -1432,7 +1470,7 @@
       else return;
       e.preventDefault();
     };
-    room.focus();
+    room.focus({ preventScroll: true });
     track('attempted', 'mission:cellules');
   }
 
@@ -1515,7 +1553,7 @@
       else return;
       e.preventDefault(); upd();
     };
-    scope.focus();
+    scope.focus({ preventScroll: true });
     track('attempted', 'mission:terrasse');
   }
 
@@ -1618,7 +1656,7 @@
     };
     m.cleanup(function () { T.voice.stop(); });
     m.body.querySelector('.sugg').onclick = function (e) { var b = e.target.closest('button'); if (b) ask(b.textContent); };
-    input.focus();
+    if (!DOIGT) input.focus(); // au doigt, le clavier de l'écran couvrirait la fenêtre dès l'ouverture
   }
 
   function langModal() {
@@ -1638,7 +1676,7 @@
       '<button class="btn btn-ghost" data-a="reset" style="color:var(--terra)">' + _('Recommencer depuis le début') + '</button>' +
       '<a class="btn btn-ghost" href="visite3d.html">' + icon('cube') + _('Visite virtuelle 3D') + '</a>' +
       '<a class="btn btn-ghost" href="app.html">' + _('Version mobile (visite sur site)') + '</a><a class="btn btn-ghost" href="index.html">' + _('Présentation du projet') + '</a>' +
-      '<p style="font-size:.8rem;color:var(--muted)">' + (W3 ? _('Contrôles : ZQSD, WASD ou flèches pour marcher, glisser pour regarder, clic pour aller vers un lieu ou agir, E pour agir, J journal, M carte, N Idriss, Échap menu.') : _('Contrôles : ← → ou Q/D pour marcher, E pour agir, J journal, M carte, N Idriss, Échap menu. Souris ou tactile : clique pour te déplacer et interagir.')) + '</p>' +
+      '<p style="font-size:.8rem;color:var(--muted)">' + commandes() + '</p>' +
       (W3 ? '<p style="font-size:.78rem;color:var(--muted)">' + _('Décors 3D relevés sur les vraies photos de la médersa, prises par R Prazeres, Ismael Zniber et Anass Sedrati (Wikimedia Commons, CC BY-SA).') + ' <a href="https://github.com/Hajji-ahmed/-Medersa/blob/hajji/docs/CREDITS_PHOTOS.md" target="_blank" rel="noopener">' + _('Crédits des images') + '</a></p>' : '') + '</div>';
     m.body.querySelector('[data-a="resume"]').onclick = function () { m.close(); };
     m.body.querySelector('[data-a="son"]').onclick = function () { $('#btn-son').click(); m.close(); };
@@ -1670,7 +1708,7 @@
       '<span class="ed">' + (W3 ? _('Édition Web 3D · à distance') : _('Édition Web · à distance')) + '</span>' +
       '<p class="lead">' + (W3 ? _('Salé, 1341. Entre en 3D dans la médersa du sultan Abou al-Hassan : parle à ses habitants, apprends sa véritable histoire, résous leurs énigmes et retrouve les sept feuillets perdus de la Risala du maître — avant de venir la découvrir en vrai.') : _('Salé, 1341. Explore la médersa du sultan Abou al-Hassan, parle à ses habitants, résous leurs énigmes et retrouve les sept feuillets perdus de la Risala du maître — avant de venir la découvrir en vrai.')) + '</p>' +
       '<div class="row"><label class="sr-only" for="t-name">' + _('Ton prénom') + '</label><input id="t-name" dir="auto" maxlength="24" autocomplete="off" placeholder="' + esc(_('Ton prénom (facultatif)')) + '"><button class="btn btn-gold" id="t-new">' + (S.started ? _('Nouvelle partie') : _('Commencer la quête')) + '</button><button class="btn btn-light" id="t-continue"' + (S.started ? '' : ' hidden') + '>' + _('Continuer') + '</button></div>' +
-      (W3 ? '<div class="keys"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>↑</kbd><kbd>↓</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span>' + icon('eye', 'style="width:18px;height:18px;vertical-align:-4px"') + '</span><span>' + _('glisser la souris ou le doigt pour regarder') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Idriss') + '</span></div>'
+      (DOIGT ? '<p class="keys">' + commandes() + '</p>' : W3 ? '<div class="keys"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>↑</kbd><kbd>↓</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span>' + icon('eye', 'style="width:18px;height:18px;vertical-align:-4px"') + '</span><span>' + _('glisser la souris ou le doigt pour regarder') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Idriss') + '</span></div>'
         : '<div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <kbd>Q</kbd><kbd>D</kbd></span><span>' + _('marcher (ou cliquer sur le sol)') + '</span><span><kbd>E</kbd></span><span>' + _('parler, observer, entrer') + '</span><span><kbd>J</kbd> <kbd>M</kbd> <kbd>N</kbd></span><span>' + _('journal, carte, demander à Idriss') + '</span><span><kbd>' + _('Échap') + '</kbd></span><span>' + _('menu et pause') + '</span></div>') +
       '<div class="links"><a href="app.html">' + _('Version mobile (visite sur site) →') + '</a><a href="visite3d.html">' + _('Visite virtuelle 3D') + '</a><a href="index.html">' + _('Présentation du projet') + '</a></div>';
     $('#t-name').value = name;
@@ -1710,7 +1748,7 @@
     else P.x = S.x || SCENES[S.scene].spawn.start || 260;
     render();
     updateHUD();
-    rideau(sceneTitle);
+    rideau(function () { sceneTitle(); if (DOIGT) rappel(); });
     track(fresh ? 'initialized' : 'resumed', 'quest');
   }
 
@@ -1729,7 +1767,7 @@
       '<ol class="ep-list">' + later.map(function (c, i) { return '<li style="animation-delay:' + (0.25 + i * 0.45).toFixed(2) + 's"><b dir="ltr">' + esc(_(c.y)) + '</b><div><strong>' + esc(_(c.t)) + '</strong><span>' + esc(_(c.d)) + '</span></div></li>'; }).join('') + '</ol>' +
       '<p class="ep-note">' + _('Ces pages rejoignent ta chronique (touche J).') + '</p><button class="btn btn-gold">' + icon('seal') + _('Recevoir mon Ijaza') + '</button></div>');
     document.body.appendChild(e);
-    var b = e.querySelector('.btn'); b.focus();
+    var b = e.querySelector('.btn'); b.focus({ preventScroll: true });
     b.onclick = function () { e.remove(); certificate(); };
     track('viewed', 'epilogue');
   }
