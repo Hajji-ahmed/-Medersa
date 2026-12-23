@@ -394,7 +394,8 @@
     /* ---------- la cour entière ---------- */
 
     // o.ouest : false pour laisser ouvert l'angle sud-ouest (vestibule et escalier) ; o.ouestX, o.nordZ, o.sudZ,
-    // o.estX(z) : murs du fond, si différents (la visite 3D suit le mur est en biais du plan de 1921)
+    // o.estX(z) : murs du fond, si différents (la visite 3D suit le mur est en biais du plan de 1921) ; o.sudX, o.finO : bouts
+    // des murs sud et ouest, arrêtés derrière la cage d'escalier et le mur du vestibule
     function dalle(pts, y, mat, dessous, parent) {   // sol ou plafond, contour en (x, z)
       var m = plaque(pts.map(function (q) { return dessous ? q : [q[0], -q[1]]; }), 0, mat, [0, 0, 1, 1], parent); m.rotation.x = dessous ? Math.PI / 2 : -Math.PI / 2; m.position.y = y; return m;
     }
@@ -426,12 +427,13 @@
       }
       // galeries : plafonds de cèdre, murs du fond
       var zO = o.ouest === false ? 4.45 : mS;
-      dalle([[-mO, -mN], [-IX, -mN], [-IX, zO], [-mO, zO]], PLAF, caissons(), true, G); dalle([[IX, -mN], [eN, -mN], [eS, mS], [IX, mS]], PLAF, caissons(), true, G); dalle(rect(-IX, IX, IZ, mS), PLAF, caissons(), true, G);
+      dalle([[-mO, -mN], [-IX, -mN], [-IX, zO], [-mO, zO]], PLAF, caissons(), true, G); dalle([[IX, -mN], [eN, -mN], [eS, mS], [IX, mS]], PLAF, caissons(), true, G); dalle(rect(o.sudX || -IX, IX, IZ, mS), PLAF, caissons(), true, G);
       dalle(rect(-IX, -1.25, -mN, -IZ), PLAF, caissons(), true, G); dalle(rect(1.25, IX, -mN, -IZ), PLAF, caissons(), true, G);
       murGalerie(Math.hypot(eS - eN, mS + mN), (eS + eN) / 2, (mS - mN) / 2, Math.atan2(-(mS + mN), eS - eN), G);
       if (o.ouest !== false) { murGalerie(mS + mN, -mO, (mS - mN) / 2, Math.PI / 2, G); murGalerie(mO + eS, (eS - mO) / 2, mS, Math.PI, G); }
-      else { murGalerie(mN + 2.7, -mO, (2.7 - mN) / 2, Math.PI / 2, G); murGalerie(eS + 2.8, (eS - 2.8) / 2, mS, Math.PI, G); }
-      murGalerie(mO - 1.25, -(mO + 1.25) / 2, -mN, 0, G); murGalerie(eN - 1.25, (eN + 1.25) / 2, -mN, 0, G);
+      else { var xS = o.sudX || -2.8, zF = o.finO || 2.7; murGalerie(mN + zF, -mO, (zF - mN) / 2, Math.PI / 2, G); murGalerie(eS - xS, (eS + xS) / 2, mS, Math.PI, G); }
+      // de part et d'autre du porche : le lambris recouvre celui, flou, du bord de la photo
+      murGalerie(mO - 1.165, -(mO + 1.165) / 2, -mN + 0.006, 0, G); murGalerie(eN - 1.165, (eN + 1.165) / 2, -mN + 0.006, 0, G);
       porche(G, mN);
       return { group: G, nord: N, sud: S, ouest: W, est: E };
     }
@@ -553,12 +555,13 @@
       fen.forEach(function (f) { var r = rect(f[0] - f[2] / 2, f[0] + f[2] / 2, f[1], f[1] + f[3]); tranche(r, 0, -0.28, mat, g, true); plaque(r, -0.27, MAT.dark(), [0, 0, 1, 1], g); });
     }
     // Origine : axe de la porte, au sol, nu du mur ; la façade va de xg à xd.
-    // o : HT (hauteur), fen (fenêtres en plus), passage (porte ouverte, franchissable)
+    // o : HT (hauteur), fen (fenêtres en plus), passage (porte ouverte, franchissable), seul (portail et auvent, sans les murs)
     function rue(parent, x, z, xg, xd, o) {
       o = o || {};
       var G = new THREE.Group(); G.position.set(x, 0, z); add(G, parent);
-      var HS = 0.48, HT = o.HT || 9.2, PG = -2.1, PD = 2.08;
+      var HS = 0.48, HT = o.HT || 9.2, PG = -2.1, PD = 2.08, i, m4 = new THREE.Matrix4();
       function dans(l, a, b) { return l.filter(function (f) { return f[0] - f[2] / 2 > a + 0.12 && f[0] + f[2] / 2 < b - 0.12; }); }
+      if (!o.seul) {
       mur(xg, PG, 0, HT, MM.enduit(), dans((o.fen || []).concat([[-2.75, 6.0, 0.36, 0.62], [-3.9, 5.1, 0.3, 0.5], [-5.4, 4.3, 0.3, 0.5], [-3.1, 8.2, 0.3, 0.36], [-4.7, 8.2, 0.3, 0.36], [-6.2, 8.2, 0.3, 0.36]]), xg, PG), G);
       mur(PD, xd, 0, 5.34, MM.pierre(), dans([[2.84, 4.55, 0.28, 0.63]], PD, xd), G);
       mur(PD, xd, 5.34, HT, MM.enduit(), dans([[2.6, 6.2, 0.45, 0.78], [4.6, 5.9, 0.36, 0.55], [3.4, 8.2, 0.3, 0.36], [5.0, 8.2, 0.3, 0.36], [6.4, 8.2, 0.3, 0.36]], PD, xd), G);
@@ -567,9 +570,10 @@
       // trous de boulin de l'échafaudage, comme sur la vraie façade
       [[-6.6, 3.1], [-5.7, 3.1], [-6.3, 5.6], [-4.6, 6.9], [-6.6, 6.9], [-3.4, 3.7], [-8.8, 3.4], [-10.6, 5.9], [-12.6, 3.3]].filter(function (t) { return t[0] > xg + 0.2; }).forEach(function (t) { plaque(rect(t[0], t[0] + 0.08, t[1], t[1] + 0.1), 0.004, MAT.dark(), [0, 0, 1, 1], G); });
       // couronnement : corbeaux, bandeau, tuiles
-      var n = Math.floor((xd - xg) / 0.3), im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.13, 0.2), MM.cedre(), n), m4 = new THREE.Matrix4();
-      for (var i = 0; i < n; i++) { m4.makeTranslation(xg + (i + 0.5) * (xd - xg) / n, HT + 0.065, 0.1); im.setMatrixAt(i, m4); } im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; add(im, G);
+      var n = Math.floor((xd - xg) / 0.3), im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.13, 0.2), MM.cedre(), n);
+      for (i = 0; i < n; i++) { m4.makeTranslation(xg + (i + 0.5) * (xd - xg) / n, HT + 0.065, 0.1); im.setMatrixAt(i, m4); } im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; add(im, G);
       pave(xd - xg, 0.1, 0.24, MM.cedreGris(), (xg + xd) / 2, HT + 0.13, 0.1, G); plan(xd - xg, 0.62, toiture(), (xg + xd) / 2, HT + 0.4, 0.04, -Math.PI / 2 + 0.62, 0, G);
+      }
 
       // portail de pierre sculptée et bas de l'auvent : photo projetée sur le relief, porte en retrait
       var P = new THREE.Group(); P.position.y = HS; add(P, G);
@@ -584,26 +588,29 @@
         var vg = new THREE.PlaneGeometry(0.76, 3.12), vu = vg.attributes.uv; for (i = 0; i < vu.count; i++) vu.setXY(i, (-0.54 + vu.getX(i) * 0.57 - uv[0]) / uv[2], (0.03 + vu.getY(i) * 2.72 - uv[1]) / uv[3]);
         mesh(vg, vm, 0.38, 1.56, 0.032, 0, vt); pave(0.76, 3.12, 0.06, MAT.cedarDark(), 0.38, 0, 0, vt);
       }
-      pave(PD - PG, HS, 0.16, MM.pierre(), (PG + PD) / 2, 0, -0.005, G);
+      if (!o.seul) pave(PD - PG, HS, 0.16, MM.pierre(), (PG + PD) / 2, 0, -0.005, G);
       // marches de pierre usées
+      if (!o.seul)
       [[3.6, 1.05, 0], [2.9, 0.72, 0.16], [2.3, 0.4, 0.32]].forEach(function (q, k) { pave(q[0], 0.16, q[1], M('reel:marche', function () { return std({ color: '#B7A68E', map: MAT.limeWall().map, bumpMap: MAT.limeWall().bumpMap, bumpScale: 0.01, roughness: 0.95 }); }), (k === 1 ? -0.06 : 0), q[2], 0.06 + q[1] / 2, G); });
 
-      // auvent : modillons, plancher, rive festonnée, joues en doucine sur consoles de pierre, tuiles vertes
+      // auvent : modillons, plancher, rive festonnée, joues en doucine sur consoles de pierre, tuiles vertes.
+      // Cotes relevées en croisant deux photos : la rive avance de 1,42 m et descend de 0,63 m par mètre d'avancée.
+      var AU = new THREE.Group(); AU.name = 'auvent'; AU.matrixAutoUpdate = false; AU.matrix.set(1, 0, 0, 0, 0, 1, -0.63, -0.07, 0, 0, 1.38, 0, 0, 0, 0, 1); add(AU, P);
       var AX = -0.04, PAS = 0.338, XJ = 2.12, mo = [[0, 5.62], [0.06, 5.62], [0.09, 5.67], [0.06, 5.73], [0.06, 6.3], [0.1, 6.42], [0.2, 6.55], [0.3, 6.6], [0.34, 6.6], [0.34, 6.74], [0.44, 6.8], [0.56, 6.92], [0.78, 6.98], [0.92, 6.99], [0.97, 7.07], [0.97, 7.3], [0, 7.3]];
-      for (i = -5; i <= 5; i++) profil(mo, 0.11, MM.cedreGris(), AX + i * PAS, P);
-      plan(4.3, 0.9, MM.cedre(), AX, 6.95, 0.03, 0, 0, P); plan(4.3, 1.0, caissons(), AX, 7.3, 0.5, Math.PI / 2, 0, P);
+      for (i = -5; i <= 5; i++) profil(mo, 0.11, MM.cedreGris(), AX + i * PAS, AU);
+      plan(4.3, 0.9, MM.cedre(), AX, 6.95, 0.03, 0, 0, AU); plan(4.3, 1.0, caissons(), AX, 7.3, 0.5, Math.PI / 2, 0, AU);
       var l2 = [[AX - 5.5 * PAS, 6.9]]; for (i = -5; i <= 6; i++) { var c0 = AX + (i - 0.5) * PAS; l2.push([c0 - 0.11, 6.64], [c0 - 0.1, 6.72], [c0 - 0.05, 6.75], [c0 - 0.02, 6.8], [c0, 6.85], [c0 + 0.02, 6.8], [c0 + 0.05, 6.75], [c0 + 0.1, 6.72], [c0 + 0.11, 6.64]); } l2.push([AX + 5.5 * PAS, 6.9]);
-      plaque(l2.concat([[AX + 6.2 * PAS, 6.64], [AX + 6.2 * PAS, 6.92], [AX - 6.2 * PAS, 6.92], [AX - 6.2 * PAS, 6.64]]).filter(function (q, k, t) { return k > 0 && k !== t.length - 5; }), 0.31, MM.cedreGris(), [0, 0, 1, 1], P);
+      plaque(l2.concat([[AX + 6.2 * PAS, 6.64], [AX + 6.2 * PAS, 6.92], [AX - 6.2 * PAS, 6.92], [AX - 6.2 * PAS, 6.64]]).filter(function (q, k, t) { return k > 0 && k !== t.length - 5; }), 0.31, MM.cedreGris(), [0, 0, 1, 1], AU);
       var top = 7.66, k0 = 4.5 / 4.3, xl = AX - 2.25, bd = [[xl, top], [xl, top - 0.55], [xl + 0.27, top - 0.55], [xl + 0.27, top - 0.2]];
       for (i = 0; i < 12; i++) { var c = xl + (0.407 + 0.319 * i) * k0; bd.push([c - 0.105, top - 0.2], [c - 0.105, top - 0.155], [c - 0.085, top - 0.115], [c - 0.045, top - 0.085], [c, top - 0.07], [c + 0.045, top - 0.085], [c + 0.085, top - 0.115], [c + 0.105, top - 0.155], [c + 0.105, top - 0.2]); }
       bd.push([xl + 4.22, top - 0.2], [xl + 4.22, top - 0.55], [xl + 4.5, top - 0.55], [xl + 4.5, top]);
-      plaque(bd, 1.03, MM.rive(), [xl, top - 0.62, 4.5, 0.62], P); tranche(bd.slice(1, -1), 1.03, 0.98, MM.cedre(), P);
-      pave(4.56, 0.13, 0.12, MM.cedreGris(), AX, top, 0.98, P);
+      plaque(bd, 1.03, MM.rive(), [xl, top - 0.62, 4.5, 0.62], AU); tranche(bd.slice(1, -1), 1.03, 0.98, MM.cedre(), AU);
+      pave(4.56, 0.13, 0.12, MM.cedreGris(), AX, top, 0.98, AU);
       var jo = [[0, 4.88], [0.34, 4.88], [0.34, 5.0], [0.26, 5.05], [0.26, 5.3], [0.28, 5.6], [0.34, 5.95], [0.44, 6.3], [0.59, 6.62], [0.79, 6.9], [0.98, 7.07], [1.0, 7.12], [1.0, 7.66], [0, 7.66]], co = [[0, 4.0], [0.1, 4.0], [0.13, 4.1], [0.11, 4.3], [0.16, 4.45], [0.26, 4.6], [0.3, 4.72], [0.38, 4.76], [0.38, 4.88], [0, 4.88]];
-      [-1, 1].forEach(function (sg) { profil(jo, 0.25, MM.cedreGris(), AX + sg * XJ, P); profil(co, 0.24, MM.pierre(), AX + sg * XJ, P); });
-      var toit = plan(4.75, 1.36, toiture(), AX, top + 0.4, 0.52, -Math.PI / 2 + 0.47, 0, P); toit.castShadow = true;
+      [-1, 1].forEach(function (sg) { profil(jo, 0.25, MM.cedreGris(), AX + sg * XJ, AU); profil(co, 0.24, MM.pierre(), AX + sg * XJ, AU); });
+      var toit = plan(4.75, 1.36, toiture(), AX, top + 0.4, 0.52, -Math.PI / 2 + 0.47, 0, AU); toit.castShadow = true;
       var nt = 34, tg = new THREE.CylinderGeometry(0.062, 0.068, 0.3, 10, 1, true, Math.PI / 2, Math.PI); tg.rotateX(Math.PI / 2 + 0.47);
-      var ti = new THREE.InstancedMesh(tg, tuile(), nt); for (i = 0; i < nt; i++) { m4.makeTranslation(AX - 2.37 + (i + 0.5) * 4.74 / nt, top + 0.155, 1.08); ti.setMatrixAt(i, m4); } nuancer(ti, ti.count, 31); ti.instanceMatrix.needsUpdate = true; ti.castShadow = true; ti.frustumCulled = false; add(ti, P);
+      var ti = new THREE.InstancedMesh(tg, tuile(), nt); for (i = 0; i < nt; i++) { m4.makeTranslation(AX - 2.37 + (i + 0.5) * 4.74 / nt, top + 0.155, 1.08); ti.setMatrixAt(i, m4); } nuancer(ti, ti.count, 31); ti.instanceMatrix.needsUpdate = true; ti.castShadow = true; ti.frustumCulled = false; add(ti, AU);
       return G;
     }
     // Fontaine accolée au mur (« fontaine » sur le plan de 1921) : édicule de pierre sculptée, tuiles, zellige

@@ -1,0 +1,43 @@
+# Atelier de la visite 3D
+
+« Marcher dans la médersa » (`visite3d.html`) n'éclaire rien en direct : la lumière du soleil, du ciel et des lanternes est **calculée d'avance** par lancer de rayons (Blender Cycles), rebonds compris, puis enregistrée. Le navigateur n'a plus qu'à l'afficher : l'image est celle d'un rendu photographique et la visite reste légère sur téléphone.
+
+## Refaire la visite après une modification
+
+Il faut Python 3.13 avec `bpy` (Blender 5.x), `numpy`, `scipy`, `pillow`, `opencv-python-headless`, `mapbox_earcut`, `embreex`, `xatlas` et `pyoidn`, plus Node.js avec Playwright pour la première étape.
+
+```bash
+python3 -m http.server 8765 &                              # à la racine du dépôt
+python tools/visite/atelier.py travail                     # dossier de travail, images déjà en ligne
+node   tools/visite/exporter.js travail                    # cour, salle et portail modélisés en JavaScript, partagés avec le jeu
+python tools/visite/details.py travail                     # met au net les stucs vus de près, fabrique le grain des enduits
+python tools/visite/cuire.py travail preparer              # garde ce qui se voit, déplie les surfaces (30 s)
+python tools/visite/cuire.py travail cuire 48 32           # calcule la lumière (près d'une heure sur 4 cœurs ; « 6 5 » pour un essai)
+python tools/visite/pano.py travail 8192 36                # horizon à 360° vu de la terrasse
+python tools/visite/paquet.py travail                      # débruite, compresse, écrit assets/visite/
+python tools/visite/tour360.py travail terrasse 6144 28    # image à 360° de la terrasse pour visite.html
+python tools/visite/restitution.py travail                 # portail repeint tel qu'il a pu être vers 1341
+python tools/visite/tour360.py travail parvis-1341 6144 28 # puis son image à 360°
+```
+
+## Qui fait quoi
+
+| Fichier | Rôle |
+|---|---|
+| `bati.py` | bibliothèque de construction : murs percés, poutres, tuiles, arcs, lanternes |
+| `rue.py` | façade, fontaine, rue en pente, escalier et portail de la Grande Mosquée, maisons d'en face |
+| `etages.py` | escaliers, couloir, cellule, galerie de bois, puits de lumière, terrasse |
+| `ville.py` | maisons voisines, médina, Bou Regreg, Rabat |
+| `materiaux.py` | matières : image, taille réelle, clarté mesurée sur les photos |
+| `matieres.py` | fabrication des images. Les cibles `facade`, `mosquee`, `minaret`, `chaux`, `ocre`, `acrotere` et `maison` partent de photos redressées qui ne sont pas dans le dépôt (voir `docs/CREDITS_PHOTOS.md`) ; leurs résultats sont gardés dans `assets/visite/` |
+| `details.py` | encadrement sculpté des portes, stucs de la galerie et de la salle mis au net, grain des enduits |
+| `rendu.py` | soleil, ciel, lanternes, aperçus |
+| `cuire.py`, `paquet.py` | calcul de la lumière, puis fichiers chargés par la visite |
+| `pano.py`, `ciel.py` | horizon et ciel (mêmes formules que dans `assets/js/medersa3d.js`) |
+| `tour360.py`, `restitution.py` | images à 360° de la visite en photos : terrasse, parvis vers 1341 |
+
+Tout est en mètres, dans le repère de la visite : x vers l'est, y vers le haut, z vers le sud, origine au centre du bassin.
+
+## Ce qui est relevé, ce qui est restitué
+
+La cour, la salle de prière, la façade, la fontaine, le portail de la mosquée et la place sont **mesurés sur des photos**. L'intérieur des étages suit les photos des cellules et de la galerie, mais leur plan exact n'est pas publié. Les maisons voisines, la médina, le fleuve et Rabat sont une **restitution** placée d'après la carte.

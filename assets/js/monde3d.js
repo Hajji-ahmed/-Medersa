@@ -598,7 +598,7 @@ window.TALIB = window.TALIB || {};
 
   var MATS = {};
   function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.92, metalness: 0 }, o)); }
-  function M(k, f) { return MATS[k] || (MATS[k] = f()); }
+  function M(k, f) { if (!MATS[k]) { MATS[k] = f(); MATS[k].name = MATS[k].name || k; } return MATS[k]; }
   function surf(t, o) { return std(Object.assign({ map: t.map, bumpMap: t.bump || null }, o)); }
   var MAT = {
     plaster: function () { return M('plaster', function () { return surf(txPlaster('pl', '#EFE7D6', 3, [2, 2]), { bumpScale: 0.0025 }); }); },

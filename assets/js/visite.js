@@ -8,9 +8,9 @@
 (function () {
   'use strict';
 
-  var T = window.TALIB, _ = T._, N_ = T.N_, icon = T.icon, VA = T.visiteArt;
+  var T = window.TALIB, _ = T._, N_ = T.N_, icon = T.icon;
   T.initLang();
-  var U = VA.U, EYE = 1.6, TAU = Math.PI * 2;
+  var TAU = Math.PI * 2;
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -101,345 +101,50 @@
   camera.rotation.order = 'YXZ';
 
   /* ------------------------------------------------------------------ */
-  /* Textures (SVG → canvas → texture), mises en cache                   */
+  /* Lieux                                                               */
   /* ------------------------------------------------------------------ */
 
-  var cache = {};
-  function pot(n) { return clamp(Math.pow(2, Math.round(Math.log(n) / Math.LN2)), 64, 1024); }
-  function svgTex(key, make, scale, tile) {
-    if (cache[key]) return cache[key];
-    cache[key] = new Promise(function (resolve, reject) {
-      var svg = make();
-      var m = svg.match(/width="([\d.]+)" height="([\d.]+)"/);
-      var w = +m[1], h = +m[2];
-      var k = Math.min(scale || 1.6, 4096 / Math.max(w, h));
-      var cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k));
-      if (tile) { cw = pot(cw); ch = pot(ch); } // motifs répétés : côtés en puissance de deux (WebGL 1)
-      var img = new Image();
-      img.onload = function () {
-        var c = document.createElement('canvas');
-        c.width = cw; c.height = ch;
-        c.getContext('2d').drawImage(img, 0, 0, cw, ch);
-        var t = new THREE.CanvasTexture(c);
+  // Les vraies photos servent de décor (voir VIEWS plus bas). Deux vues n'ont pas de photo libre : la terrasse, et le portail tel qu'il
+  // a pu être vers 1341. Ce sont des images à 360°, calculées d'après les relevés de la visite 3D (tools/visite/tour360.py).
+  var sphere = null;
+  function V(x, y, z) { return new THREE.Vector3(x, y, z); }
+  function vers(yaw, pitch) { return V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(40); }
+  var panoramas = {};
+  function panorama(name) { // image à 360°, chargée une seule fois ; version réduite sur téléphone
+    if (panoramas[name]) return panoramas[name];
+    var small = Math.min(window.screen.width, window.screen.height) < 700 || renderer.capabilities.maxTextureSize < 4096;
+    panoramas[name] = new Promise(function (resolve, reject) {
+      new THREE.TextureLoader().load('assets/visite/' + name + (small ? '-m' : '') + '.webp', function (t) {
         t.encoding = THREE.sRGBEncoding;
         t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        resolve(t);
-      };
-      img.onerror = function () { reject(new Error('texture ' + key)); };
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        var g = new THREE.SphereGeometry(50, 96, 48);
+        g.scale(-1, 1, 1); // vue de l'intérieur
+        var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t }));
+        m.rotation.y = -Math.PI / 2; // centre de l'image : le nord
+        resolve(m);
+      }, undefined, function () { panoramas[name] = null; reject(new Error('image ' + name)); });
     });
-    return cache[key];
+    return panoramas[name];
   }
-  function tileTex(name) { return svgTex('tile-' + name, VA.tiles[name], 2, true); }
-  function rep(t, rx, ry) { var c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; return c; }
-  function canvasTex(w, h, paint) {
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    paint(c.getContext('2d'), w, h);
-    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
-  }
-  var GLOW = canvasTex(128, 128, function (g) {
-    var r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-  });
+  function info(id, yaw, pitch) { return { type: 'info', id: id, pos: vers(yaw, pitch) }; }
+  function go(to, yaw, pitch) { return { type: 'go', to: to, pos: vers(yaw, pitch) }; }
 
-  /* ------------------------------------------------------------------ */
-  /* Construction des lieux                                              */
-  /* ------------------------------------------------------------------ */
-
-  var group = null, tickers = [];
-  function V(x, y, z) { return new THREE.Vector3(x, y, z); }
-  function mat(tex, o) {
-    o = o || {};
-    return new THREE.MeshBasicMaterial({ map: tex || null, color: o.color != null ? o.color : 0xffffff, transparent: !!o.transparent, alphaTest: o.alphaTest || 0, side: o.side || THREE.FrontSide, opacity: o.opacity != null ? o.opacity : 1, depthWrite: o.depthWrite !== false });
-  }
-  function add(m) { group.add(m); return m; }
-  function wallMesh(tex, w, h, pos, ry, o) {
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(tex, Object.assign({ alphaTest: 0.5 }, o)));
-    m.position.copy(pos); m.rotation.y = ry || 0;
-    return add(m);
-  }
-  // Façade en unités de dessin : renvoie la fonction at(u, v) qui donne un point 3D sur la façade.
-  function facade(tex, Wu, Hu, pos, ry, o) {
-    var w = Wu * U, h = Hu * U;
-    wallMesh(tex, w, h, pos, ry, o);
-    return function (u, v, off) {
-      var p = V((u / Wu - 0.5) * w, (0.5 - v / Hu) * h, off == null ? 0.1 : off);
-      p.applyEuler(new THREE.Euler(0, ry || 0, 0));
-      return p.add(pos);
-    };
-  }
-  function floor(tex, w, d, pos, color) {
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(tex, { color: color }));
-    m.rotation.x = -Math.PI / 2; m.position.copy(pos);
-    return add(m);
-  }
-  function ceiling(tex, w, d, pos, color) {
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(tex, { color: color }));
-    m.rotation.x = Math.PI / 2; m.position.copy(pos);
-    return add(m);
-  }
-  function shaded(color) {
-    var c = new THREE.Color(color);
-    return [0.78, 0.78, 1, 0.55, 0.9, 0.9].map(function (f) { return mat(null, { color: c.clone().multiplyScalar(f) }); });
-  }
-  function box(w, h, d, color, pos) {
-    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), shaded(color));
-    m.position.copy(pos);
-    return add(m);
-  }
-  function sprite(tex, w, h, pos) {
-    var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.5 }));
-    s.scale.set(w, h, 1); s.position.copy(pos);
-    return add(s);
-  }
-  function glow(color, size, pos, opacity) {
-    var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: color, transparent: true, opacity: opacity || 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
-    s.scale.set(size, size, 1); s.position.copy(pos);
-    return add(s);
-  }
-  function sky(stops) {
-    var t = canvasTex(8, 256, function (g, w, h) {
-      var lg = g.createLinearGradient(0, 0, 0, h);
-      stops.forEach(function (s) { lg.addColorStop(s[0], s[1]); });
-      g.fillStyle = lg; g.fillRect(0, 0, w, h);
-    });
-    add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), mat(t, { side: THREE.BackSide })));
-  }
-  var DAY_SKY = [[0, '#7FB1CF'], [0.42, '#CFE2EA'], [0.5, '#F3EEE2'], [1, '#D8CDB8']];
-  function person(who, h, pos, color) {
-    return svgTex('chr-' + who + (color || ''), function () { return VA.character(who, color); }, 3).then(function (t) {
-      return sprite(t, h * t.image.width / t.image.height, h, V(pos.x, pos.y + h / 2, pos.z));
-    });
-  }
-
+  // nord : direction du haut du plan. Les directions servent au plan, à la visite guidée et aux images à 360°.
   var NODES = {
-    parvis: function () {
-      return Promise.all([svgTex('parvis', VA.parvisWall, 1.2), svgTex('p1341', VA.portal1341, 2), svgTex('street', VA.streetBack, 1.2),
-        svgTex('end', VA.streetEnd, 1.4), svgTex('minaret', VA.minaretFace, 1.4), tileTex('pave')]).then(function (t) {
-        sky(DAY_SKY);
-        var BASE = 0.64; // le portail est surélevé de trois marches
-        var at = facade(t[0], 2200, 600, V(0, BASE + 4.8, -6), 0);
-        var pb = VA.PORTAL_BOX;
-        var p1341 = new THREE.Mesh(new THREE.PlaneGeometry(pb.w * U, pb.h * U), mat(t[1], { transparent: true, alphaTest: 0.02, opacity: 0, depthWrite: false }));
-        var c = at(pb.x + pb.w / 2, pb.y + pb.h / 2, 0.02);
-        p1341.position.copy(c);
-        add(p1341);
-        lens.mesh = p1341; lens.on = false; lens.t = 0;
-        wallMesh(null, 35.2, BASE, V(0, BASE / 2, -5.995), 0, { color: 0xE2D9C8, alphaTest: 0 });
-        [[(1450 / 2200 - 0.5) * 35.2, 6.2], [(560 / 2200 - 0.5) * 35.2, 4.45]].forEach(function (s) {
-          for (var k = 0; k < 3; k++) box(s[1] + k * 0.5, (3 - k) * 0.21, 0.36, [0xCDBB9E, 0xC4B193, 0xBBA889][k], V(s[0], (3 - k) * 0.105, -6 + 0.36 * (k + 0.5)));
-        });
-        facade(t[2], 2200, 600, V(0, 4.8, 8), Math.PI);
-        wallMesh(t[3], 14, 9.6, V(-17.6, 4.8, 1), Math.PI / 2);
-        wallMesh(t[3], 14, 9.6, V(17.6, 4.8, 1), -Math.PI / 2);
-        floor(rep(t[5], 18, 16), 36, 14, V(0, 0, 1));
-        var mx = (560 / 2200 - 0.5) * 35.2;
-        var tower = new THREE.Mesh(new THREE.BoxGeometry(3.5, 20.8, 3.5), [mat(t[4], { alphaTest: 0.5, color: 0xD9D0C2 }), mat(t[4], { alphaTest: 0.5, color: 0xD9D0C2 }), mat(null, { color: 0xE5DACA }), mat(null, { color: 0xE5DACA }), mat(t[4], { alphaTest: 0.5 }), mat(t[4], { alphaTest: 0.5 })]);
-        tower.position.set(mx, 10.4 + 2, -12); add(tower);
-        box(1.6, 2.6, 1.6, 0xE9DFCF, V(mx, 24, -12));
-        var cap = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.4, 4), mat(null, { color: 0x2E7A57 }));
-        cap.position.set(mx, 26, -12); cap.rotation.y = Math.PI / 4; add(cap);
-        return person('nour', 1.7, V(3.4, 0, -4.4)).then(function () {
-          return {
-            eye: V(5.6, EYE, 2.4), yaw: 0, pitch: 0.12, lens: true,
-            hotspots: [
-              { type: 'info', id: 'auvent', pos: at(1450, 200) },
-              { type: 'info', id: 'frise', pos: at(1450, 266) },
-              { type: 'info', id: 'arc', pos: at(1372, 392) },
-              { type: 'info', id: 'mosquee', pos: at(560, 330) },
-              { type: 'info', id: 'niche', pos: at(1173, 520) },
-              { type: 'info', id: 'panneau', pos: at(2038, 500) },
-              { type: 'go', to: 'cour', pos: at(1450, 540, 0.3) },
-            ],
-          };
-        });
-      });
+    parvis: {
+      yaw: -1.53, pitch: 0.36, nord: -1.53, lens: 'parvis-1341',
+      hotspots: [info('auvent', -1.52, 0.76), info('frise', -1.61, 0.52), info('arc', -1.39, 0.35), info('mosquee', -2.66, 0.45), info('niche', -1.0, 0.01), info('panneau', -1.75, 0.05), go('cour', -1.53, 0.06)],
     },
-
-    cour: function () {
-      return Promise.all([svgTex('cN', function () { return VA.courFacade(625, [0, 160, 465, 625], { big: 1 }); }, 1.8),
-        svgTex('cS', function () { return VA.courFacade(625, [0, 200, 425, 625], { door: 1 }); }, 1.8),
-        svgTex('cE', function () { return VA.courFacade(500, [0, 167, 333, 500], { stairs: 1 }); }, 1.8),
-        svgTex('cW', function () { return VA.courFacade(500, [0, 167, 333, 500], { plaque: 2 }); }, 1.8),
-        tileTex('zellige')]).then(function (t) {
-        sky(DAY_SKY);
-        var H = 640 * U / 2;
-        var N = facade(t[0], 625, 640, V(0, H, -4), 0);
-        var S = facade(t[1], 625, 640, V(0, H, 4), Math.PI);
-        var E = facade(t[2], 500, 640, V(5, H, 0), -Math.PI / 2);
-        var W = facade(t[3], 500, 640, V(-5, H, 0), Math.PI / 2);
-        floor(rep(t[4], 8, 6.4), 10, 8, V(0, 0, 0));
-        var rim = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.1, 0.16, 48), mat(null, { color: 0xE8DFCC }));
-        rim.position.set(0, 0.08, 0); add(rim);
-        var ring = new THREE.Mesh(new THREE.RingGeometry(0.74, 0.98, 48), mat(null, { color: 0x1F6E54 }));
-        ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.165, 0); add(ring);
-        var water = canvasTex(256, 256, function (g) {
-          var r = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-          r.addColorStop(0, '#B7E2DD'); r.addColorStop(1, '#2F7F78');
-          g.fillStyle = r; g.fillRect(0, 0, 256, 256);
-          g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3;
-          for (var i = 0; i < 6; i++) { g.beginPath(); g.arc(128, 128, 30 + i * 16, 0.3 * i, 0.3 * i + 1.2); g.stroke(); }
-        });
-        water.center.set(0.5, 0.5);
-        var wm = new THREE.Mesh(new THREE.CircleGeometry(0.74, 48), mat(water));
-        wm.rotation.x = -Math.PI / 2; wm.position.set(0, 0.17, 0); add(wm);
-        tickers.push(function (time) { water.rotation = time * 0.15; });
-        return Promise.all([person('nour', 1.7, V(-2.6, 0, -1.2)), person('maalem', 1.75, V(3.6, 0, -1.4))]).then(function () {
-          return {
-            eye: V(0, EYE, 2.6), yaw: 0, pitch: 0.08,
-            hotspots: [
-              { type: 'info', id: 'zellige', pos: E(167, 540) },
-              { type: 'info', id: 'stuc', pos: W(250, 330) },
-              { type: 'info', id: 'cedre', pos: N(312, 150) },
-              { type: 'info', id: 'vasque', pos: V(0, 0.5, 0) },
-              { type: 'info', id: 'plaque', pos: W(416, 509) },
-              { type: 'info', id: 'maalem', pos: V(3.6, 2.05, -1.4) },
-              { type: 'go', to: 'oratoire', pos: N(312, 540, 0.3) },
-              { type: 'go', to: 'parvis', pos: S(312, 560, 0.3) },
-              { type: 'go', to: 'etages', pos: E(250, 560, 0.3) },
-            ],
-          };
-        });
-      });
+    cour: {
+      yaw: 0, pitch: 0.08, nord: 0,
+      hotspots: [info('zellige', -1.4, 0), info('stuc', 1.2, 0.25), info('cedre', 0, 0.5), info('vasque', 0, -0.4), info('plaque', 0.7, 0), info('maalem', -0.7, 0.1), go('oratoire', 0, 0), go('parvis', Math.PI, 0), go('etages', -1.57, 0)],
     },
-
-    oratoire: function () {
-      return Promise.all([svgTex('mihrab', VA.mihrabWall, 2), svgTex('hside', VA.hallSide, 2), svgTex('hback', VA.hallBack, 2), tileTex('carpet'), tileTex('ceiling')]).then(function (t) {
-        var front = facade(t[0], 625, 375, V(0, 3, -4.5), 0);
-        wallMesh(t[1], 7.5, 6, V(-5, 3, -0.75), Math.PI / 2);
-        wallMesh(t[1], 7.5, 6, V(5, 3, -0.75), -Math.PI / 2);
-        var back = facade(t[2], 625, 375, V(0, 3, 3), Math.PI);
-        floor(rep(t[3], 8.3, 12.5), 10, 7.5, V(0, 0, -0.75));
-        ceiling(rep(t[4], 10, 7.5), 10, 7.5, V(0, 6, -0.75));
-        for (var b = 0; b < 5; b++) box(10, 0.18, 0.22, 0x1E140D, V(0, 5.88, -4 + b * 1.6));
-        [-2.6, 2.6].forEach(function (lx) {
-          box(0.03, 1.6, 0.03, 0x5A4535, V(lx, 5.2, -1));
-          var lamp = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.5, 12, 1, true), mat(null, { color: 0xB88A3E, side: THREE.DoubleSide }));
-          lamp.position.set(lx, 4.2, -1); lamp.rotation.x = Math.PI; add(lamp);
-          glow(0xFFD58A, 2.4, V(lx, 4.0, -1), 0.75);
-        });
-        return Promise.all([person('maitre', 1.15, V(0, 0, -2.7)), person('eleve', 0.95, V(-0.95, 0, -1.6), '#8A6A4A'), person('eleve', 0.95, V(0.95, 0, -1.6), '#6E7A5A')]).then(function () {
-          return {
-            eye: V(0, EYE, 1.8), yaw: 0, pitch: 0.02,
-            hotspots: [
-              { type: 'info', id: 'mihrab', pos: front(312, 250) },
-              { type: 'info', id: 'eleves', pos: V(0.95, 1.25, -1.6) },
-              { type: 'go', to: 'cour', pos: back(312, 300, 0.3) },
-            ],
-          };
-        });
-      });
-    },
-
-    etages: function () {
-      return Promise.all([svgTex('corridor', VA.corridorWall, 2), svgTex('rail', VA.corridorRail, 2), tileTex('planks'), tileTex('beams')]).then(function (t) {
-        var front = facade(t[0], 875, 200, V(0, 1.6, -1.2), 0);
-        wallMesh(t[1], 14, 3.2, V(0, 1.6, 1.2), Math.PI);
-        wallMesh(null, 2.4, 3.2, V(-7, 1.6, 0), Math.PI / 2, { color: 0x3A3646, alphaTest: 0 });
-        wallMesh(null, 2.4, 3.2, V(7, 1.6, 0), -Math.PI / 2, { color: 0x2B2834, alphaTest: 0 });
-        wallMesh(null, 1.4, 2.2, V(-6.98, 1.1, 0), Math.PI / 2, { color: 0x15111A, alphaTest: 0 });
-        floor(rep(t[2], 9.3, 5), 14, 2.4, V(0, 0, 0));
-        ceiling(rep(t[3], 7, 1.2), 14, 2.4, V(0, 3.2, 0));
-        // échelle contre le mur du fond, vers la trappe de la terrasse
-        for (var r = 0; r < 7; r++) box(0.06, 0.06, 0.7, 0x8A6E52, V(6.78, 0.25 + r * 0.42, 0.2));
-        box(0.07, 3.2, 0.07, 0x6E5642, V(6.8, 1.6, -0.15)); box(0.07, 3.2, 0.07, 0x6E5642, V(6.8, 1.6, 0.55));
-        wallMesh(null, 1.0, 0.7, V(6.4, 3.19, 0.2), 0, { color: 0x9DB4E8, alphaTest: 0 }).rotation.x = Math.PI / 2;
-        glow(0xBFD4FF, 1.6, V(6.5, 2.9, 0.2), 0.35);
-        box(0.1, 0.24, 0.08, 0x2A1D14, V(-1.6, 2.45, -1.15));
-        glow(0xFFC772, 1.4, V(-1.6, 2.45, -1.05), 0.7);
-        var cell = glow(0xFFB458, 2.4, front(450, 150, 0.15), 0.6);
-        tickers.push(function (time) { cell.material.opacity = 0.5 + Math.sin(time * 9) * 0.05 + Math.random() * 0.05; });
-        return person('nour', 1.7, V(-2.9, 0, 0.5)).then(function () {
-          return {
-            eye: V(-6.2, EYE, 0.55), yaw: -1.22, pitch: 0.02,
-            hotspots: [
-              { type: 'info', id: 'cellules', pos: front(110, 80) },
-              { type: 'go', to: 'cellule', pos: front(450, 130, 0.3) },
-              { type: 'go', to: 'cour', pos: V(-6.8, 1.2, 0) },
-              { type: 'go', to: 'terrasse', pos: V(6.4, 2.3, 0.2) },
-            ],
-          };
-        });
-      });
-    },
-
-    cellule: function () {
-      return Promise.all([svgTex('cellF', function () { return VA.cellWall(true); }, 3), svgTex('cellS', function () { return VA.cellWall(false); }, 3), tileTex('mat')]).then(function (t) {
-        var warm = 0xF0CFA0;
-        facade(t[0], 187, 175, V(0, 1.4, -1.3), 0, { color: warm });
-        wallMesh(t[1], 2.7, 2.9, V(-1.5, 1.4, 0), Math.PI / 2, { color: warm });
-        wallMesh(t[1], 2.7, 2.9, V(1.5, 1.4, 0), -Math.PI / 2, { color: warm });
-        wallMesh(t[1], 3.1, 2.9, V(0, 1.4, 1.3), Math.PI, { color: warm });
-        wallMesh(null, 0.9, 1.9, V(0, 0.95, 1.29), Math.PI, { color: 0x2A1E1A, alphaTest: 0 });
-        floor(null, 3.1, 2.7, V(0, 0, 0), 0x8C6A4A);
-        ceiling(null, 3.1, 2.7, V(0, 2.8, 0), 0x3A2A1F);
-        var m = floor(t[2], 2.0, 0.9, V(-0.55, 0.012, -0.35));
-        m.rotation.z = 0.06;
-        box(0.5, 0.12, 0.3, 0xD7C9A8, V(-1.25, 0.07, -0.35));
-        box(1.1, 0.06, 0.5, 0x6E4A30, V(0.85, 0.42, -0.85));
-        [[0.35, -0.65], [1.35, -0.65], [0.35, -1.05], [1.35, -1.05]].forEach(function (p) { box(0.06, 0.4, 0.06, 0x5A3A24, V(p[0], 0.2, p[1])); });
-        box(0.5, 0.005, 0.34, 0xF0E6CF, V(0.7, 0.455, -0.85));
-        var ink = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 16), mat(null, { color: 0x1A120C }));
-        ink.position.set(1.2, 0.5, -0.8); add(ink);
-        box(0.8, 0.45, 0.45, 0x6E4A30, V(0.95, 0.225, 0.75));
-        var candle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 12), mat(null, { color: 0xF3E6C4 }));
-        candle.position.set(1.05, 0.53, -1.0); add(candle);
-        var flame = glow(0xFFB347, 0.18, V(1.05, 0.65, -1.0), 1);
-        var halo = glow(0xFFC772, 2.6, V(1.05, 0.7, -1.0), 0.45);
-        tickers.push(function () { var f = 0.9 + Math.random() * 0.2; flame.scale.set(0.16 * f, 0.22 * f, 1); halo.material.opacity = 0.38 + Math.random() * 0.1; });
-        return {
-          eye: V(0, 1.4, 0.75), yaw: 0, pitch: -0.25,
-          hotspots: [
-            { type: 'info', id: 'natte', pos: V(-0.55, 0.25, -0.35) },
-            { type: 'info', id: 'ecritoire', pos: V(0.8, 0.72, -0.85) },
-            { type: 'go', to: 'etages', pos: V(0, 1.2, 1.2) },
-          ],
-        };
-      });
-    },
-
-    terrasse: function () {
-      return Promise.all([svgTex('panoF', VA.panoramaFront, 1.6), svgTex('panoB', VA.panoramaBack, 1.6), tileTex('clay'), svgTex('astro', VA.astrolabe, 2)]).then(function (t) {
-        sky([[0, '#C98A5E'], [0.35, '#E3A877'], [0.5, '#F3D6B0'], [1, '#CDB08A']]);
-        // 2 × 2400 px sur 360° : hauteur = 720 px à la même densité ; l'horizon du dessin (y ≈ 390) à hauteur des yeux.
-        var R = 60, FRONT = Math.PI, H = 720 * (Math.PI * R) / 2400, CY = EYE + (390 / 720) * H - H / 2;
-        function cyl(tex, start, len) {
-          var tx = tex.clone(); tx.wrapS = THREE.RepeatWrapping; tx.repeat.x = -1; tx.offset.x = 1; tx.needsUpdate = true;
-          var m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 96, 1, true, start, len), mat(tx, { side: THREE.BackSide }));
-          m.position.y = CY; return add(m);
-        }
-        var start = Math.PI - FRONT / 2;
-        cyl(t[0], start, FRONT);
-        cyl(t[1], start + FRONT, TAU - FRONT);
-        function pano(px, ty) {
-          var th = start + (1 - px / 2400) * FRONT;
-          return V((R - 2) * Math.sin(th), CY + H / 2 - (ty / 720) * H, (R - 2) * Math.cos(th));
-        }
-        floor(rep(t[2], 7.5, 15), 12, 12, V(0, 0, 0));
-        [[0, -6, 12, 0.3], [0, 6, 12, 0.3], [-6, 0, 0.3, 12], [6, 0, 0.3, 12]].forEach(function (w) {
-          box(w[2], 0.9, w[3], 0xE2CBA4, V(w[0], 0.45, w[1]));
-          var n = Math.round(Math.max(w[2], w[3]) / 1.2);
-          for (var i = 0; i < n; i++) {
-            var off = -Math.max(w[2], w[3]) / 2 + 0.6 + i * 1.2;
-            box(w[2] > 1 ? 0.6 : 0.3, 0.5, w[2] > 1 ? 0.3 : 0.6, 0xE7D2AE, V(w[0] + (w[2] > 1 ? off : 0), 1.15, w[1] + (w[2] > 1 ? 0 : off)));
-          }
-        });
-        box(1.1, 0.6, 1.1, 0x2A1D14, V(-4.6, 0.01, 4.4));
-        var astro = sprite(t[3], 0.7, 1.05, V(2.2, 0.525, -2.2));
-        return person('nour', 1.7, V(-1.9, 0, -1.6)).then(function () {
-          return {
-            eye: V(0, EYE, 2), yaw: 0, pitch: -0.02,
-            hotspots: [
-              { type: 'info', id: 'minaret', pos: pano(743, 330) },
-              { type: 'info', id: 'regreg', pos: pano(1250, 420) },
-              { type: 'info', id: 'rabat', pos: pano(1751, 270) },
-              { type: 'info', id: 'astrolabe', pos: V(astro.position.x, 1.0, astro.position.z) },
-              { type: 'go', to: 'etages', pos: V(-4.6, 0.6, 4.4) },
-            ],
-          };
-        });
-      });
+    oratoire: { yaw: 0, pitch: 0.02, nord: 0, hotspots: [info('mihrab', 0, 0), info('eleves', -0.3, 0), go('cour', Math.PI, 0)] },
+    etages: { yaw: -1.22, pitch: 0.02, nord: 0, hotspots: [info('cellules', -1.2, 0.1), go('cellule', -0.9, 0), go('cour', 1.5, 0), go('terrasse', -1.6, 0.1)] },
+    cellule: { yaw: 0, pitch: -0.25, nord: 0, hotspots: [info('natte', 0.4, -0.5), info('ecritoire', -0.6, -0.4), go('etages', Math.PI, 0)] },
+    terrasse: {
+      yaw: 1.72, pitch: -0.05, nord: 0, image: 'terrasse',
+      hotspots: [info('minaret', 2.053, 0.134), info('regreg', -1.302, -0.024), info('rabat', -0.712, 0.016), go('etages', 2.362, -0.051)],
     },
   };
 
@@ -450,18 +155,13 @@
   var view = { yaw: 0, pitch: 0, zoom: 0, vy: 0, vp: 0 };
   var anim = null, lastInput = performance.now(), busy = false;
   var node = null, nodeId = null, hotspots = [], seen = {};
-  var lens = { mesh: null, on: false, t: 0 };
+  var lens = { on: false, busy: false };
 
-  function dispose(g) {
-    g.traverse(function (o) {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) {
-        if (m.map && !isCached(m.map)) m.map.dispose();
-        m.dispose();
-      });
-    });
+  function show(mesh) { // image à 360° affichée derrière les points
+    if (sphere) scene.remove(sphere);
+    sphere = mesh;
+    if (mesh) scene.add(mesh);
   }
-  function isCached(tex) { return tex === GLOW; }
 
   function fade(on) { $('#fade').classList.toggle('on', on); }
 
@@ -471,18 +171,14 @@
     stopSpeech();
     closeCard();
     fade(true);
-    var first = !group;
+    var first = !node;
     if (first && !introOpen) $('#loading').hidden = false;
     setTimeout(function () {
-      var prev = group;
-      group = new THREE.Group();
-      tickers = [];
-      lens.mesh = null; lens.on = false;
-      NODES[id]().then(function (n) {
-        if (prev) { scene.remove(prev); dispose(prev); }
-        scene.add(group);
+      var n = NODES[id];
+      (n.image ? panorama(n.image) : Promise.resolve(null)).then(function (mesh) {
+        show(mesh);
+        lens.on = false;
         node = n; nodeId = id;
-        camera.position.copy(n.eye);
         view.yaw = n.yaw; view.pitch = n.pitch; view.vy = view.vp = 0; anim = null;
         $('#btn-1341').hidden = !n.lens;
         setLensButton();
@@ -498,7 +194,6 @@
         track('entered', 'place:' + id);
         if (done) setTimeout(done, 450);
       }).catch(function (e) {
-        group = prev;
         busy = false;
         fade(false);
         $('#loading').hidden = true;
@@ -549,7 +244,7 @@
     var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
     hotspots.forEach(function (hs) {
       tmp.copy(hs.pos).applyMatrix4(camera.matrixWorldInverse);
-      var visible = tmp.z < -0.2;
+      var visible = tmp.z < -0.2 && !(lens.on && hs.id === 'panneau'); // le panneau est moderne
       if (visible) {
         tmp.copy(hs.pos).project(camera);
         visible = Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
@@ -754,6 +449,7 @@
     var on = photoActive();
     document.body.classList.toggle('pmode', on);
     $('#pview').hidden = !on;
+    $('#pano-credit').hidden = on || lens.on;
     setModeButton();
     $('#pv-go').innerHTML = '';
     if (!on) return;
@@ -940,13 +636,25 @@
     b.setAttribute('aria-label', label);
     b.setAttribute('aria-pressed', lens.on);
     $('#lens-note').hidden = !lens.on;
-    document.body.classList.toggle('past', lens.on && !!lens.mesh);
+    document.body.classList.toggle('past', lens.on);
   }
   $('#btn-1341').onclick = function () {
-    lens.on = !lens.on;
-    setLensButton();
-    renderPhotoView();
-    if (lens.on) { lookAt(camera.position.clone().add(V(0, 2.2, -8)), 800); track('used', 'time-lens'); }
+    if (lens.busy || busy) return;
+    var from = nodeId;
+    function set(on) {
+      lens.on = on;
+      view.zoom = 0; view.yaw = node.yaw; view.pitch = node.pitch; view.vy = view.vp = 0; anim = null; lastInput = performance.now();
+      closeCard();
+      setLensButton();
+      renderPhotoView();
+      if (on) track('used', 'time-lens');
+    }
+    if (lens.on) { set(false); return; }
+    lens.busy = true;
+    $('#loading').hidden = false;
+    panorama(node.lens).then(function (mesh) {
+      if (nodeId === from) { show(mesh); set(true); }
+    }).catch(function () { toast(_('Ce lieu n’a pas pu être chargé.')); }).then(function () { lens.busy = false; $('#loading').hidden = true; });
   };
 
   /* ------------------------------------------------------------------ */
@@ -1092,13 +800,6 @@
     camera.rotation.y = view.yaw;
     camera.rotation.x = view.pitch;
     camera.updateMatrixWorld();
-    if (lens.mesh) {
-      lens.t += ((lens.on ? 1 : 0) - lens.t) * 0.08;
-      lens.mesh.material.opacity = lens.t;
-      lens.mesh.visible = lens.t > 0.01;
-    }
-    var time = now / 1000;
-    tickers.forEach(function (f) { f(time); });
     var ph = photoActive();
     if (!ph) renderer.render(scene, camera);
     if (node && !ph) placeHotspots();
@@ -1108,7 +809,7 @@
       if (pv.pan <= pv.min || pv.pan >= 0) pv.dir = -pv.dir;
     }
     var w = document.getElementById('wedge');
-    if (w && MAP[nodeId]) w.setAttribute('transform', 'translate(' + MAP[nodeId][0] + ' ' + MAP[nodeId][1] + ') rotate(' + (-view.yaw * 180 / Math.PI) + ')');
+    if (w && node) w.setAttribute('transform', 'translate(' + MAP[nodeId][0] + ' ' + MAP[nodeId][1] + ') rotate(' + (-(view.yaw - node.nord) * 180 / Math.PI) + ')');
     requestAnimationFrame(frame);
   }
 

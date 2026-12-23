@@ -81,9 +81,11 @@ html[lang="ar"] .hud-lang .code { font-family: 'IBM Plex Sans Arabic', var(--f-u
 .hint { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 7; margin: 0; padding: 10px 18px; border-radius: 999px; background: rgba(26, 18, 12, .82); color: var(--cream); font-size: .9rem; font-weight: 600; pointer-events: none; animation: vIn .4s var(--ease) both; text-align: center; max-width: calc(100% - 28px); }
 
 .lens-note { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 7; margin: 0; padding: 8px 16px; border-radius: 12px; background: var(--gold-soft); color: var(--gold-deep); font-size: .85rem; font-weight: 700; max-width: min(560px, calc(100% - 28px)); text-align: center; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+.lens-note small { display: block; margin-top: 3px; font-size: .68rem; font-weight: 500; line-height: 1.35; opacity: .85; }
+.lens-note a { color: inherit; }
 
-/* Remonter le temps : voile doré sur la scène */
-.stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease; background: radial-gradient(ellipse at 50% 45%, rgba(255, 214, 140, 0) 45%, rgba(150, 90, 30, .38) 100%); }
+/* Remonter le temps : bords légèrement assombris */
+.stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease; background: radial-gradient(ellipse at 50% 45%, rgba(255, 214, 140, 0) 45%, rgba(96, 58, 22, .22) 100%); }
 body.past .stage::after { opacity: 1; }
 
 /* ---------- Plan ---------- */
@@ -224,6 +226,7 @@ body.intro-open .hotspots, body.intro-open .vmap, body.intro-open .vactions, bod
   .vbtn.photos { padding-inline-end: 6px; }
   #btn-mode span { display: none; }
   .pv-credit { top: 64px; inset-inline: 10px; max-width: none; text-align: center; font-size: .64rem; }
+  .lens-note { left: 10px; right: 10px; transform: none; max-width: none; font-size: .8rem; }
   .pv-go { top: 112px; }
   .card-photo img { height: 140px; }
   .gal-nav { width: 42px; height: 42px; }
