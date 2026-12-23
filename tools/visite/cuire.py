@@ -1,4 +1,5 @@
 # Étape 3 : cuisson de la lumière.  python cuire.py <dossier> preparer | cuire <ech. cartes> <ech. sommets>
+# JEU=rue ou JEU=terrasse devant la commande : décor du jeu (jeu.py), dans son propre dossier de travail.
 # preparer : ne garde que les faces visibles d'un endroit où l'on marche, les oriente, puis les déplie (xatlas) en quatre cartes.
 # cuire    : lumière diffuse directe et indirecte (Cycles) sur les cartes et sur les sommets des petites pièces.
 import sys,os,time,pickle; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode=True
@@ -9,7 +10,11 @@ LOTS=dict(cour='rdc',salle='rdc',murs='rdc',etages='etages',facade='rue',fontain
 ECH=dict(cour=1.,salle=.8,murs=.75,etages=1.,facade=1.15,fontaine=1.6,sols=1.,portail=1.3,mosquee=.5,terrasse=1.,proche=.20); ECH['en-face']=.75
 FINS={'mosq-porte':1.9,'mosq-vantail':1.9,'marche-mosq':1.7,'marche':1.4,'seuil':1.8,'seuil-face':1.8}      # matières plus finement éclairées
 SOMMET={'reel:chapiteau','reel:volute','reel:torsade','reel:anneaux','reel:couronne','marbre-vasque','laiton','laiton-uni','laiton-vieux','patine','verre-lanterne','dorure','reel:cedre','reel:rivecedre','reel:tuile','reel:colonnette','bronze','iron','gold'}
+JEU=os.environ.get('JEU','')      # « rue » ou « terrasse » : décor du jeu (jeu.py) ; sinon, la visite
+if JEU: import jeu; CARTES,LOTS,ECH=jeu.CARTES,jeu.LOTS,jeu.ECH
+POINTS_BOIS=jeu.BOIS if JEU else dict(proche=5.,mosquee=12.)      # points de lumière par mètre sur les petites pièces (24 ailleurs)
 def points_de_vue():
+    if JEU: return jeu.points_de_vue()
     g=np.random.default_rng(1); from rue import sol; P=[]
     def z(n,x0,x1,z0,z1,y,h=(1.35,1.75)): x=g.uniform(x0,x1,n); zz=g.uniform(z0,z1,n); P.append(np.stack([x,(y(x,zz) if callable(y) else np.full(n,y))+g.uniform(*h,n),zz],1))
     rue_=lambda x,zz:sol(zz-3.65)
@@ -41,10 +46,10 @@ def paves(V,T):   # triangles consécutifs formant un parallélogramme isolé : 
 LBOIS=1024
 def preparer():
     from embreex import rtcore_scene as r; from embreex.mesh_construction import TriangleMesh; import xatlas
-    from rendu import tout; t0=time.time(); L=tout(W); Q=[]
+    from rendu import tout; t0=time.time(); L=jeu.tout(W) if JEU else tout(W); Q=[]
     for n in L:
         for m in L[n]:
-            at='toits' if n=='murs' and m['mat']=='enduit' else LOTS[n]; lit='s' if m['mat'] in SPEC else 'v' if m['mat'] in SOMMET else m['lit']; Q.append(dict(m,lot=n,carte=at,lit=lit,C=None if m['C'] is None else np.asarray(m['C'],float),k=ECH[n]*FINS.get(m['mat'],1.)))
+            at='toits' if n=='murs' and m['mat']=='enduit' and not JEU else LOTS[n]; lit='s' if m['mat'] in SPEC else 'v' if m['mat'] in SOMMET else m['lit']; Q.append(dict(m,lot=n,carte=at,lit=lit,C=None if m['C'] is None else np.asarray(m['C'],float),k=ECH[n]*FINS.get(m['mat'],1.)))
     P=np.concatenate([m['V'][m['T']] for m in Q]); ip=np.concatenate([np.full(len(m['T']),i) for i,m in enumerate(Q)]); sp=np.array([m['lit']=='s' for m in Q])[ip]; n=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); a=np.linalg.norm(n,axis=1)/2; n/=np.maximum(2*a,1e-12)[:,None]
     sc=r.EmbreeScene(); TriangleMesh(sc,P[~sp].astype(np.float32)); vrai=np.nonzero(~sp)[0]; vp=points_de_vue(); g=np.random.default_rng(2); vu=np.zeros((len(P),2),bool)
     # a) de chaque face vers les points de vue
@@ -56,7 +61,7 @@ def preparer():
         dd=d[k]/l[k,None]; q=sc.run((X[k]+dd*.004).astype(np.float32),dd.astype(np.float32),dists=(l[k]-.02).astype(np.float32),query='OCCLUDED'); ok=k[q==-1]; vu[it[ok],cote[ok]]=True
     n1=int(vu.sum())
     # b) des points de vue vers tout l'espace
-    haut=np.nonzero(vp[:,1]>10.2)[0]      # vues de la terrasse : beaucoup de petites pièces au loin
+    haut=np.nonzero(vp[:,1]>(-9 if JEU else 10.2))[0]      # vues de la terrasse : beaucoup de petites pièces au loin
     for b in range(48):
         o=vp[haut[g.integers(0,len(haut),1000000)] if b%2 else g.integers(0,len(vp),1000000)]+g.uniform(-.12,.12,(1000000,3))*[1,.6,1]; d=g.normal(size=(1000000,3)); d/=np.linalg.norm(d,axis=1)[:,None]; q=sc.run(o.astype(np.float32),d.astype(np.float32),query='INTERSECT'); k=q>=0; i=vrai[q[k]]; vu[i,((d[k]*n[i]).sum(1)>0).astype(int)]=True
     n2=int(vu.sum()); o=0
@@ -86,7 +91,7 @@ def preparer():
                 if lit=='q': _,q['Q']=paves(q['V'],q['T']); assert len(q['Q'])*2==len(q['T']),(len(q['Q']),len(q['T']))
                 R.append(q)
     # carte des bois : un petit rectangle de points par face, lu entre les centres des points extrêmes (donc sans marge)
-    l=[q for q in R if q['lit']=='q']; dens=np.concatenate([np.full(len(q['Q']),dict(proche=5.,mosquee=12.).get(q['lot'],24.)) for q in l]); c4=np.concatenate([q['V'][q['Q']] for q in l]); lu=np.linalg.norm(c4[:,1]-c4[:,0],axis=1); lv=np.linalg.norm(c4[:,3]-c4[:,0],axis=1); nb=lambda x:np.where(x<.07,1,np.clip(np.round(x*dens),2,96)).astype(int); nu,nv=nb(lu),nb(lv); tr=nv>nu; wq,hq=np.where(tr,nv,nu),np.where(tr,nu,nv); X0=np.zeros(len(wq),int); Y0=X0.copy(); x=y=0; hr=0
+    l=[q for q in R if q['lit']=='q']; dens=np.concatenate([np.full(len(q['Q']),POINTS_BOIS.get(q['lot'],24.)) for q in l]); c4=np.concatenate([q['V'][q['Q']] for q in l]); lu=np.linalg.norm(c4[:,1]-c4[:,0],axis=1); lv=np.linalg.norm(c4[:,3]-c4[:,0],axis=1); nb=lambda x:np.where(x<.07,1,np.clip(np.round(x*dens),2,96)).astype(int); nu,nv=nb(lu),nb(lv); tr=nv>nu; wq,hq=np.where(tr,nv,nu),np.where(tr,nu,nv); X0=np.zeros(len(wq),int); Y0=X0.copy(); x=y=0; hr=0
     for i in np.lexsort((-wq,-hq)):
         if hq[i]!=hr or x+wq[i]>LBOIS: y+=hr; x=0; hr=hq[i]
         X0[i],Y0[i]=x,y; x+=wq[i]
@@ -105,7 +110,7 @@ def preparer():
         np.savez(W+'/lm-'+c+'.npz',vm=vm,ix=ix,uv=uv); print(c,'faces',len(T),'sommets',len(vm),'atlas',a.width,a.height,a.atlas_count,'texels/m',round(a.texels_per_unit,1),'occupation',round(a.get_utilization(0),2),round(time.time()-t,1),'s',flush=True)
     pickle.dump(dict(R=R,cache=cache,HB=HB),open(W+'/prep.pkl','wb')); print('total',round(time.time()-t0),'s')
 def cuire(e1,e2,seules=None):
-    import bpy; from rendu import scene,B,lampes,portails,reelle,moyenne,image,VERRE; from materiaux import MAT; reelle(W); D=pickle.load(open(W+'/prep.pkl','rb')); sc=scene(e1); c=sc.cycles; c.use_adaptive_sampling=False; c.max_bounces=8; c.diffuse_bounces=7; c.sample_clamp_indirect=4; lampes(sc); portails(sc); mats={}
+    import bpy; from rendu import scene,B,lampes,portails,reelle,moyenne,image,VERRE; from materiaux import MAT; reelle(W); D=pickle.load(open(W+'/prep.pkl','rb')); sc=scene(e1); c=sc.cycles; c.use_adaptive_sampling=False; c.max_bounces=8; c.diffuse_bounces=7; c.sample_clamp_indirect=4; lampes(sc); portails(sc); JEU and jeu.lampes(sc); mats={}
     def mat(n,img=None):
         k=(n,img.name if img else '')
         if k in mats: return mats[k]
@@ -123,11 +128,11 @@ def cuire(e1,e2,seules=None):
         C=np.concatenate([q['C'] if q.get('C') is not None else np.ones((len(q['V']),3)) for q in l]); a=me.color_attributes.new('teinte','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[C,np.ones(len(C))].astype(np.float32).ravel()); noms=sorted({q['mat'] for q in l}); [me.materials.append(mat(n,img)) for n in noms]; me.polygons.foreach_set('material_index',np.concatenate([np.full(len(q['T']),noms.index(q['mat'])) for q in l]).astype(np.int32))
         if lm is not None: u=me.uv_layers.new(name='lm'); u.data.foreach_set('uv',lm.astype(np.float32).ravel())
         ob=bpy.data.objects.new(nom,me); sc.collection.objects.link(ob); return ob
-    R=D['R']; obj('cache',[q for q in D['cache'] if q['mat'] not in SPEC]); obj('verre',[q for q in R if q['mat']=='verre']); O={}; I={}
+    R=D['R']; obj('cache',[q for q in D['cache'] if q['mat'] not in SPEC]); JEU or obj('verre',[q for q in R if q['mat']=='verre']); O={}; I={}
     for c_ in CARTES: z=np.load(W+'/lm-'+c_+'.npz'); I[c_]=bpy.data.images.new('lm-'+c_,TAILLE,TAILLE,float_buffer=True); I[c_].colorspace_settings.name='Non-Color'; O[c_]=obj('carte-'+c_,[q for q in R if q['carte']==c_ and q['lit']=='l'],I[c_],z['uv'][z['ix'].ravel()])
     obj('petites',[q for q in R if q['lit'] in('v','q')]); bk=sc.render.bake; bk.use_pass_direct=True; bk.use_pass_indirect=True; bk.use_pass_color=False
     # à l'intérieur, calculs séparés puis additionnés : lampes, petites fenêtres des chambres, soleil et ciel (sinon les plus faibles sont noyées dans le bruit)
-    fond=sc.world.node_tree.nodes['Background'].inputs[1]; jour=fond.default_value; JEUX=lambda carte:dict(rdc=(('lampes',1.2),('ciel',.9)),etages=(('lampes',1.),('chambres',.5),('ciel',1.4))).get(carte,(('ciel',.6),))      # (lumières allumées, part des échantillons)
+    fond=sc.world.node_tree.nodes['Background'].inputs[1]; jour=fond.default_value; JEUX=lambda carte:dict(rdc=(('lampes',1.2),('ciel',.9)),etages=(('lampes',1.),('chambres',.5),('ciel',1.4)),**(dict(rue=(('ciel',.6),('echoppe',.4))) if JEU else {})).get(carte,(('ciel',.6),))      # (lumières allumées, part des échantillons)
     def allume(carte,jeu):
         fond.default_value=jour if jeu=='ciel' else 0.
         for o in bpy.data.objects:

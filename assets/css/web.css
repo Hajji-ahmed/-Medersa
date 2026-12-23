@@ -64,6 +64,11 @@ body.hunting .stage { cursor: zoom-in; }
 
 .fade { position: fixed; inset: 0; background: #120D09; opacity: 0; pointer-events: none; transition: opacity .35s; z-index: 40; }
 .fade.on { opacity: 1; pointer-events: auto; }
+/* rideau pendant le téléchargement d'un décor */
+.fade > div { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 20px; text-align: center; color: var(--cream); }
+.fade b { font-family: var(--f-display); font-size: 1.6rem; font-weight: 600; }
+.fade i { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(251, 246, 236, .22); border-top-color: var(--gold); animation: tourne 1s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
 .scene-title { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 15; text-align: center; color: var(--cream); pointer-events: none; text-shadow: 0 2px 18px rgba(0, 0, 0, .6); animation: sceneTitle 3s ease both; }
 .scene-title small { display: block; font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 800; color: var(--gold-soft); }
 .scene-title b { font-family: var(--f-display); font-size: 3rem; font-weight: 700; }
@@ -304,7 +309,7 @@ body.hunting .stage { cursor: zoom-in; }
 .title { position: fixed; inset: 0; z-index: 45; overflow: auto; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 30px; padding: 40px 6vw; color: var(--cream);
   background: linear-gradient(90deg, rgba(20, 13, 8, .96) 0%, rgba(20, 13, 8, .86) 45%, rgba(20, 13, 8, .2) 100%), url(../img/portail-1341.svg) 85% 30% / auto 120% no-repeat, #1A120C; }
 .title[hidden] { display: none; }
-.title .ar { font-size: 1.8rem; color: var(--gold); margin: 0; }
+.title .ar { width: fit-content; font-size: 1.8rem; color: var(--gold); margin: 0; }
 .title-lang { margin-bottom: 20px; }
 .hud-lang { width: auto; display: inline-flex; gap: 4px; padding: 0 8px; }
 .hud-lang .code { font: 800 .74rem var(--f-ui); }
@@ -364,7 +369,15 @@ html[lang="ar"] .cert .ar { display: none; }
    Mode 3D (monde3d.js) : vue à la première personne
    ========================================================== */
 body.mode-3d #world { display: none; }
-.w3-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.w3-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity .7s ease; }
+/* écran titre : une image fixe de la rue, remplacée par la 3D dès qu'elle est prête */
+body.mode-3d.on-title #stage { background: #1A120C url(../img/jeu-rue.webp) center / cover no-repeat; }
+html[dir="rtl"] body.mode-3d.on-title #stage { background-image: url(../img/jeu-rue-ar.webp); }
+@media (max-width: 760px) {
+  body.mode-3d.on-title #stage { background-position: 70% 50%; }
+  html[dir="rtl"] body.mode-3d.on-title #stage { background-position: 22% 50%; }
+}
+body.mode-3d.on-title:not(.rue-prete) .w3-canvas { opacity: 0; }
 .w3-canvas:active { cursor: grabbing; }
 .prompt.p3d { position: fixed; z-index: 19; }
 .prompt kbd.far { background: rgba(255, 255, 255, .22); color: var(--cream); }

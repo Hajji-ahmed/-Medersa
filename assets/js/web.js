@@ -318,6 +318,7 @@
         hunt: function (id) { huntFind(id); },
         step: function () { if (S.sound) sfx.step(); },
         promptEl: prompt,
+        progres: function (k) { var b = $('#fade b'); if (b) b.textContent = _('Chargement du décor… {n} %', { n: Math.round(k * 100) }); },
       });
       document.body.classList.add('mode-3d');
       document.body.appendChild(prompt);
@@ -489,12 +490,22 @@
       else P.x = (SCENES[id].spawn[entry] != null ? SCENES[id].spawn[entry] : SCENES[id].min + 60);
       S.scene = id; S.x = P.x; save();
       render();
-      fade.classList.remove('on');
-      ui.fade = false;
-      sceneTitle();
       updateHUD();
+      rideau(sceneTitle);
       track('entered', 'scene:' + id);
     }, 380);
+  }
+
+  // Le rideau se lève quand le décor est là (la rue et la terrasse sont téléchargées à la première entrée).
+  function rideau(suite) {
+    function lever() { fade.classList.remove('on', 'attente'); fade.innerHTML = ''; ui.fade = false; suite(); }
+    if (!W3 || W3.avance() === 1) return lever();
+    ui.fade = true; fade.classList.add('on', 'attente');
+    fade.innerHTML = '<div role="status"><i></i><b>' + _('Chargement du décor… {n} %', { n: Math.round(W3.avance() * 100) }) + '</b></div>';
+    W3.pret().then(lever, function () {
+      fade.innerHTML = '<div role="alert"><b>' + _('Le décor n’a pas pu être chargé. Vérifie ta connexion.') + '</b><button class="btn btn-gold">' + _('Réessayer') + '</button></div>';
+      fade.querySelector('button').onclick = function () { rideau(suite); };
+    });
   }
 
   function sceneTitle() {
@@ -1663,7 +1674,7 @@
     $('#title').hidden = false;
     renderTitle();
     $('#t-name').value = S.name || '';
-    if (W3) { if (cur) { S.p3 = W3.pos(); S.scene = cur.id; save(); } $('#t-cast').innerHTML = ''; cur = null; W3.showcase(true); }
+    if (W3) { if (cur) { S.p3 = W3.pos(); S.scene = cur.id; save(); } $('#t-cast').innerHTML = ''; cur = null; W3.showcase(true); W3.pret().then(function () { document.body.classList.add('rue-prete'); }, function () { /* l'image fixe reste ; on réessaiera au départ */ }); }
     else $('#t-cast').innerHTML = A.char('nour') + A.char('player') + A.char('maalem');
   }
 
@@ -1686,8 +1697,8 @@
     if (W3) { if (S.p3 && !fresh) W3.setPos(S.p3); else W3.spawn('start'); courHuntView(); }
     else P.x = S.x || SCENES[S.scene].spawn.start || 260;
     render();
-    sceneTitle();
     updateHUD();
+    rideau(sceneTitle);
     track(fresh ? 'initialized' : 'resumed', 'quest');
   }
 

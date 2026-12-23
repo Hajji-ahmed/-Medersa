@@ -189,6 +189,7 @@ def maison(L,x0,x1,z,prof,ys,yt,mur,soub,ouv,hs=.95,sens=1,toit=True,par=.8):
     L.plan(mur,o,eu,ev,R4(-x1,-x0,ys,yt),T)
     for (t,x,y,w,h),r in zip(ouv,T):
         L.tranche(mur,o,eu,ev,-Z_,r,-.2,0,ext=1); b=A(x+w/2,y,z+.19)
+        if t=='baie': continue      # ouverture nue, aménagée ailleurs (boutique du jeu, jeu.py)
         if t=='porte': L.rect('porte-maison',b,eu,ev,w,h,uv=lambda P,w=w,h=h:P/[w,h]); L.boite('marche',x-w/2-.12,x+w/2+.12,y-.25,y,z-.28,z+.1,'zxXY')
         elif t=='volet':
             chassis(L,b,eu,ev,w,h,('menuis-bleu','menuis-vert','menuis-brun')[int(abs(x)*7)%3])
@@ -204,9 +205,9 @@ def maison(L,x0,x1,z,prof,ys,yt,mur,soub,ouv,hs=.95,sens=1,toit=True,par=.8):
         L.nappe(soub,[[A(b,float(sol(b))-.35,z-.012),A(a,float(sol(a))-.35,z-.012)],[A(b,float(sol(b))+hs,z-.012),A(a,float(sol(a))+hs,z-.012)]],lisse=False)
     for x,e in ((x0,Z_),(x1,-Z_)): L.rect(mur,A(x,ys,z if x==x0 else z+prof),e if x==x0 else e,Y_,prof,yt-ys) if x==x1 else L.rect(mur,A(x,ys,z),Z_,Y_,prof,yt-ys)
     if toit: L.plan('terrasse',A(0,yt-par,0),X_,-Z_,R4(x0+.2,x1-.2,-z-prof+.2,-z-.2)); [L.boite(mur,*q) for q in ((x0,x1,yt-par,yt,z,z+.2,'ZY'),(x0,x1,yt-par,yt,z+prof-.2,z+prof,'zZY'),(x0,x0+.2,yt-par,yt,z+.2,z+prof-.2,'XY'),(x1-.2,x1,yt-par,yt,z+.2,z+prof-.2,'xY'))]
-def en_face():
+def en_face(baies=()):      # baies : ouvertures en plus dans la première maison
     L=Lot('en-face').repere(fac); B='chaux-blanche'
-    maison(L,-9.2,-1.9,10.45,5.2,-3.5,6.9,B,'noir-peint',[('grille',-3.6,2.35,.55,.75),('porte',-6.1,-1.68,1.05,2.15),('grille',-8.0,2.2,.7,.9),('grille',-5.0,2.6,.5,.7)],hs=1.0)
+    maison(L,-9.2,-1.9,10.45,5.2,-3.5,6.9,B,'noir-peint',[('grille',-3.6,2.35,.55,.75),('porte',-6.1,-1.68,1.05,2.15),('grille',-8.0,2.2,.7,.9),('grille',-5.0,2.6,.5,.7),*baies],hs=1.0)
     L.boite(B,-9.2,-1.2,-3.5,5.4,15.65,22,'xXzZ'); L.plan('terrasse',A(0,5.0,0),X_,-Z_,R4(-9,-1.4,-21.8,-15.8)); L.boite(B,-7.5,-3.9,5,8.3,17,21,'xXzZY')
     maison(L,-15.6,-9.2,10.75,8,-4.5,6.3,'creme','crepi-rouge',[('porte',-10.6,-2.32,1.0,2.1),('volet',-12.6,.6,.8,1.15),('volet',-10.7,3.1,.8,1.2),('volet',-13.6,3.2,.8,1.2),('grille',-14.4,-.4,.6,.7)],hs=1.25)
     # encorbellement de la maison crème

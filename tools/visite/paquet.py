@@ -1,7 +1,9 @@
-# Étape 4 : débruite la lumière, compresse et écrit ce que charge la visite : assets/visite/decor.bin(.gz), lum-*.webp, mat-*.webp, horizon-*.webp
+# Étape 4 : débruite la lumière, compresse et écrit ce que charge la visite : assets/visite/decor.bin(.gz), lum-*.webp, mat-*.webp, horizon-*.webp (avec JEU=… : le décor du jeu, assets/jeu/)
 import sys,os,json,pickle,gzip,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode=True
 import numpy as np; from PIL import Image
-W=sys.argv[1]; RAC=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')); S=os.path.join(RAC,'assets','visite'); os.makedirs(S,exist_ok=True); CARTES=['rdc','etages','rue','toits']
+W=sys.argv[1]; RAC=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')); S=os.path.join(RAC,'assets','visite'); CARTES=['rdc','etages','rue','toits']; JEU=os.environ.get('JEU','')
+if JEU: from jeu import CARTES; S=os.path.join(RAC,'assets','jeu',*[JEU]*bool(CARTES))      # JEU=rue|terrasse : assets/jeu/<lieu>/ ; JEU=horizon : assets/jeu/
+os.makedirs(S,exist_ok=True)
 srgb=lambda l:np.where(l<=.0031308,l*12.92,1.055*np.maximum(l,1e-9)**(1/2.4)-.055); lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4); g=np.random.default_rng(3)
 # luminance maximale gardée dans chaque carte (au-delà : blanc éclatant)
 MAXI=dict(rdc=1.0,etages=.75,rue=2.0,toits=2.0,bois=2.0)
@@ -46,7 +48,7 @@ def matieres(noms):
         if f:
             if f.startswith('tex/'):
                 if f not in vus:
-                    im=Image.open(W+'/'+f); a=im.mode=='RGBA' and np.asarray(im)[...,3].min()<250; im=im if a else im.convert('RGB'); k='mat-'+os.path.basename(f)[:-4].replace('js-','').replace('reel_','')+'.webp'; im.save(S+'/'+k,quality=84,method=6); vus[f]='assets/visite/'+k
+                    im=Image.open(W+'/'+f); a=im.mode=='RGBA' and np.asarray(im)[...,3].min()<250; im=im if a else im.convert('RGB'); k='mat-'+os.path.basename(f)[:-4].replace('js-','').replace('reel_','')+'.webp'; d_='assets/jeu/' if JEU and not os.path.exists(RAC+'/assets/visite/'+k) else 'assets/visite/'; JEU and d_=='assets/visite/' or im.save(RAC+'/'+d_+k,quality=84,method=6); vus[f]=d_+k      # le jeu reprend les images de la visite
                 d['carte']=vus[f]
             else: d['carte']=f
             p=np.asarray(Image.open(W+'/'+f if f.startswith('tex/') else os.path.join(RAC,f)).convert('RGB')).reshape(-1,3)[::5].astype(float)/255; d['k']=(np.array(alb)/lin(p).mean(0)).round(4).tolist() if alb else [1,1,1]
@@ -63,7 +65,8 @@ def decor():
         for q,a,f0,f1 in zip(l,of,ft[:-1],ft[1:]): t=ix[f0:f1]; u,inv=np.unique(t,return_inverse=True); s=vm[u]-a; q['T']=inv.reshape(-1,3); q['UV2']=uv[u]; q['V']=q['V'][s]; q['UV']=q['UV'][s]; q['C']=None if q['C'] is None else q['C'][s]
     G={}
     SONDE=dict(salle='salle',cour='cour',murs='cour',etages='etages',terrasse='air',proche='air')      # lieu dont la matière brillante reflète l'image
-    for q in R: b=MAT[q['mat']][4]>0; G.setdefault((q['lit'],q['carte'] if q['lit']=='l' else zone(q),q['mat'],SONDE.get(q['lot'],'rue') if b else '',q['lot'] if q['lot'] in('mosquee','proche') else ''),[]).append(q)
+    if JEU: SONDE=dict.fromkeys(SONDE,'air' if JEU=='terrasse' else 'rue')
+    for q in R: b=MAT[q['mat']][4]>0; G.setdefault((q['lit'],q['carte'] if q['lit']=='l' else zone(q),q['mat'],SONDE.get(q['lot'],'air' if JEU=='terrasse' else 'rue') if b else '',q['lot'] if q['lot'] in('mosquee','proche') else ''),[]).append(q)
     noms=sorted({k[2] for k in G}); M=matieres(noms); blob=bytearray(); H=dict(mat=M,maxi=MAXI,morceaux=[]); nv=nt=0
     def ajoute(a): 
         while len(blob)%4: blob.append(0)

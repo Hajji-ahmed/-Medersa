@@ -67,7 +67,7 @@ Le texte de la **note méthodologique** (partie C du dossier, 40 points de la gr
 
 ## La version Web en détail
 
-Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue et le portail, la cour et ses galeries, la salle de prière, les étages la nuit, une cellule éclairée à la bougie, la terrasse au couchant. Tout est calculé dans le navigateur (three.js). **Les décors sont relevés sur les vraies photos de la médersa** : façades de la cour, porche, mur du mihrab, portail, auvent et fontaine sont des photos redressées et mises à l’échelle en mètres, posées sur une architecture en volume (arcs festonnés, consoles, linteaux de cèdre, modillons, chapiteaux) ; colonnes, lambris, sol usé et bassin reprennent les mosaïques photographiées. Les personnages ont un visage modelé, une barbe, un turban ou une calotte et une djellaba à plis ; leurs portraits apparaissent dans les dialogues. Cela reste une **restitution hypothétique** de 1341 (cour à ciel ouvert, sans la verrière actuelle). La cour et la salle de prière suivent le même plan que « Marcher dans la médersa » (plan de 1921 : patio de 5,2 × 8,7 m, colonnes rondes de zellige, sol en damier, tapis de zellige carré et vasque ronde, entrée et escalier à l’angle sud-ouest, salle de prière à trois nefs et mihrab central) ; les étages suivent les photos des cellules, la terrasse reste une restitution libre.
+Le joueur marche dans la médersa telle qu’elle pouvait être en 1341 : la rue et le portail, la cour et ses galeries, la salle de prière, les étages la nuit, une cellule éclairée à la bougie, la terrasse en plein jour. Le rendu se fait dans le navigateur (three.js). **La rue et la terrasse sont celles de « Marcher dans la médersa »** : mêmes murs, mêmes portails, mêmes toits, avec la même lumière calculée d’avance, mais ramenés à 1341 : rue de terre battue, échoppe du marchand, cour à ciel ouvert, ni câbles, ni panneaux, ni citernes ; au loin, Salé dans ses remparts, le fleuve, la tour Hassan et la kasbah. **Les autres décors sont relevés sur les vraies photos de la médersa** : façades de la cour, porche, mur du mihrab, portail, auvent et fontaine sont des photos redressées et mises à l’échelle en mètres, posées sur une architecture en volume (arcs festonnés, consoles, linteaux de cèdre, modillons, chapiteaux) ; colonnes, lambris, sol usé et bassin reprennent les mosaïques photographiées. Les personnages ont un visage modelé, une barbe, un turban ou une calotte et une djellaba à plis ; leurs portraits apparaissent dans les dialogues. Cela reste une **restitution hypothétique** de 1341 (cour à ciel ouvert, sans la verrière actuelle). La cour et la salle de prière suivent le même plan que « Marcher dans la médersa » (plan de 1921 : patio de 5,2 × 8,7 m, colonnes rondes de zellige, sol en damier, tapis de zellige carré et vasque ronde, entrée et escalier à l’angle sud-ouest, salle de prière à trois nefs et mihrab central) ; les étages suivent les photos des cellules. L’échoppe, les objets, les jardins et la rive de Rabat en 1341 sont une évocation.
 
 | Lieu | Ce qu’on y fait | Interaction |
 |---|---|---|
@@ -196,6 +196,7 @@ assets/
   js/lang/ar.js, en.js  traductions arabe et anglaise (interface + contenus)
   js/web.js             version Web (récit, dialogues, chronique, mini-jeux, journal, carte, mode 2D)
   js/monde3d.js         monde 3D du jeu Web (lieux, matières générées, lumière, personnages, déplacements)
+  js/decor3d.js         affichage des décors à lumière calculée d'avance, commun à la visite 3D et au jeu (rue, terrasse)
   js/personnages.js     personnages : visages modelés, barbes, turbans, djellabas à plis, mains
   js/medersa-reelle.js  architecture relevée sur les vraies photos (façades, colonnes, bassin, mihrab, portail, fontaine), pour le jeu et l'atelier 3D
   js/rendu3d.js         rendu photographique commun au jeu et à la visite 3D (ombres d'angle, vignettage)
@@ -208,11 +209,12 @@ assets/
   js/dashboard.js       console (données simulées déterministes)
   js/landing.js         page de présentation
   visite/               visite 3D prête à afficher : géométrie, matières, lumière calculée, horizon, images à 360°
+  jeu/                  la rue et la terrasse du jeu vers 1341, prêtes à afficher (mêmes matières que la visite)
   img/                  illustrations SVG originales + icônes
   fonts/                Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic (licence OFL)
 tools/generate-illustrations.js   génère les illustrations SVG
 tools/i18n-check.js               vérifie que chaque phrase est traduite
-tools/visite/                     atelier de la visite 3D : relevés, matières, calcul de la lumière (voir LISEZMOI.md)
+tools/visite/                     atelier de la visite 3D et des décors du jeu : relevés, matières, calcul de la lumière (voir LISEZMOI.md)
 docs/                   note méthodologique, brainstorming de la visite virtuelle, manifeste Touraty, captures
 ```
 

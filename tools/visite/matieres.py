@@ -103,6 +103,20 @@ for nom_,gr_ in (('terrasse',74),('pierre-usee',75)):
     else: c=c.mean((0,1))*(c/c.mean((0,1)))**.62      # pierre : nuances plus calmes
     F=np.clip(flou(np.pad(fi,12,mode='wrap'),.75)[12:-12,12:-12]*2.3,0,1)
     ecrit(nom_,cale(srgb(np.clip(c*(D**1.25)*creux(g,N,1.2,2600,.2,.34)*(1-.62*F+.25*np.roll(F,(1,1),(0,1)))[...,None]*np.exp(.06*bruite(g,N,.9,.9))[...,None],0,1))*255,(.3965,.3402,.2722)))
+# --- terre battue de la rue en 1341 (jeu) : poussière tassée, cailloux à demi enfouis, brins de paille ; 2,56 m
+if veut('terre'):
+    g=np.random.default_rng(90); T_=np.array([[.200,.142,.092],[.262,.190,.124],[.312,.228,.150],[.352,.260,.172],[.395,.296,.200],[.445,.342,.238],[.520,.415,.305]])[:, ::-1]
+    n=.60*tord(g,bruite(g,N,95,95),16,14)+.50*tord(g,bruite(g,N,34,34),9,8)+.34*tord(g,bruite(g,N,12,12),5,4)+.22*bruite(g,N,3.5,3.5); c=peint(n,T_); c=c.mean((0,1))*(c/c.mean((0,1)))**.60; h=.9*bruite(g,N,26,26)+.45*bruite(g,N,8,8)+.22*bruite(g,N,2.6,2.6)+.13*bruite(g,N,1.1,1.1); om=np.zeros((N,N),np.float32)      # couleur, hauteur (px), creux autour des pierres
+    PAL=np.array([[.42,.37,.30],[.50,.45,.37],[.36,.30,.23],[.46,.34,.22],[.30,.27,.24],[.55,.50,.43]])[:, ::-1]; yy0,xx0=np.mgrid[0:N,0:N].astype(np.float32); am=marche(bruite(g,N,70,70)+.4*bruite(g,N,22,22),-.9,1.5)+.10; pr=(am/am.sum()).ravel()      # cailloux par plages
+    for nb,r0,r1 in ((1500,1.3,3.2),(330,3.2,7.5),(44,8.,14.),(5,16.,23.)):
+        for q in g.choice(N*N,nb,p=pr if r0<8 else None):
+            y,x=divmod(int(q),N); r=g.uniform(r0,r1)*(1 if r0<8 else g.uniform(.8,1.1)); m=int(r*1.9)+4; iy,ix=(np.arange(-m,m+1)+y)%N,(np.arange(-m,m+1)+x)%N; v,u=np.mgrid[-m:m+1,-m:m+1].astype(np.float32); a=g.uniform(0,np.pi); e=g.uniform(.58,.95); p_,q_=(u*np.cos(a)+v*np.sin(a))/r,(v*np.cos(a)-u*np.sin(a))/(r*e); t=np.arctan2(q_,p_); d=np.hypot(p_,q_)*(1+.10*np.sin(2*t+g.uniform(0,6))+.07*np.sin(3*t+g.uniform(0,6))+.05*np.sin(5*t+g.uniform(0,6)))
+            k=1-marche(d,1-1.3/r,1+.6/r); z=np.ix_(iy,ix); f=g.uniform(.45,.95); col=PAL[g.integers(len(PAL)-(r0>=8))]*np.exp(g.normal(0,.10))*(.80 if r0>=8 else 1.); c[z]=c[z]*(1-(k*f)[...,None])+(col*(1-.25*(1-f)))*(k*f)[...,None]; h[z]=h[z]*(1-k)+k*(h[z].mean()+min(r,16)*.42*np.sqrt(np.clip(1-.8*d*d,0,1))*f); om[z]=np.maximum(om[z],np.exp(-np.maximum(d-1,0)*r/2.4)*(1-k)*f*min(1,.45+r/14))
+    for _ in range(150):      # paille
+        y,x,a,l=g.uniform(0,N),g.uniform(0,N),g.uniform(0,6.28),g.uniform(9,34); co=np.array([.27,.42,.56])*g.uniform(.7,1.05)
+        for k in np.arange(0,l,.6): a+=g.normal(0,.012); i,j=int(y+k*np.sin(a))%N,int(x+k*np.cos(a))%N; c[i,j]=c[i,j]*.35+co*.65; h[i,j]+=.5; om[(i+1)%N,(j+1)%N]=max(om[(i+1)%N,(j+1)%N],.35)
+    w=lambda a_,s_:flou(np.pad(a_,12,mode='wrap'),s_)[12:-12,12:-12]; h=w(h,.55); gy,gx=(np.roll(h,-1,0)-np.roll(h,1,0))/2,(np.roll(h,-1,1)-np.roll(h,1,1))/2; o=np.clip(1+.34*(gx+gy)/np.sqrt(1+.5*(gx*gx+gy*gy)),.45,1.5)      # modelé doux, éclairé de biais
+    ecrit('terre-battue',cale(srgb(np.clip(c*o[...,None]*(1-.55*w(om,.7))[...,None]*np.exp(.075*bruite(g,N,.8,.8))[...,None],0,1))*255,(.355,.262,.172)))
 # --- escalier de la mosquée : rangs de dalles de 32 cm, brun rouge et gris mêlés, joints creux, nez usé, crasse au fond (d'après la photo 5639)
 if veut('dalles'):   # après pierre-usee
     g=np.random.default_rng(77); H,Wd,r=512,1024,64; c=np.zeros((H,Wd,3),np.float32); j=np.zeros((H,Wd),np.float32); pal=np.array([[.41,.275,.19],[.365,.255,.18],[.335,.275,.22],[.42,.315,.23]])

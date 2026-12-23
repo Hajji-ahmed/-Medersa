@@ -106,13 +106,13 @@
     var quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), aoMat); quad.frustumCulled = false;
     var post = new THREE.Scene(); post.add(quad);
     var oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    var hidden = null, cc = new THREE.Color(), on = opts.enabled !== false, frames = 0, buf = new THREE.Vector2();
-    // appareil trop lent (moins de 20 images par seconde en moyenne) : on renonce à l'occlusion
+    var hidden = null, cc = new THREE.Color(), on = opts.enabled !== false, lent = false, frames = 0, buf = new THREE.Vector2();
+    // appareil trop lent (moins de 20 images par seconde en moyenne) : on renonce à l'occlusion, pour de bon
     var perf = { last: 0, sum: 0, n: 0 };
     function watch() {
       var now = performance.now(), dt = now - perf.last; perf.last = now;
       if (dt > 0 && dt < 250) { perf.sum += dt; perf.n++; }
-      if (perf.n >= 150) { if (perf.sum / perf.n > 50) on = false; perf.sum = perf.n = 0; }
+      if (perf.n >= 150) { if (perf.sum / perf.n > 50) { on = false; lent = true; } perf.sum = perf.n = 0; }
     }
 
     function size() {
@@ -164,7 +164,7 @@
       // essais : affiche l'occlusion seule à la place de l'image
       set debug(v) { mixMat.blending = v ? THREE.NoBlending : THREE.CustomBlending; mixMat.needsUpdate = true; },
       set intensity(v) { aoMat.uniforms.intensity.value = v; },
-      set enabled(v) { on = !!v; }, get enabled() { return on; },
+      set enabled(v) { on = !!v && !lent; }, get enabled() { return on; },
       set strength(v) { mixMat.uniforms.strength.value = v; },
       set radius(v) { aoMat.uniforms.radius.value = v; },
     };

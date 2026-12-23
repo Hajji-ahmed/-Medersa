@@ -21,6 +21,23 @@ python tools/visite/restitution.py travail                 # portail repeint tel
 python tools/visite/tour360.py travail parvis-1341 6144 28 # puis son image à 360°
 ```
 
+## Refaire la rue et la terrasse du jeu
+
+`web.html` reprend la rue et la terrasse de la visite, ramenées à 1341 par `jeu.py`. Chaque lieu a son dossier de travail, préparé comme celui de la visite (`atelier.py`, `exporter.js`, `details.py`), et ses fichiers dans `assets/jeu/`. La variable `JEU` dit ce que l'on calcule :
+
+```bash
+JEU=rue      python tools/visite/cuire.py travail-rue preparer
+JEU=rue      python tools/visite/cuire.py travail-rue cuire 48 32          # 6 min sur 4 cœurs
+JEU=rue      python tools/visite/paquet.py travail-rue cartes bois decor   # écrit assets/jeu/rue/
+JEU=terrasse python tools/visite/cuire.py travail-terrasse preparer
+JEU=terrasse python tools/visite/cuire.py travail-terrasse cuire 48 32     # 4 min
+JEU=terrasse python tools/visite/paquet.py travail-terrasse cartes bois decor
+JEU=horizon  python tools/visite/pano.py travail-horizon 8192 36           # Salé et l'autre rive vers 1341
+JEU=horizon  python tools/visite/paquet.py travail-horizon horizon         # écrit assets/jeu/horizon-*.webp
+```
+
+Les personnages ne sont pas dans ces calculs : le jeu leur donne le même soleil, le jour capté sur place dans le décor, et dessine leur ombre sur le sol (`assets/js/monde3d.js`). Si le soleil de `rendu.py` change, reporter sa direction dans `SOLEIL`.
+
 ## Qui fait quoi
 
 | Fichier | Rôle |
@@ -30,6 +47,7 @@ python tools/visite/tour360.py travail parvis-1341 6144 28 # puis son image à 3
 | `etages.py` | escaliers, couloir, cellule, galerie de bois, puits de lumière, terrasse |
 | `objets.py` | lustre de laiton ajouré, veilleuse, vasque et fontaine, mesurés sur les photos ; stèle inscrite de la galerie, tirée de sa photo |
 | `ville.py` | maisons voisines, médina, Bou Regreg, Rabat |
+| `jeu.py` | décor du jeu : ce qui change en 1341 (rien de moderne, terre battue, portes cloutées, cour ouverte, boutique du marchand, objets de la terrasse, Salé dans ses remparts et l'autre rive) |
 | `materiaux.py` | matières : image, taille réelle, clarté mesurée sur les photos |
 | `matieres.py` | fabrication des images. La plupart partent de photos redressées qui ne sont pas dans le dépôt (voir `docs/CREDITS_PHOTOS.md`) ; leurs résultats sont gardés dans `assets/visite/`. `mosquee` fait deux images : le mur du portail, tiré de la photo, et le vantail, dessiné par calcul aux mesures de la photo. Ordre à suivre : `facade`, puis `details.py … facade`, puis `enduit` ; `pierre-usee`, puis `dalles` |
 | `assemblage.py` | agrandit un petit échantillon de vrai mur sans répétition visible ; taches, coulures et trous des vieux enduits |
@@ -37,7 +55,7 @@ python tools/visite/tour360.py travail parvis-1341 6144 28 # puis son image à 3
 | `rendu.py` | soleil, ciel, lanternes, aperçus |
 | `cuire.py`, `paquet.py` | calcul de la lumière, puis fichiers chargés par la visite. Les cartes de lumière (`lum-*.webp`) sont grises : clarté en haut, teinte réduite en bas ; en couleurs, la compression tachait les murs des pièces sombres |
 | `exposer.js` | exposition selon l'endroit et la direction du regard, comme le posemètre d'un appareil photo (`assets/visite/expo.json`) |
-| `pano.py`, `ciel.py` | horizon et ciel (mêmes formules que dans `assets/js/medersa3d.js`) |
+| `pano.py`, `ciel.py` | horizon et ciel (mêmes formules que dans `assets/js/decor3d.js`) |
 | `tour360.py`, `restitution.py` | images à 360° de la visite en photos : terrasse, parvis vers 1341 |
 
 Tout est en mètres, dans le repère de la visite : x vers l'est, y vers le haut, z vers le sud, origine au centre du bassin.
