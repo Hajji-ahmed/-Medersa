@@ -496,7 +496,7 @@
     }, 380);
   }
 
-  // Le rideau se lève quand le décor est là (la rue et la terrasse sont téléchargées à la première entrée).
+  // Le rideau se lève quand le lieu est là : décor (rue, terrasse) et personnages, téléchargés à la première entrée.
   function rideau(suite) {
     function lever() { fade.classList.remove('on', 'attente'); fade.innerHTML = ''; ui.fade = false; suite(); }
     if (!W3 || W3.avance() === 1) return lever();
@@ -643,6 +643,8 @@
   var NAMES = { nour: N_('Idriss · talib'), maalem: N_('Le maâlem zelliji'), maitre: N_('Le maître'), player: N_('Toi'), gardien: N_('Le gardien du portail'), marchand: N_('Le marchand du souk'), nadhir: N_('Le nadhir des habous'), muwaqqit: N_('Le muwaqqit') };
   var D = { queue: [], typing: null, full: '', onEnd: null, choices: false };
 
+  function visage(who) { return 'assets/gens/portrait-' + who + '.webp'; }
+
   function talk(seq, onEnd) {
     D.queue = seq.slice();
     D.onEnd = onEnd || null;
@@ -661,8 +663,8 @@
     if (!line) return closeDialog();
     if (line.fn && !line.t) { var more = line.fn(); if (Array.isArray(more)) D.queue = more.concat(D.queue); return nextLine(); }
     var who = line.who;
-    var pimg = W3 ? W3.portrait(who) : '';
-    $('.portrait', dlg).innerHTML = pimg ? '<img alt="" src="' + pimg + '">' : A.portrait(who);
+    var pt = $('.portrait', dlg); pt.innerHTML = '<img alt="" src="' + visage(who) + '">';
+    pt.firstChild.onerror = function () { pt.innerHTML = A.portrait(who); };   // hors ligne : portrait dessiné
     $('.who', dlg).textContent = who === 'player' ? (S.name || _(NAMES.player)) : _(NAMES[who] || who);
     var txt = $('.text', dlg), ch = $('.choices', dlg), nx = $('.next', dlg);
     ch.innerHTML = ''; nx.hidden = true; D.choices = false; micButton();
@@ -672,17 +674,18 @@
     var id = ++D.lineId, voiceOn = S.voice && T.voice.canSpeak;
     D.speaking = voiceOn;
     setVoiceState('');
-    if (W3) W3.talking(who); // le personnage qui parle s'anime (bouche, tête, gestes)
+    var debit = T.voice.debit(who), dit = D.full.replace(/[«»“”]/g, '');
+    if (W3) W3.talking(who, dit, debit); // le personnage qui parle s'anime (lèvres, tête, gestes)
     if (voiceOn) T.voice.speak(D.full, who, function () {
       if (D.lineId !== id || dlg.hidden) return;
       D.speaking = false;
       if (W3) W3.talking(null);
       if (D.choices) { if (S.mic) listenChoices(); }
       else setTimeout(function () { if (D.lineId === id && !dlg.hidden && !D.choices) { if (D.typing) { clearInterval(D.typing); D.typing = null; } nextLine(); } }, 450);
-    });
+    }, function (i) { if (W3 && D.lineId === id) W3.mot(i); });
     var afterType = function () {
       D.typing = null;
-      if (!voiceOn && W3) setTimeout(function () { if (D.lineId === id) W3.talking(null); }, 500);
+      if (!voiceOn && W3) setTimeout(function () { if (D.lineId === id) W3.talking(null); }, Math.max(500, dit.length * 1000 / debit - dit.length * 11));   // sans la voix, il parle le temps qu'il faudrait pour le dire
       if (line.choices) {
         D.choices = true;
         line.choices.forEach(function (c, i) {

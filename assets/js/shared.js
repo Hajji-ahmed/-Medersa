@@ -155,8 +155,10 @@ window.TALIB = window.TALIB || {};
   T.voice = {
     canSpeak: !!synth,
     canListen: !!Rec,
-    // Dit une réplique ; cb est appelé à la fin (ou tout de suite si la voix est indisponible).
-    speak: function (text, who, cb) {
+    // Débit d'un personnage, en lettres par seconde (l'arabe s'écrit sans voyelles brèves : moins de lettres pour la même durée)
+    debit: function (who) { return (T.lang === 'ar' ? 10.5 : 14.5) * (CAST[who] || CAST.nour).rate; },
+    // Dit une réplique ; cb est appelé à la fin (ou tout de suite si la voix est indisponible) ; suivi(i) : la voix en est à la lettre i.
+    speak: function (text, who, cb, suivi) {
       if (!synth || !text) { if (cb) setTimeout(cb, 0); return; }
       synth.cancel();
       var c = CAST[who] || CAST.nour, u = new SpeechSynthesisUtterance(String(text).replace(/[«»“”]/g, ''));
@@ -165,6 +167,7 @@ window.TALIB = window.TALIB || {};
       u.pitch = c.pitch; u.rate = c.rate;
       var done = false, fin = function () { if (done) return; done = true; if (utt === u) utt = null; if (cb) cb(); };
       u.onend = fin; u.onerror = fin;
+      if (suivi) { u.onstart = function () { suivi(0); }; u.onboundary = function (e) { if (!done && e.charIndex >= 0) suivi(e.charIndex); }; }
       utt = u; synth.speak(u);
       // filet de sécurité : certains navigateurs n'envoient pas « onend »
       setTimeout(function () { if (!done && !synth.speaking) fin(); }, 1500 + String(text).length * 90);

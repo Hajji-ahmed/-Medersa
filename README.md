@@ -85,7 +85,7 @@ Contrôles en 3D : ZQSD / WASD ou flèches pour marcher, glisser la souris ou le
 
 ### Parler avec les personnages
 
-Les personnages sont **animés quand ils parlent** : la bouche s’ouvre au rythme de la voix, la tête hoche et se tourne, les mains accompagnent la parole ; les autres respirent, regardent autour d’eux et acquiescent quand le joueur répond. Les dialogues se font **à la voix** : chaque personnage dit ses répliques (synthèse vocale du navigateur, avec un timbre propre à chacun : le maître grave et posé, le marchand vif…), puis le dialogue avance tout seul. Pour répondre, on touche **« Répondre à voix haute »** et l’on dit sa réponse (ou son numéro) ; le jeu la reconnaît parmi les choix et continue d’écouter aux questions suivantes. On peut aussi poser ses questions à Idriss à voix haute (touche N, bouton micro), et il répond oralement. Les sous-titres et les boutons restent disponibles (accessibilité, navigateurs sans reconnaissance vocale, lieux bruyants), et un bouton coupe les voix.
+Les personnages ont un **visage, une peau, une barbe et des vêtements réalistes**. Ils sont **animés** : la bouche suit les mots de la réplique, les yeux regardent le joueur et clignent, la tête se tourne, les mains accompagnent la parole ; les autres respirent, regardent autour d’eux et écoutent. Les visages sont imaginaires : aucun ne reproduit une personne réelle. Les dialogues se font **à la voix** : chaque personnage dit ses répliques (synthèse vocale du navigateur, avec un timbre propre à chacun : le maître grave et posé, le marchand vif…), puis le dialogue avance tout seul. Pour répondre, on touche **« Répondre à voix haute »** et l’on dit sa réponse (ou son numéro) ; le jeu la reconnaît parmi les choix et continue d’écouter aux questions suivantes. On peut aussi poser ses questions à Idriss à voix haute (touche N, bouton micro), et il répond oralement. Les sous-titres et les boutons restent disponibles (accessibilité, navigateurs sans reconnaissance vocale, lieux bruyants), et un bouton coupe les voix.
 
 - **Confidentialité** : la reconnaissance vocale est celle du navigateur ; selon le navigateur, l’audio est traité par son éditeur (par exemple Google pour Chrome). Le joueur en est informé avant d’activer le micro ; le jeu n’enregistre ni ne conserve la voix.
 - **Navigateurs** : voix des personnages partout ; réponse à voix haute dans Chrome, Edge et Safari (pas Firefox). La qualité et la langue des voix dépendent de l’appareil.
@@ -197,7 +197,7 @@ assets/
   js/web.js             version Web (récit, dialogues, chronique, mini-jeux, journal, carte, mode 2D)
   js/monde3d.js         monde 3D du jeu Web (lieux, matières générées, lumière, personnages, déplacements)
   js/decor3d.js         affichage des décors à lumière calculée d'avance, commun à la visite 3D et au jeu (rue, terrasse)
-  js/personnages.js     personnages : visages modelés, barbes, turbans, djellabas à plis, mains
+  js/gens3d.js          personnages réalistes : lecture, peau, étoffes, regard, parole, gestes
   js/medersa-reelle.js  architecture relevée sur les vraies photos (façades, colonnes, bassin, mihrab, portail, fontaine), pour le jeu et l'atelier 3D
   js/rendu3d.js         rendu photographique commun au jeu et à la visite 3D (ombres d'angle, vignettage)
   js/web-art.js         décors et personnages de la version Web (SVG générés)
@@ -210,11 +210,13 @@ assets/
   js/landing.js         page de présentation
   visite/               visite 3D prête à afficher : géométrie, matières, lumière calculée, horizon, images à 360°
   jeu/                  la rue et la terrasse du jeu vers 1341, prêtes à afficher (mêmes matières que la visite)
+  gens/                 les personnages du jeu, prêts à afficher, et leurs portraits pour les dialogues
   img/                  illustrations SVG originales + icônes
   fonts/                Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic (licence OFL)
 tools/generate-illustrations.js   génère les illustrations SVG
 tools/i18n-check.js               vérifie que chaque phrase est traduite
 tools/visite/                     atelier de la visite 3D et des décors du jeu : relevés, matières, calcul de la lumière (voir LISEZMOI.md)
+tools/personnages/                atelier des personnages du jeu : visages, peaux, barbes, vêtements simulés (voir LISEZMOI.md)
 docs/                   note méthodologique, brainstorming de la visite virtuelle, manifeste Touraty, captures
 ```
 
@@ -232,7 +234,7 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 | Brique | Maquette | Production envisagée |
 |---|---|---|
 | Application mobile | HTML/CSS/JS sans dépendance | PWA (ou application native si exigé), même parcours |
-| Version Web | 3D temps réel (three.js), décors relevés sur photos, personnages modelés ; repli 2D | Géométrie et textures issues du relevé photogrammétrique, personnages animés, voix des personnages, mode classe (tableau interactif) |
+| Version Web | 3D temps réel (three.js), décors relevés sur photos, personnages réalistes animés ; repli 2D | Géométrie et textures issues du relevé photogrammétrique, voix de comédiens, costumes validés par un·e historien·ne, mode classe (tableau interactif) |
 | Visite virtuelle 3D | Décors relevés sur photos, lumière calculée d’avance, visite libre et photos commentées | Photos 360° HDR et relevé photogrammétrique du monument, voix off enregistrée, option casque VR (WebXR) |
 | Réalité augmentée | Illustration + curseur temporel | Suivi d’image du portail (WebXR / moteur RA web, ou Unity AR Foundation), modèles 3D issus d’un relevé photogrammétrique |
 | Géolocalisation | Simulée | GPS sur le parvis, balises Bluetooth ou QR à l’intérieur |
@@ -246,4 +248,5 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 - Code et illustrations : © [Nom du studio], tous droits réservés (à préciser).
 - Polices : Cormorant Garamond, Manrope, Amiri et IBM Plex Sans Arabic sous SIL Open Font License 1.1 (voir `assets/fonts/LICENSE-*.txt`).
 - three.js sous licence MIT (voir `assets/vendor/three/LICENSE`).
+- Personnages du jeu (`assets/gens/`) : corps, yeux et photographies de peau issus de MakeHuman (CC0 et domaine public) ; vêtements, barbes et objets : créations originales. Détail dans [`docs/CREDITS_PHOTOS.md`](docs/CREDITS_PHOTOS.md).
 - Photos réelles de la médersa (`assets/img/photos/`) : Wikimedia Commons, licences CC BY 2.0, CC BY-SA 3.0 et CC BY-SA 4.0 ; auteurs et liens dans [`docs/CREDITS_PHOTOS.md`](docs/CREDITS_PHOTOS.md).

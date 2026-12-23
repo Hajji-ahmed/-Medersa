@@ -61,6 +61,18 @@ Pour que la rue, la place, les étages et la terrasse de « Marcher dans la méd
 
 Les images `mat-*.webp` tirées de ces photos sont des œuvres dérivées sous [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) (ou 3.0 quand elles ne viennent que de photos sous cette licence). Les pans de mur cachés sur les photos par la fontaine et le portail sont refaits avec des morceaux du mur visible à côté. Bois patiné, nattes, couverture, chaux fraîche, terre battue, laiton, vantail de la mosquée (aux mesures de la photo), tuiles des nefs, grain des enduits et du grès sont dessinés par calcul. Les images à 360° de la visite en photos (`terrasse*.webp`, `parvis-1341*.webp`) sont calculées avec les mêmes matières ; dans la vue de 1341, les teintes du portail (bois neuf, fonds bleus, rouges et verts, reliefs dorés) sont une **hypothèse** posée sur le relief de la photo Salé Madrasa DSCF6823 de R Prazeres. Elles sont partagées sous [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Les cartes de lumière `lum-*.webp`, l'horizon `horizon-*.webp` et la géométrie `decor.bin` sont calculés par les outils de `tools/visite/` : la ville alentour, la rive de Rabat et l'intérieur des étages sont une **restitution** plausible, pas un relevé. La rue et la terrasse du jeu (`assets/jeu/`, image de l'écran titre `assets/img/jeu-rue*.webp`) reprennent ces mêmes matières, sous la même licence ; Salé et l'autre rive vers 1341 y sont une évocation.
 
+## Personnages du jeu
+
+Les habitants de la médersa (`assets/gens/`) sont fabriqués par calcul (`tools/personnages/`). Leurs visages sont **imaginaires** : aucun ne reproduit une personne réelle.
+
+| Élément | Source | Licence |
+|---|---|---|
+| Corps de base, déformations, squelette | [MPFB](https://github.com/makehumancommunity/mpfb2), communauté MakeHuman | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr) |
+| Yeux (`oeil.webp`) | [MakeHuman](https://github.com/makehumancommunity/makehuman) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr) |
+| Photographies de peau, mêlées et retouchées (`*-peau.webp`, `*-relief.webp`) | MakeHuman, paquet Ubuntu `makehuman-data` 1.1.1 | domaine public (mention portée sur les images) |
+| Vêtements, coiffes, barbes, sourcils, cheveux, dents, objets | créations originales du projet | comme les illustrations |
+| Écriture de la planchette et du livre (`ecrits.webp`) : l'alphabet dans l'ordre maghrébin et des vers classiques sur le savoir | police Amiri | SIL Open Font License 1.1 |
+
 ## Plan de la médersa
 
 `docs/plan-medersa-sale-1921.jpg` : « Fig. 32. — Salé. Médersa de la Tal'a. Plan. », dans Joseph de La Nézière, *Les monuments mauresques du Maroc*, Paris, A. Lévy, 1921, p. 13 — **domaine public** ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Les_monuments_mauresques_du_Maroc_1921_(147185362).jpg)). Le rez-de-chaussée de « Marcher dans la médersa » suit ce plan ; les étages et la terrasse, absents du plan, sont une restitution simplifiée.

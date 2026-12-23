@@ -3,7 +3,7 @@
  * Restitution réaliste mais hypothétique de la médersa telle qu'en 1341. La rue et la terrasse
  * partagent le décor éclairé d'avance de la visite 3D (decor3d.js), ramené à 1341 par l'atelier
  * (tools/visite/jeu.py) ; la cour, la salle, les étages et la cellule sont construits ici, avec
- * les façades relevées sur les photos (medersa-reelle.js). Personnages : personnages.js.
+ * les façades relevées sur les photos (medersa-reelle.js). Personnages : gens3d.js.
  * La logique du jeu (récit, missions, récompenses) reste dans web.js.
  * Dimensions approximatives : à remplacer par le relevé du monument en production.
  */
@@ -506,22 +506,6 @@ window.TALIB = window.TALIB || {};
     return new THREE.ShapeGeometry(sh, 2);
   }
 
-  /* ================================================================== */
-  /* Personnages                                                         */
-  /* ================================================================== */
-
-  // robe et raies de laine, longueur de barbe (m), âge (rides)
-  var FIG = {
-    player: { robe: '#7C5C3C', raie: '#B99A70', skin: '#B98760', head: 'cap', cap: '#E9E1D0', h: 1.7 },
-    nour: { robe: '#3E5B49', raie: '#6E8A70', skin: '#BC8860', head: 'cap', cap: '#EDE6D6', beard: '#2A1D14', barbe: 0.017, h: 1.72, item: 'scroll' }, // Idriss, talib plus âgé
-    maalem: { robe: '#5B7079', raie: '#8295A0', skin: '#A8744B', head: 'turban', cap: '#E6DCC6', beard: '#3A2A20', barbe: 0.02, apron: '#7E5C3C', age: 1, h: 1.72, item: 'hammer' },
-    maitre: { robe: '#E9E2D3', raie: '#CFC2A8', skin: '#B98760', head: 'turban', cap: '#F4F0E8', beard: '#DAD4C9', barbe: 0.052, age: 2, pose: 'seated', h: 1.72, item: 'book' },
-    eleve: { robe: '#8A6A4A', skin: '#C08A5E', head: 'cap', cap: '#E9E1D0', pose: 'seated', h: 1.55, item: 'tablet' },
-    gardien: { robe: '#71543A', raie: '#A98D66', force: 0.6, skin: '#A8744B', head: 'hood', beard: '#2A1D14', barbe: 0.022, age: 1, h: 1.76, item: 'staff' },
-    marchand: { robe: '#D3BD97', raie: '#7C5B38', force: 0.75, skin: '#B07D55', head: 'turban', cap: '#DCCFB2', beard: '#3A2A20', barbe: 0.018, h: 1.7 }, // djellaba rayée, comme sur la photo de l'entrée
-    nadhir: { robe: '#DDD3BD', raie: '#BDAE8E', cloak: '#54443A', skin: '#B98760', head: 'turban', cap: '#F1ECE2', beard: '#574942', barbe: 0.032, age: 1, h: 1.7, item: 'register' },
-    muwaqqit: { robe: '#36466A', raie: '#5D6E92', skin: '#B07D55', head: 'turban', cap: '#EEE9DE', beard: '#9A9288', barbe: 0.036, age: 2, h: 1.73 },
-  };
   function cloth(color) { return std({ color: color, map: txFabric(), roughness: 0.95 }); }
   // Décor fixe : les éléments qui partagent la même matière sont réunis en un seul objet. L'image est la
   // même, avec beaucoup moins d'appels de dessin (petits ordinateurs, tablettes).
@@ -597,9 +581,6 @@ window.TALIB = window.TALIB || {};
     }
     return { M: M, once: once, std: std, canvas: canvas, rng: rng, jitter: jitter, MAT: MAT, add: add, mesh: mesh, box: box, aoFloor: aoFloor, aoWall: aoWall, aoDisc: aoDisc, fusionner: fusionner };
   }
-
-  // Personnages : assets/js/personnages.js
-  var figure = T.personnages && T.personnages({ M: M, once: once, std: std, canvas: canvas, rng: rng, MAT: MAT, FIG: FIG, fusionner: fusionner }).figure;
 
   /* ================================================================== */
   /* Le monde                                                            */
@@ -724,30 +705,65 @@ window.TALIB = window.TALIB || {};
       parvis: { dossier: 'assets/jeu/rue/', horizon: 'assets/jeu/', sondes: { rue: [-9.6, 2.2, 1.5] }, fond: [0.30, 0.30, 0.31] },   // fond : clarté du sol à l'ombre, relevée sur les cartes de lumière
       terrasse: { dossier: 'assets/jeu/terrasse/', horizon: 'assets/jeu/', sondes: { air: [-4.2, 11.2, -2] }, fond: [0.22, 0.30, 0.48] },
     };
-    // Télécharge un lieu (une seule fois) ; sans effet pour ceux qui sont construits ici.
-    function amener(id) {
+    // Personnages (assets/js/gens3d.js) : qui se trouve dans chaque lieu, et où l'on va ensuite (chargé d'avance)
+    var GENS = T.gens3d({ renderer: renderer, lire: DECOR.telecharger });
+    var PRESENTS = { parvis: ['nour', 'gardien', 'marchand'], cour: ['nour', 'maalem', 'nadhir'], oratoire: ['maitre', 'eleve1', 'eleve2', 'eleve3'], etages: ['nour'], terrasse: ['nour', 'muwaqqit'] };
+    var ENSUITE = { parvis: 'cour', cour: 'oratoire', etages: 'terrasse' };
+    var YEUX = { nour: 1.65, gardien: 1.70, maalem: 1.61, nadhir: 1.64, muwaqqit: 1.64, marchand: 0.76, maitre: 0.72, eleve1: 0.69, eleve2: 0.74, eleve3: 0.71 };   // hauteur des yeux (m) ; moins de 1 m : assis
+    // Télécharge le décor d'un lieu (une seule fois) ; sans effet pour ceux qui sont construits ici.
+    function decor(id) {
       var L = LIEUX[id]; if (!L) return Promise.resolve();
-      return L.attente || (L.attente = DECOR.lieu(L.dossier, L.horizon, function (k) { L.k = k; if (curId === id && hooks.progres) hooks.progres(k); }).then(function (g) {
+      return L.attente || (L.attente = DECOR.lieu(L.dossier, L.horizon, function (k) { L.k = k; avancer(id); }).then(function (g) {
         g.userData.decor.children.forEach(function (m) { if (!m.material.transparent) { m.castShadow = true; m.material.shadowSide = THREE.DoubleSide; } });
-        L.solide = DECOR.solide(g.userData.decor); g.visible = false; scene.add(g); L.groupe = g; if (curId === id) montrer();
+        L.solide = DECOR.solide(g.userData.decor); g.visible = false; scene.add(g); L.groupe = g; L.k = 1;
       }, function (e) { L.attente = null; throw e; }));
     }
+    // Tout ce qu'il faut pour montrer un lieu : son décor et ses personnages
+    function amener(id) {
+      return Promise.all([decor(id)].concat((PRESENTS[id] || []).map(function (n) { return GENS.charger(n).then(function () { avancer(id); }); }))).then(function () { if (curId === id && !lay.pret) { peupler(); montrer(); } });
+    }
+    function avance(id) { var L = LIEUX[id], P0 = PRESENTS[id] || [], g = GENS.avance(P0); return !L ? g : ((L.groupe ? 1 : (L.k || 0) * 0.99) + g) / 2; }
+    function avancer(id) { if (curId === id && hooks.progres) hooks.progres(avance(id)); }
     // Lumière reçue en un point : le décor vu à 360° de cet endroit
-    function jour(p) { if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer); var rt = DECOR.capture(scene, p, 64), t = pmrem.fromCubemap(rt.texture).texture; rt.dispose(); return t; }
-    function eclairer(o3, t) {
+    // Lumière reçue à un endroit : le lieu photographié à 360°. Une seconde passe borne les valeurs (une lampe vue de tout près) et
+    // adoucit le bleu du ciel, comme le fait l'œil à l'ombre : sans elle, la peau devient grise.
+    var tamis = null;
+    function jour(p) {
+      var rt = DECOR.capture(scene, p, 64), r2 = new THREE.WebGLCubeRenderTarget(64, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), tm = renderer.toneMapping, t;
+      if (!tamis) {
+        tamis = new THREE.Scene(); tamis.add(new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { vue: { value: null } }, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+          fragmentShader: 'uniform samplerCube vue; varying vec3 d; float borne( float v ) { return v > 24.0 ? 24.0 : v > 0.0 ? v : 0.0; } void main() { vec3 c = textureCube( vue, d ).rgb; c = vec3( borne( c.r ), borne( c.g ), borne( c.b ) ); c = mix( c, vec3( dot( c, vec3( 0.213, 0.715, 0.072 ) ) ), 0.55 * smoothstep( 0.0, 0.45, ( c.b - c.r ) / ( c.b + 0.001 ) ) ); gl_FragColor = vec4( c, 1.0 ); }' })));
+        tamis.userData.cam = new THREE.CubeCamera(0.1, 10, r2); tamis.add(tamis.userData.cam); pmrem = pmrem || new THREE.PMREMGenerator(renderer);
+      }
+      renderer.toneMapping = THREE.NoToneMapping; tamis.children[0].material.uniforms.vue.value = rt.texture; tamis.userData.cam.renderTarget = r2; tamis.userData.cam.update(renderer, tamis); renderer.toneMapping = tm;
+      t = pmrem.fromCubemap(r2.texture).texture; rt.dispose(); r2.dispose(); return t;
+    }
+    function eclairer(o3, t, plus) {
+      if (o3.userData.gens) { var F = FORCE[curId] || [1, 1]; GENS.eclairer(o3, t, F[0] * (plus || 1), F[1]); o3.traverse(function (o) { if (o.castShadow) o.layers.enable(OMBRE); }); return; }
       var C = {}; o3.traverse(function (o) { var m = o.material; if (!o.isMesh || !m.isMeshStandardMaterial) return; if (!C[m.uuid]) { C[m.uuid] = m.clone(); C[m.uuid].envMap = t; } o.material = C[m.uuid]; if (o.castShadow) o.layers.enable(OMBRE); });
     }
+    // Les personnages du lieu, une fois leurs fichiers reçus, prennent la place qui leur est gardée (voir load)
+    function peupler() {
+      npcs.forEach(function (n) {
+        var I = GENS.fini(n.key); if (!I || n.fig.userData.gens) return;
+        var g = GENS.creer(I); g.position.copy(n.fig.position); g.rotation.y = n.fig.rotation.y; world.remove(n.fig); n.fig = g; world.add(g);
+      });
+      lay.pret = true; if (post) post.refresh();
+    }
     // Le lieu courant devient visible : reflets et lumières captés à la première entrée, puis appliqués aux personnages
+    var JOURS = {}, FORCE = { cour: [4, 0.8], oratoire: [1.3, 0.8], etages: [1.2, 0.5] };   // dans les lieux construits ici : force de la lumière captée, part gardée de la lumière hémisphérique
     function montrer() {
-      var L = LIEUX[curId]; Object.keys(LIEUX).forEach(function (k) { if (LIEUX[k].groupe) LIEUX[k].groupe.visible = k === curId; });
+      var L = LIEUX[curId], J = JOURS[curId] || (JOURS[curId] = {}); Object.keys(LIEUX).forEach(function (k) { if (LIEUX[k].groupe) LIEUX[k].groupe.visible = k === curId; });
       ciel.visible = !!(L && L.groupe); if (post) post.enabled = !L; DECOR.ombre && (DECOR.ombre.uOmK.value = 0);
-      if (!L || !L.groupe) return;
-      world.visible = false; ciel.position.set(0, 0, 0);
-      if (!L.jours) { L.jours = {}; DECOR.capturer(scene, L.sondes, Object.keys(L.sondes)[0]); }
-      L.groupe.userData.decor.children.forEach(function (m) { var u = m.material.userData; if (u.fond) u.fond.value.set(L.fond[0], L.fond[1], L.fond[2]).divideScalar(u.maxi); });
-      npcs.forEach(function (n) { eclairer(n.fig, L.jours[n.key] || (L.jours[n.key] = jour([n.x, n.y + n.fig.userData.head * 0.72, n.z]))); });
-      (lay.objets || []).forEach(function (o) { eclairer(o, L.jours.objets || (L.jours.objets = jour([o.position.x, o.position.y + 1.3, o.position.z]))); });
-      world.visible = true; viserOmbres(); renderer.shadowMap.needsUpdate = true;
+      if (L && !L.groupe) return;
+      if (L) {
+        world.visible = false; ciel.position.set(0, 0, 0);
+        if (!L.capte) { L.capte = true; DECOR.capturer(scene, L.sondes, Object.keys(L.sondes)[0]); }
+        L.groupe.userData.decor.children.forEach(function (m) { var u = m.material.userData; if (u.fond) u.fond.value.set(L.fond[0], L.fond[1], L.fond[2]).divideScalar(u.maxi); });
+      } else { npcs.forEach(function (n) { n.fig.visible = false; }); objs.forEach(function (o) { o.marker.visible = false; }); renderer.shadowMap.needsUpdate = true; }
+      npcs.forEach(function (n) { if (!J[n.key]) J[n.key] = jour([n.x, n.y + n.tete * 0.72, n.z]); if (n.fig.userData.gens) eclairer(n.fig, J[n.key], lay.force && lay.force[n.key]); });
+      if (L) (lay.objets || []).forEach(function (o) { eclairer(o, J.objets || (J.objets = jour([o.position.x, o.position.y + 1.3, o.position.z]))); });
+      world.visible = true; if (L) viserOmbres(); refresh();
     }
     // Ombres portées sur le décor : les personnages dessinés vus du soleil (profondeur seule), image que le décor relit (decor3d.js, ombre)
     var vuSoleil = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 24), omRT = new THREE.WebGLRenderTarget(1024, 1024, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), omMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), omC = new THREE.Color();
@@ -798,8 +814,9 @@ window.TALIB = window.TALIB || {};
         pass: { portail: [-5.75, 3.05, -5.1, 4.25] },
         block: [{ x: -6.2, z: -0.82, r: 1.13 }, { x: -5.9, z: 1.05, r: 0.33 }, { x: -5.55, z: 6.35, r: 0.28 }],
         spawn: { start: [-10, -12, Math.PI, 0.02], fromCour: [-6.35, 3.65, Math.PI / 2] },
-        npc: { nour: [-7.75, 2.25, -Math.PI / 2, -1.30], gardien: [-5.86, 5.1, -Math.PI / 2, -0.74], marchand: [-16.39, 0.25, Math.PI / 2, -0.974] },
-        abri: { marchand: 1 }, pose: { marchand: 'seated' },
+        npc: { nour: [-8.5, 2.7, -2.4, -1.233], gardien: [-5.88, 5.75, -Math.PI / 2, -0.787], marchand: [-16.39, 0.25, Math.PI / 2, -0.974] },
+        pente: { nour: [0, 0.142], gardien: [0, 0.150] },   // la rue monte vers la mosquée
+        abri: { marchand: 1 }, force: { marchand: 1.4 },   // au fond de l'échoppe : le visage reste lisible
         anchor: {
           mosquee: { p: [-11.5, 3.2, 8.6], r: 6.5, box: [3, 4, 0.8], pied: [-11.2, 5.6] },
           niche: { p: [-5.7, 0.4, -0.82], r: 3.4, box: [0.9, 2.6, 2.2], pied: [-8.1, -0.9] },
@@ -807,7 +824,7 @@ window.TALIB = window.TALIB || {};
           nour: { npc: 'nour' }, gardien: { npc: 'gardien' }, marchand: { npc: 'marchand', r: 3.2, pied: [-14.7, 0.25] },
         },
         regards: [['x', -15.69, -0.67, 1.17, -0.98, 0.95, 1.35, 6], ['x', -5.24, 2.95, 4.35, 0, 2.8, 1.15, 6]],   // échoppe, vestibule
-        title: { de: [-12.4, 0.2, -5.6], a: [-10.4, 0.45, -1.6], cible: [-5.6, 1.9, 3.9] },
+        title: { de: [-12.4, 0.2, -5.6], a: [-10.9, 0.35, -2.6], cible: [-5.6, 1.9, 3.9] },
       };
     };
 
@@ -880,12 +897,11 @@ window.TALIB = window.TALIB || {};
         }))),
         spawn: { fromCour: [0, -0.4, 0] },
         npc: { maitre: [0, -3.6, 0], eleve1: [-1.2, -2.0, Math.PI - 0.35], eleve2: [0, -1.65, Math.PI], eleve3: [1.2, -2.0, Math.PI + 0.35] },
-        npcColor: { eleve1: '#8A6A4A', eleve2: '#6E7A5A', eleve3: '#5A6E86' },
         anchor: {
           sortie: { p: [0, 1.6, 0.4], r: 2.6, box: [1.9, 3.4, 0.6] },
           mihrab: { p: [0, 1.9, -D - 0.1], r: 4.4, box: [1.4, 3, 0.8] },
           maitre: { npc: 'maitre', r: 3.2 },
-          eleves: { p: [0, 0.9, -1.85], r: 2.8, box: [3, 1.2, 1] },
+          eleves: { p: [0, 0.48, -1.85], r: 2.8, box: [3, 0.95, 1] },
         },
       };
     };
@@ -938,7 +954,7 @@ window.TALIB = window.TALIB || {};
         pass: { descendre: [-5.5, -0.7, -4.95, 0.7], echelle: [4.95, -0.7, 5.5, 0.7], cellule: [2.1, -1, 2.9, -0.68] },
         block: [],
         spawn: { fromCour: [-4.7, 0, -Math.PI / 2], fromTerrasse: [4.7, 0.1, Math.PI / 2], fromCellule: [2.5, -0.55, Math.PI] },
-        npc: { nour: [1.3, -0.45, 0.4] },
+        npc: { nour: [1.75, 0.5, -2.6] },
         anchor: {
           descendre: { p: [-5.55, 1.2, 0], r: 2.0, box: [0.5, 2.2, 1.2] },
           porte: { p: [-2.5, 1.2, -1.15], r: 2.0, box: [1.0, 1.9, 0.3] },
@@ -1076,41 +1092,22 @@ window.TALIB = window.TALIB || {};
       };
     };
 
-    /* ---------- personnages qui parlent ---------- */
-    // Celui qui parle ouvre la bouche au rythme des syllabes, hoche la tête et fait des gestes ;
-    // les autres respirent, regardent autour d'eux, et acquiescent quand le joueur répond.
-    var speaker = null;
-    function lerp(a, b, k) { return a + (b - a) * k; }
-    function animateTalk(n, t, dt) {
-      var u = n.fig.userData, talking = speaker && n.who === speaker, k = Math.min(1, dt * 8), ph = n.phase;
-      if (u.mouth) {
-        var open = talking ? 0.15 + 0.85 * Math.abs(Math.sin(t * 11 + ph) * Math.sin(t * 4.3 + ph * 2)) : 0.08;
-        u.mouth.scale.y = lerp(u.mouth.scale.y, open, Math.min(1, dt * 18));
+    /* ---------- personnages ---------- */
+    // Regard, paupières, lèvres et gestes : gens3d.js (vivre). Ici : qui parle, à qui, et vers où se tourne le corps.
+    var speaker = null, interlocuteur = null, visage = new THREE.Vector3();
+    function animer(n, t, dt) {
+      if (!n.fig.userData.gens) return;
+      var dx = P.x - n.x, dz = P.z - n.z, d = Math.hypot(dx, dz), engage = interlocuteur === n.who, autre = null;
+      if (!n.seated) {   // la tête suit d'abord ; le corps ne pivote que si l'écart devient trop grand
+        var a = n.fig.rotation.y, but = !show && (engage || d < 4.5) ? Math.atan2(dx, dz) : n.yaw0, e = angDiff(a, but);
+        if (!n.pivote && Math.abs(e) > (engage ? 0.45 : 0.75)) n.pivote = true; if (n.pivote) { n.cap = a + e; if (Math.abs(e) < 0.12) n.pivote = false; }
+        n.vit += (7 * angDiff(a, n.cap) - 5.3 * n.vit) * dt; n.fig.rotation.y = a + n.vit * dt; if (n.pente) GENS.pencher(n.fig, n.pente[0], n.pente[1]);
       }
-      if (u.lids && u.lids.length) {
-        if (n.cligne === undefined || t > n.cligne + 0.17) { if (n.cligne === undefined || t > n.cligne + 0.2) n.cligne = t + 1.6 + Math.random() * 3.6; }
-        var cl = t > n.cligne ? Math.sin(Math.min(1, (t - n.cligne) / 0.17) * Math.PI) : 0;
-        u.lids.forEach(function (l) { l.rotation.x = 0.04 + cl * 0.6; });
-      }
-      if (u.headG) {
-        var nod = talking ? Math.sin(t * 3.1 + ph) * 0.07 + 0.03 : (speaker === 'player' ? Math.max(0, Math.sin(t * 2.2)) * 0.09 : Math.sin(t * 0.7 + ph) * 0.02);
-        var turn = talking ? Math.sin(t * 1.3 + ph) * 0.12 : Math.sin(t * 0.35 + ph) * 0.18;
-        u.headG.rotation.x = lerp(u.headG.rotation.x, nod, k);
-        u.headG.rotation.y = lerp(u.headG.rotation.y, turn, k * 0.5);
-        u.headG.rotation.z = lerp(u.headG.rotation.z, talking ? Math.sin(t * 1.7 + ph) * 0.04 : 0, k);
-      }
-      if (u.arms) u.arms.forEach(function (a, i) {
-        if (!a) return;
-        var side = i ? 1 : -1, lift = 0, out = 0;
-        if (talking && !u.seated) {
-          var w = Math.sin(t * (i ? 2.3 : 1.7) + ph + i);
-          lift = (i ? -0.55 : -0.2) + w * (i ? 0.28 : 0.12);
-          out = side * (0.08 + Math.max(0, w) * (i ? 0.12 : 0.05));
-        }
-        a.rotation.x = lerp(a.rotation.x, lift, k * 0.6);
-        a.rotation.z = lerp(a.rotation.z, out, k * 0.6);
-      });
+      if (speaker && speaker !== 'player' && !engage) npcs.forEach(function (q) { if (q.who === speaker) autre = visage.set(q.x, q.y + q.tete, q.z); });
+      GENS.vivre(n.fig, { t: t, dt: dt, cible: show ? null : camera.position, d: d, parle: !!speaker && n.who === speaker, ecoute: speaker === 'player' && engage, engage: engage, autre: autre, calme: reduceMotion });
     }
+    // Le joueur s'adresse à quelqu'un, ou touche un objet
+    function agir(o) { faceTo(o); if (o.npc) interlocuteur = o.npc.who; hooks.interact(o.def); }
 
     /* ---------- chargement d'un lieu ---------- */
 
@@ -1124,6 +1121,7 @@ window.TALIB = window.TALIB || {};
       });
     }
     function clear() {
+      npcs.forEach(function (n) { if (n.fig.userData.gens) { world.remove(n.fig); GENS.liberer(n.fig); } }); interlocuteur = null;
       disposeTree(world); disposeTree(proxies);
       while (world.children.length) world.remove(world.children[0]);
       while (proxies.children.length) proxies.remove(proxies.children[0]);
@@ -1150,11 +1148,12 @@ window.TALIB = window.TALIB || {};
       if (post) post.refresh();
       var npcDefs = {};
       (ctx && ctx.npcs || []).forEach(function (n) { npcDefs[n.who] = n; });
-      // personnages
+      // personnages : leur place est réservée ; ils y apparaissent dès que leurs fichiers sont reçus (peupler)
       Object.keys(lay.npc || {}).forEach(function (k) {
-        var who = k.replace(/\d+$/, ''), p = lay.npc[k], y = p[3] || 0, ov = lay.npcColor && lay.npcColor[k] ? { robe: lay.npcColor[k] } : lay.pose && lay.pose[k] ? { pose: lay.pose[k] } : null, fig = figure(who, ov);
-        fig.position.set(p[0], y, p[1]); fig.rotation.y = p[2] || 0; world.add(fig);
-        npcs.push({ key: k, who: who, fig: fig, pied: LIEUX[id] ? aoDisc(fig.userData.seated ? 0.46 : 0.27, p[0], y + 0.002, p[1], null, 0.42) : null, x: p[0], y: y, z: p[1], abri: !!(lay.abri && lay.abri[k]), yaw0: p[2] || 0, def: npcDefs[who] || null, seated: fig.userData.seated, phase: Math.random() * 6 });
+        var who = k.replace(/\d+$/, ''), p = lay.npc[k], y = p[3] || 0, fig = new THREE.Group(), assis = YEUX[k] < 1, a = p[2] || 0;
+        fig.position.set(p[0], y, p[1]); fig.rotation.y = a; world.add(fig);
+        npcs.push({ key: k, who: who, fig: fig, tete: YEUX[k], pied: aoDisc(assis ? 0.92 : LIEUX[id] ? 0.27 : 0.62, p[0], y + (assis ? k === 'maitre' ? 0.034 : 0.014 : 0.002), p[1], null, LIEUX[id] ? 0.42 : 0.8), x: p[0], y: y, z: p[1], abri: !!(lay.abri && lay.abri[k]), pente: lay.pente && lay.pente[k] || null, yaw0: a, cap: a, vit: 0, def: npcDefs[who] || null, seated: assis });
+        if (npcs[npcs.length - 1].pente) npcs[npcs.length - 1].pied.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-lay.pente[k][0], 1, -lay.pente[k][1]).normalize());
       });
       // objets du jeu
       (ctx && ctx.objects || []).forEach(function (def) {
@@ -1164,9 +1163,9 @@ window.TALIB = window.TALIB || {};
         if (a.npc) {
           var n = npcs.filter(function (x) { return x.key === a.npc; })[0];
           if (!n) return;
-          o.npc = n; o.pos = new THREE.Vector3(n.x, n.y + n.fig.userData.head - 0.25, n.z); o.r = a.r || 2.8;
+          o.npc = n; o.pos = new THREE.Vector3(n.x, n.y + n.tete - 0.25, n.z); o.r = a.r || 2.8;
           o.size = n.seated ? [1.1, 1.3, 1.1] : [0.8, 1.9, 0.8];
-          o.top = n.y + n.fig.userData.head + 0.45;
+          o.top = n.y + n.tete + 0.5;
         } else {
           o.pos = new THREE.Vector3(a.p[0], a.p[1], a.p[2]); o.size = a.box || [1, 1.6, 1]; o.top = a.p[1] + o.size[1] / 2 + 0.35;
         }
@@ -1186,7 +1185,8 @@ window.TALIB = window.TALIB || {};
       renderer.shadowMap.needsUpdate = true;
       spawn('');
       refresh();
-      montrer(); if (LIEUX[id]) amener(id).catch(function () { /* signalé par pret() */ }); if (id === 'etages') amener('terrasse').catch(function () { /* on réessaiera en y montant */ });
+      montrer(); if (avance(id) === 1) { peupler(); montrer(); }
+      amener(id).then(function () { if (curId === id && ENSUITE[id]) return amener(ENSUITE[id]); }).catch(function () { /* signalé par pret() ; le lieu suivant sera redemandé en y entrant */ });
       return lay;
     }
     // Hauteur du sol sous les pieds, et des yeux
@@ -1251,7 +1251,7 @@ window.TALIB = window.TALIB || {};
     var vise = null;
     function faceTo(o) {
       var dx = o.pos.x - P.x, dz = o.pos.z - P.z, d = Math.max(0.6, Math.hypot(dx, dz));
-      vise = { yaw: Math.atan2(-dx, -dz), pitch: o.npc ? Math.max(-0.75, Math.min(0.2, Math.atan2(o.npc.y + o.npc.fig.userData.head - sol(P.x, P.z) - EYE, d) - 0.13)) : null, t: 0 };
+      vise = { yaw: Math.atan2(-dx, -dz), pitch: o.npc ? Math.max(-0.75, Math.min(0.2, Math.atan2(o.npc.y + o.npc.tete - sol(P.x, P.z) - EYE, d) - 0.13)) : null, t: 0 };
     }
     function viser(dt) {
       if (!vise) return;
@@ -1266,7 +1266,7 @@ window.TALIB = window.TALIB || {};
     }
     function arrive() {
       var o = approachO; walkTo = null; approachO = null;
-      if (o && o.on && distTo(o) <= o.r + 0.6) { faceTo(o); hooks.interact(o.def); }
+      if (o && o.on && distTo(o) <= o.r + 0.6) { agir(o); }
     }
     function move(dt) {
       var f = (keys.f ? 1 : 0) - (keys.b ? 1 : 0), s = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), turn = (keys.tl ? 1 : 0) - (keys.tr ? 1 : 0);
@@ -1373,7 +1373,7 @@ window.TALIB = window.TALIB || {};
       var h = pick(cx, cy);
       if (!h) return;
       if (hunt && h.hunt && hunt.left.indexOf(h.hunt) !== -1) { hooks.hunt(h.hunt); return; }
-      if (h.obj) { if (distTo(h.obj) <= h.obj.r) { faceTo(h.obj); hooks.interact(h.obj.def); } else approach(h.obj); return; }
+      if (h.obj) { if (distTo(h.obj) <= h.obj.r) agir(h.obj); else approach(h.obj); return; }
       // sur la rue en pente, un clic sur le devant d'une marche vaut un clic sur le sol
       if (h.normal && (h.normal.y > 0.6 || LIEUX[curId]) && insideWalk(h.point.x, h.point.z, 0.22) && Math.abs(h.point.y - sol(h.point.x, h.point.z)) < 0.35) {
         walkTo = { x: h.point.x, z: h.point.z }; approachO = null; stuck = 0;
@@ -1452,32 +1452,6 @@ window.TALIB = window.TALIB || {};
       P.pitch = Math.max(-0.8, Math.min(0.9, Math.atan2(p[1] - sol(P.x, P.z) - EYE, Math.hypot(dx, dz))));
     }
 
-    /* ---------- portraits des personnages (pour les dialogues) ---------- */
-
-    var PORTRAIT = {};
-    function portrait(who) {
-      if (PORTRAIT[who]) return PORTRAIT[who];
-      try {
-        var size = 160, rt = new THREE.WebGLRenderTarget(size, size, { encoding: THREE.sRGBEncoding });
-        var ps = new THREE.Scene(); ps.background = new THREE.Color('#E8DAC0');
-        var fig = figure(who, { pose: 'stand' }); ps.add(fig);
-        ps.add(new THREE.HemisphereLight('#FFFFFF', '#8A6A4A', 0.62));
-        var dl = new THREE.DirectionalLight('#FFF1DC', 0.95); dl.position.set(1.2, 2.4, 2.2); ps.add(dl);
-        var hy = fig.userData.head, pc = new THREE.PerspectiveCamera(24, 1, 0.1, 10);
-        pc.position.set(0.22, hy + 0.04, 1.15); pc.lookAt(0, hy - 0.08, 0);
-        var tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
-        renderer.setRenderTarget(rt); renderer.render(ps, pc); renderer.setRenderTarget(null);
-        renderer.toneMapping = tm;
-        var buf = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf);
-        var c = canvas(size), g = c.getContext('2d'), img = g.createImageData(size, size);
-        for (var y = 0; y < size; y++) img.data.set(buf.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
-        g.putImageData(img, 0, 0);
-        disposeTree(fig); rt.dispose();
-        PORTRAIT[who] = c.toDataURL();
-      } catch (e) { PORTRAIT[who] = ''; }
-      return PORTRAIT[who];
-    }
-
     /* ---------- vitrine de l'écran titre ---------- */
 
     function showcase(on) {
@@ -1504,15 +1478,8 @@ window.TALIB = window.TALIB || {};
         camera.position.set(P.x, P.y + EYE + bob, P.z);
         camera.rotation.set(P.pitch, P.yaw, 0);
       }
-      npcs.forEach(function (n) {
-        if (!n.fig.visible) return;
-        if (!n.seated) {
-          var dx = P.x - n.x, dz = P.z - n.z, d = Math.hypot(dx, dz), target = d < 4.5 && !show ? Math.atan2(dx, dz) : n.yaw0;
-          n.fig.rotation.y += angDiff(n.fig.rotation.y, target) * Math.min(1, dt * 3);
-        }
-        n.fig.scale.y = 1 + Math.sin(t * 1.9 + n.phase) * 0.006;
-        animateTalk(n, t, dt);
-      });
+      if (interlocuteur && hooks.canMove()) interlocuteur = null;
+      npcs.forEach(function (n) { if (n.fig.visible) animer(n, t, dt); });
       objs.forEach(function (o) { if (o.marker.visible) o.marker.position.y = o.top + Math.sin(t * 2.4) * 0.06; });
       huntMarks.forEach(function (m) { if (m.userData.huntSpark) { var k = m.userData.huntSpark * (0.9 + Math.sin(t * 4) * 0.15); m.scale.set(k, k, 1); } });
       if (hintS && hintS.visible) { hintT -= dt; var sc = 0.7 + Math.sin(t * 8) * 0.2; hintS.scale.set(sc, sc, 1); if (hintT <= 0) hintS.visible = false; }
@@ -1540,27 +1507,32 @@ window.TALIB = window.TALIB || {};
     function stop() { keys = {}; walkTo = approachO = null; }
     function act() {
       if (!focus) return false;
-      if (distTo(focus) <= focus.r) { faceTo(focus); hooks.interact(focus.def); } else approach(focus);
+      if (distTo(focus) <= focus.r) agir(focus); else approach(focus);
       return true;
     }
 
     return {
       load: load, spawn: spawn, refresh: refresh, frame: frame, key: key, stop: stop, act: act,
       setHunt: setHunt, hint: hint,
-      huntView: function () { if (lay && lay.huntView) { var v = lay.huntView; P.x = v[0]; P.z = v[1]; P.yaw = v[2]; P.pitch = v[3]; P.y = sol(P.x, P.z); walkTo = approachO = null; } }, portrait: portrait, showcase: showcase, resize: resize,
-      // personnage qui parle (clé « who »), « player » quand c'est le joueur, null sinon
-      talking: function (who) { speaker = who || null; },
+      huntView: function () { if (lay && lay.huntView) { var v = lay.huntView; P.x = v[0]; P.z = v[1]; P.yaw = v[2]; P.pitch = v[3]; P.y = sol(P.x, P.z); walkTo = approachO = null; } }, showcase: showcase, resize: resize,
+      // personnage qui parle (clé « who »), « player » quand c'est le joueur, null sinon ; ses lèvres suivent le texte, à « vitesse » lettres par seconde
+      talking: function (who, texte, vitesse) {
+        speaker = who || null; if (who && who !== 'player') interlocuteur = who;
+        npcs.forEach(function (n) { if (texte && n.who === who && n.fig.userData.gens) GENS.dire(n.fig, texte, vitesse, performance.now() / 1000); });
+      },
+      // la voix en est à la lettre i de la réplique
+      mot: function (i) { npcs.forEach(function (n) { if (n.who === speaker && n.fig.userData.gens) GENS.mot(n.fig, i, performance.now() / 1000); }); },
       get id() { return curId; },
       pos: function () { return { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3), v: lay ? lay.v : undefined }; },   // v : version du plan (la rue et la terrasse ont changé)
       setPos: function (p) { if (p && p.v === lay.v && isFinite(p.x) && isFinite(p.z) && insideWalk(p.x, p.z, 0.2)) { P.x = p.x; P.z = p.z; P.yaw = p.yaw || 0; P.y = sol(P.x, P.z); passIn = passAt(P.x, P.z); } },
-      // décor du lieu courant prêt (promesse) ; avancement du téléchargement, de 0 à 1
-      pret: function () { return amener(curId); }, avance: function () { var L = LIEUX[curId]; return !L || L.groupe ? 1 : L.k || 0; },
-      interactById: function (id) { var o = objs.filter(function (x) { return x.def.id === id; })[0]; if (o && o.on) { faceTo(o); hooks.interact(o.def); return true; } return false; },
+      // décor et personnages du lieu courant prêts (promesse) ; avancement du téléchargement, de 0 à 1
+      pret: function () { return amener(curId); }, avance: function () { return lay && lay.pret ? 1 : Math.min(0.99, avance(curId)); },
+      interactById: function (id) { var o = objs.filter(function (x) { return x.def.id === id; })[0]; if (o && o.on) { agir(o); return true; } return false; },
       screenOf: function (id) { var p = lay && lay.huntPos && lay.huntPos[id]; if (!p) return null; tmp.set(p[0], p[1], p[2]).project(camera); var r = cvs.getBoundingClientRect(); return { x: r.left + (tmp.x + 1) / 2 * r.width, y: r.top + (1 - tmp.y) / 2 * r.height }; },
       huntClick: function (id) { if (hunt && hunt.left.indexOf(id) !== -1) { hooks.hunt(id); return true; } return false; },
       debug: function () { return { P: P, camera: camera, lay: lay, pick: pick, sol: sol, objets: objs, npcs: npcs, focus: focus && focus.def.id, objs: objs.map(function (o) { return o.def.id + (o.on ? '' : '(off)'); }) }; },
     };
   }
 
-  T.monde3d = { supported: supported, create: create, figure: figure, outils: outils }; // figure : aussi utile pour les essais
+  T.monde3d = { supported: supported, create: create, outils: outils };
 })();
