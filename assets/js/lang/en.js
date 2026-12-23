@@ -554,7 +554,7 @@ TALIB.I18N.en = {
   "Six lieux à 360°, du parvis à la terrasse. Regardez autour de vous, avancez de salle en salle et écoutez les points d’information.": "Six places in 360°, from the forecourt to the terrace. Look around, move from room to room and listen to the information points.",
   "Visite guidée (audio)": "Guided tour (audio)",
   "Explorer librement": "Explore freely",
-  "Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.": "Mock-up: stylised real-time 3D sets. In production, 360° photos and a photogrammetric survey of the monument will replace them.",
+  "Maquette : la terrasse et le portail de 1341 sont des images à 360° calculées. En production, des photos 360° et un relevé photogrammétrique du monument compléteront la visite.": "Mock-up: the terrace and the 1341 portal are computed 360° images. In production, 360° photos and a photogrammetric survey of the monument will complete the tour.",
   "Jouer à la version Web": "Play the Web version",
   "Votre navigateur ne permet pas l’affichage 3D (WebGL). Essayez la version Web ou la version mobile.": "Your browser cannot display 3D (WebGL). Try the Web version or the mobile version.",
   // Jeu Web en 3D : histoire de la médersa (chronique, personnages)
@@ -710,7 +710,7 @@ TALIB.I18N.en = {
   "Vue 3D : glissez pour regarder, touchez le sol pour marcher": "3D view: drag to look around, tap the floor to walk",
   "Glissez pour regarder · touchez le sol pour y marcher · ZQSD ou flèches au clavier": "Drag to look · tap the floor to walk there · WASD or arrow keys",
   "Visite en photos": "Photo tour",
-  "Promenez-vous librement de la rue au portail, dans la cour, la salle de prière et jusqu’à l’étage des cellules, dans une reconstitution 3D réalisée d’après les photos réelles du monument.": "Walk freely from the street to the gateway, through the courtyard and the prayer hall, up to the floor of the students’ cells, in a 3D reconstruction based on real photos of the monument.",
+  "Promenez-vous librement de la rue au portail, dans la cour, la salle de prière et les étages des cellules, jusqu’à la terrasse, dans une reconstitution 3D réalisée d’après les photos réelles du monument.": "Walk freely from the street to the gateway, through the courtyard, the prayer hall and the floors of students’ cells, up to the terrace, in a 3D reconstruction based on real photos of the monument.",
   "Reconstitution d’après des photos sous licences libres (Wikimedia Commons) ; dimensions estimées, sans relevé du monument.": "Reconstruction based on photos under free licences (Wikimedia Commons); dimensions are estimates, not a survey of the monument.",
   "Glissez pour parcourir la photo · touchez les points i pour en savoir plus": "Drag to explore the photo · tap the i points to learn more",
   "Vue 3D": "3D view",

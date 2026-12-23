@@ -21,7 +21,7 @@ La version Web se termine par un **code de passage** ; saisi sur place dans la v
 
 ![Version Web en 3D : la cour de la médersa](docs/captures/jeu3d-03-cour.jpg)
 
-![Visite virtuelle 3D : la cour à 360°](docs/captures/visite-02-cour.jpg)
+![Marcher dans la médersa : parvis, cour, salle de prière, galerie, chambre, terrasse](docs/captures/visite3d-planche.jpg)
 
 ## Ouvrir la maquette
 
@@ -32,8 +32,8 @@ Aucune installation, aucune dépendance : ce sont des pages web statiques.
 | [`index.html`](index.html) | Présentation : le jeu (versions Web et mobile), la visite virtuelle 3D et l’assistante IA Idriss (qu’on peut interroger directement sur la page), avec la maquette jouable dans un cadre de téléphone |
 | [`app.html`](app.html) | Version mobile : l’application de visite sur site (à ouvrir sur téléphone ou en vue mobile) |
 | [`web.html`](web.html) | Version Web : le jeu d’exploration en 3D à distance (`web.html?mode=2d` pour la version 2D) |
-| [`visite.html`](visite.html) | Visite virtuelle 3D à 360° (ordinateur, tablette ou téléphone ; navigateur compatible WebGL) |
-| [`visite3d.html`](visite3d.html) | **Marcher dans la médersa** : visite 3D libre à la première personne ; rez-de-chaussée d’après le plan de 1921 ([`docs/plan-medersa-sale-1921.jpg`](docs/plan-medersa-sale-1921.jpg), domaine public), décors relevés sur les photos réelles, partagés avec le jeu (rue, portail et fontaine, cour sous verrière, salle de prière, escalier et étage des cellules, une cellule de talib où l’on entre, toit-terrasse avec vue sur Salé, le Bou Regreg et Rabat) |
+| [`visite.html`](visite.html) | Visite en photos : chaque lieu dans une vraie photo ; la terrasse et le portail en 1341 en images à 360° (ordinateur, tablette ou téléphone ; navigateur compatible WebGL) |
+| [`visite3d.html`](visite3d.html) | **Marcher dans la médersa** : visite 3D libre à la première personne ; rez-de-chaussée d’après le plan de 1921 ([`docs/plan-medersa-sale-1921.jpg`](docs/plan-medersa-sale-1921.jpg), domaine public), décors relevés sur les photos réelles et **lumière calculée d’avance** par lancer de rayons (rue en pente, portail et fontaine, parvis de la Grande Mosquée, cour sous verrière, salle de prière, escaliers, couloir et chambres, galerie de bois, toit-terrasse avec vue sur Salé, le Bou Regreg et Rabat) |
 | [`dashboard.html`](dashboard.html) | La console du site pour les gestionnaires (données simulées ; elle n’est plus présentée sur la page d’accueil) |
 
 Double-cliquer sur `index.html` suffit. Pour tester l’installation sur téléphone et le **mode hors ligne**, servir le dossier en HTTP :
@@ -120,32 +120,41 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 | Lieu | Ce qu’on y voit | Points d’information |
 |---|---|---|
 | 1. Le parvis | La rue, le portail surélevé, la Grande Mosquée et son minaret | Auvent de cèdre, frise épigraphique, arc polylobé, Grande Mosquée, fontaine, panneau |
-| 2. La cour | Les quatre galeries, les colonnes de zellige, le bassin ; Idriss et le maâlem | Zellige, plâtre ciselé, galerie de cèdre, point d’eau, plaque de fondation, geste du maâlem |
-| 3. La salle de prière | Le mihrab, le maître et ses élèves | Mihrab, tolba |
-| 4. Les étages | La galerie de nuit, les portes des cellules, l’échelle du toit | Chambres sans vue sur la cour |
-| 5. Une cellule | La natte, l’écritoire, la bougie, la niche aux livres | Cellule de talib, écritoire |
-| 6. La terrasse | Panorama sur Salé, le Bou Regreg et Rabat, l’astrolabe | Minaret, Bou Regreg, rive de Rabat, astrolabe |
+| 2. La cour | Les quatre galeries, les colonnes de zellige, le bassin | Zellige, plâtre ciselé, galerie de cèdre, point d’eau, plaque de fondation, geste du maâlem |
+| 3. La salle de prière | Le mihrab et son décor de stuc | Mihrab, tolba |
+| 4. Les étages | La galerie de bois et les portes des chambres | Chambres sans vue sur la cour |
+| 5. Une cellule | Une chambre d’étudiant et sa petite fenêtre | Cellule de talib, écritoire |
+| 6. La terrasse | Panorama à 360° sur la Grande Mosquée, Salé, le Bou Regreg et Rabat | Minaret, Bou Regreg, rive de Rabat |
 
 - **Regarder** : glisser à la souris ou au doigt, flèches du clavier, molette ou pincement pour zoomer, gyroscope sur téléphone.
 - **Avancer** : flèches dans la scène, plan cliquable, ou rangée des six lieux.
 - **Écouter** : chaque fiche est lue dans la langue choisie (synthèse vocale de l’appareil) ; la **visite guidée** enchaîne les lieux et les fiches.
-- **Remonter le temps** sur le parvis : le portail de 1341 (restitution hypothétique) apparaît en fondu.
-- **Vue photo** (par défaut) : chaque lieu s’affiche en vraie photo de la médersa, avec les points d’information placés sur la photo et les passages vers les autres lieux ; on parcourt la photo en la faisant glisser. Le bouton **Vue 3D** ouvre « Marcher dans la médersa » au même endroit, et **Remonter le temps · 1341** restitue le portail ; la terrasse, sans photo libre, reste en 3D.
+- **Remonter le temps** sur le parvis : le portail tel qu’il a pu être vers 1341 (restitution hypothétique : bois neuf, couleurs vives, inscriptions peintes), dans une image à 360°.
+- **Vue photo** (par défaut) : chaque lieu s’affiche en vraie photo de la médersa, avec les points d’information placés sur la photo et les passages vers les autres lieux ; on parcourt la photo en la faisant glisser. Le bouton **Vue 3D** ouvre « Marcher dans la médersa » au même endroit, et **Remonter le temps · 1341** restitue le portail ; la terrasse, sans photo libre, est une image à 360° calculée d’après les relevés.
 - **Voir en vrai** : de vraies photos de la médersa (16 photos sous licences libres, Wikimedia Commons) accompagnent chaque lieu, dans une galerie plein écran, et illustrent les fiches (portail, auvent, zellige, stuc, cèdre, plaque, mihrab, cellules). L’auteur et la licence s’affichent sous chaque photo ; la liste complète est dans [`docs/CREDITS_PHOTOS.md`](docs/CREDITS_PHOTOS.md).
 - **Accessibilité** : liste des points d’intérêt utilisable au clavier et au lecteur d’écran, mouvement automatique coupé si l’appareil demande moins d’animations.
-- Rendu WebGL avec [three.js](https://threejs.org) ; les décors sont des reconstitutions stylisées générées à partir des illustrations du projet (`assets/js/visite-art.js`), à remplacer par des photos 360° et un relevé photogrammétrique en production. Les mêmes événements anonymes que la quête sont envoyés (`entered`, `viewed`, `played`, `used`, `changed`).
+- Rendu avec [three.js](https://threejs.org). Les deux images à 360° (`assets/visite/terrasse.webp`, `parvis-1341.webp`) sortent du même atelier que la visite 3D ([`tools/visite/`](tools/visite/LISEZMOI.md)) ; un relevé photogrammétrique du monument les remplacera en production. Les mêmes événements anonymes que la quête sont envoyés (`entered`, `viewed`, `played`, `used`, `changed`).
+
+### Marcher dans la médersa
+
+`visite3d.html` permet de circuler à pied dans toute la médersa : la rue et le parvis, la cour, la salle de prière, les escaliers, le couloir et une chambre du premier niveau, la galerie de bois du second, la terrasse.
+
+- **Des photos aux volumes** : les murs, le portail, la fontaine, les colonnes, les portes des chambres et la porte de la Grande Mosquée sont modelés sur des photos libres redressées et mesurées ; le rez-de-chaussée suit le plan de 1921.
+- **Une lumière juste** : soleil, ciel, lanternes et rebonds sont calculés d’avance (Blender Cycles) puis enregistrés. Le navigateur n’a plus qu’à les afficher : l’image est celle d’un rendu photographique et la visite reste fluide sur téléphone.
+- **Ce qui est restitué** : le plan exact des étages n’est pas publié ; les maisons voisines, la médina, le fleuve et Rabat sont placés d’après la carte.
+- La méthode et les outils sont décrits dans [`tools/visite/LISEZMOI.md`](tools/visite/LISEZMOI.md), les photos utilisées dans [`docs/CREDITS_PHOTOS.md`](docs/CREDITS_PHOTOS.md).
 
 ![Remonter le temps devant le portail](docs/captures/visite-07-remonter-le-temps.jpg)
 
-![Visite guidée, en arabe sur la terrasse](docs/captures/visite-09-arabe.jpg)
+![La terrasse à 360°, en arabe](docs/captures/visite-09-arabe.jpg)
 
-![La visite 3D sur téléphone](docs/captures/visite-10-mobile.jpg)
+![Les deux visites sur téléphone](docs/captures/visite-10-mobile.jpg)
 
 ## Langues
 
 | | Français | العربية | English |
 |---|---|---|---|
-| Interface (543 phrases) | langue source | ✓ (droite à gauche) | ✓ |
+| Interface (728 phrases) | langue source | ✓ (droite à gauche) | ✓ |
 | Récits, missions, quiz, frise, badges | ✓ | ✓ | ✓ |
 | Agent Idriss (questions et réponses) | ✓ | ✓ | ✓ |
 | Visite 3D : fiches et lecture à voix haute | ✓ | ✓ | ✓ |
@@ -173,7 +182,8 @@ Le savoir sur le fonctionnement du lieu passe aussi par les personnages : les lo
 index.html              présentation (jury)
 app.html                version mobile (visite sur site)
 web.html                version Web (jeu d'exploration en 3D, repli 2D)
-visite.html             visite virtuelle 3D à 360°
+visite.html             visite en photos et images à 360°
+visite3d.html           « Marcher dans la médersa » : visite 3D libre
 dashboard.html          console du site
 manifest.webmanifest    installation (PWA)
 sw.js                   hors ligne (service worker)
@@ -187,21 +197,22 @@ assets/
   js/web.js             version Web (récit, dialogues, chronique, mini-jeux, journal, carte, mode 2D)
   js/monde3d.js         monde 3D du jeu Web (lieux, matières générées, lumière, personnages, déplacements)
   js/personnages.js     personnages : visages modelés, barbes, turbans, djellabas à plis, mains
-  js/medersa-reelle.js  architecture relevée sur les vraies photos (façades, colonnes, bassin, mihrab, portail, fontaine)
-  js/rendu3d.js         rendu photographique commun (ombres d'angle, vignettage, reflets)
+  js/medersa-reelle.js  architecture relevée sur les vraies photos (façades, colonnes, bassin, mihrab, portail, fontaine), pour le jeu et l'atelier 3D
+  js/rendu3d.js         rendu photographique commun au jeu et à la visite 3D (ombres d'angle, vignettage)
   js/web-art.js         décors et personnages de la version Web (SVG générés)
-  js/visite.js          visite 3D (lieux, regard à 360°, fiches, visite guidée, plan)
-  js/visite-art.js      textures des décors 3D (SVG générés à partir de web-art.js)
-  js/medersa3d.js       « Marcher dans la médersa » : escalier, couloirs des cellules, terrasse, panorama, déplacement libre
+  js/visite.js          visite en photos (lieux, images à 360°, fiches, visite guidée, plan)
+  js/medersa3d.js       « Marcher dans la médersa » : affichage de la visite calculée, déplacement libre, fiches
   js/visite-photos.js   photos réelles (Wikimedia Commons) : légendes, auteurs, licences
   vendor/three/         three.js r149 (licence MIT)
   js/icons.js           icônes
   js/dashboard.js       console (données simulées déterministes)
   js/landing.js         page de présentation
+  visite/               visite 3D prête à afficher : géométrie, matières, lumière calculée, horizon, images à 360°
   img/                  illustrations SVG originales + icônes
   fonts/                Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic (licence OFL)
 tools/generate-illustrations.js   génère les illustrations SVG
 tools/i18n-check.js               vérifie que chaque phrase est traduite
+tools/visite/                     atelier de la visite 3D : relevés, matières, calcul de la lumière (voir LISEZMOI.md)
 docs/                   note méthodologique, brainstorming de la visite virtuelle, manifeste Touraty, captures
 ```
 
@@ -220,7 +231,7 @@ Pour régénérer les illustrations : `node tools/generate-illustrations.js`.
 |---|---|---|
 | Application mobile | HTML/CSS/JS sans dépendance | PWA (ou application native si exigé), même parcours |
 | Version Web | 3D temps réel (three.js), décors relevés sur photos, personnages modelés ; repli 2D | Géométrie et textures issues du relevé photogrammétrique, personnages animés, voix des personnages, mode classe (tableau interactif) |
-| Visite virtuelle 3D | Décors stylisés en 3D temps réel (WebGL), 6 lieux | Photos 360° HDR et relevé photogrammétrique du monument, voix off enregistrée, option casque VR (WebXR) |
+| Visite virtuelle 3D | Décors relevés sur photos, lumière calculée d’avance, visite libre et photos commentées | Photos 360° HDR et relevé photogrammétrique du monument, voix off enregistrée, option casque VR (WebXR) |
 | Réalité augmentée | Illustration + curseur temporel | Suivi d’image du portail (WebXR / moteur RA web, ou Unity AR Foundation), modèles 3D issus d’un relevé photogrammétrique |
 | Géolocalisation | Simulée | GPS sur le parvis, balises Bluetooth ou QR à l’intérieur |
 | Idriss | Appariement par mots-clés sur fiches vérifiées | LLM + recherche dans le corpus validé (RAG), garde-fous, citations, voix ; FR, AR, darija |

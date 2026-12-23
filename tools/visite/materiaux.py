@@ -1,12 +1,13 @@
 # Matières : carte (fichier), mètres par répétition (None : coordonnées déjà calées sur l'image), réflectance moyenne visée (linéaire), rugosité, brillance
 T='tex/'; P='assets/img/tex/'
 MAT={
- 'fac-rue':(T+'fac-rue.png',None,(.50,.385,.275),.95,0),'enduit':(P+'rue-enduit.webp',(2.6,1.5),(.50,.385,.275),.95,0),'enduit-pale':(P+'rue-enduit.webp',(2.6,1.5),(.62,.56,.47),.95,0),
- 'acrotere':(T+'acrotere-doux.png',(.70,.70),(.47,.39,.30),.97,0),'bois-patine':(T+'bois-patine.png',(1.7,.85),(.155,.105,.068),.85,0),'pierre':(P+'rue-pierre.webp',(3.2,2.6),(.43,.31,.185),.95,0),
- 'pierre-ocre':(P+'rue-enduit.webp',(2.6,1.5),(.47,.315,.145),.95,0),'rue-fontaine':(P+'rue-fontaine.webp',None,(.44,.295,.14),.95,0),'marche':(T+'terrasse.png',(1.9,1.9),(.27,.235,.195),.92,0),
- 'pavage':(T+'pavage.png',None,None,.9,0),'marche-mosq':(T+'terrasse.png',(2.2,2.2),(.37,.255,.185),.92,0),'mosq-porte':(T+'mosq-porte.png',None,(.395,.245,.108),.95,0),'pierre-mosq':(P+'rue-pierre.webp',(3.2,2.6),(.44,.265,.11),.95,0),
- 'marbre':(T+'terrasse.png',(1.4,1.4),(.66,.64,.58),.4,.5),'chaux-blanche':(T+'chaux-fine.png',(3.1,3.1),(.76,.745,.71),.95,0),'creme':(T+'chaux-fine.png',(3.1,3.1),(.72,.62,.45),.95,0),'chaux':(T+'chaux.png',(1.55,1.23),(.66,.615,.54),.95,0),
- 'terrasse':(T+'terrasse.png',(3.6,3.6),None,.93,0),'terre-claire':(T+'terrasse.png',(2,2),(.40,.33,.25),.95,0),'mousse':(T+'acrotere.png',(1.1,1.1),(.085,.090,.045),.97,0),'crepi-rouge':(T+'crepi-rouge.png',(.95,.46),None,.97,0),
+ 'fac-rue':(T+'fac-rue.png',None,(.50,.385,.275),.95,0),'enduit':(T+'enduit.png',(5.12,5.12),(.50,.385,.275),.95,0),'enduit-pale':(T+'enduit.png',(5.12,5.12),(.62,.56,.47),.95,0),
+ 'acrotere':(T+'acrotere.png',(2.4,2.4),(.47,.39,.30),.97,0),'bois-patine':(T+'bois-patine.png',(1.7,.85),(.155,.105,.068),.85,0),'pierre':(P+'rue-pierre.webp',(3.2,2.6),(.43,.31,.185),.95,0),
+ 'pierre-ocre':(T+'enduit.png',(5.12,5.12),(.47,.315,.145),.95,0),'rue-fontaine':(P+'rue-fontaine.webp',None,(.44,.295,.14),.95,0),'marche':(T+'pierre-usee.png',(2.6,2.6),(.27,.235,.195),.92,0),
+ 'pavage':(T+'pavage.png',None,None,.9,0),'marche-mosq':(T+'dalles.png',(5.12,2.56),(.37,.255,.185),.92,0),'mosq-porte':(T+'mosq-porte.png',None,(.46,.32,.165),.95,0),'mosq-vantail':(T+'mosq-vantail.png',None,(.112,.050,.030),.7,.1),'clou':(None,None,(.40,.38,.34),.4,.5),'pierre-mosq':(P+'rue-pierre.webp',(3.2,2.6),(.46,.315,.16),.95,0),
+ 'seuil-mosq':(T+'pierre-usee.png',(2.6,2.6),(.55,.475,.365),.9,0),'seuil':(T+'pierre-usee.png',(2.6,2.6),(.215,.20,.18),.92,0),'seuil-face':(T+'acrotere.png',(1.5,1.5),(.42,.35,.25),.95,0),
+ 'marbre':(T+'pierre-usee.png',(2.6,2.6),(.66,.64,.58),.4,.5),'chaux-blanche':(T+'chaux-fine.png',(3.1,3.1),(.76,.745,.71),.95,0),'creme':(T+'chaux-fine.png',(3.1,3.1),(.72,.62,.45),.95,0),'chaux':(T+'chaux.png',(4.76,4.76),(.66,.615,.54),.95,0),
+ 'terrasse':(T+'terrasse.png',(3.6,3.6),None,.93,0),'terre-claire':(T+'terrasse.png',(2,2),(.40,.33,.25),.95,0),'mousse':(T+'acrotere.png',(2.4,2.4),(.085,.090,.045),.97,0),'crepi-rouge':(T+'crepi-rouge.png',(.95,.46),None,.97,0),
  'porte-maison':(T+'porte-maison.png',None,None,.6,.3),'volet':(T+'volet.png',None,None,.7,0),'volet-gris':(T+'volet-gris.png',None,None,.75,0),'minaret':(T+'minaret.png',None,(.53,.345,.15),.95,0),'pierre-min':(P+'rue-pierre.webp',(3.2,2.6),(.54,.35,.155),.95,0),
  'panneau':(P+'rue-panneau.webp',None,(.62,.60,.56),.4,.3),'ocre-etage':(T+'ocre-etage.png',(2.4,1.46),(.52,.375,.195),.95,0),
  'cadre-stuc':(T+'cadre-stuc.png',None,(.62,.53,.40),.95,0),'stuc-uni':(T+'chaux-fine.png',(1.3,1.3),(.62,.53,.40),.95,0),
@@ -18,7 +19,7 @@ MAT={
  'vitre':(None,None,(.018,.022,.024),.05,1.),'menuis-brun':(None,None,(.15,.085,.05),.6,.1),'menuis-vert':(None,None,(.055,.13,.09),.6,.1),'menuis-bleu':(None,None,(.09,.17,.27),.6,.1),'menuis-blanc':(None,None,(.60,.59,.56),.6,.1),
  'noir':(None,None,(.012,.011,.010),.95,0),'noir-peint':(None,None,(.045,.046,.052),.6,.2),'fer':(None,None,(.05,.045,.042),.6,.3),'fer-gris':(None,None,(.30,.31,.32),.5,.3),'metal-blanc':(None,None,(.70,.71,.72),.4,.4),
  'bronze':(None,None,(.33,.22,.085),.35,.8),'cuivre':(None,None,(.17,.15,.105),.4,.6),'papier':(None,None,(.62,.54,.40),.9,0),'cuir-rouge':(None,None,(.115,.030,.020),.55,.2),'cuir-brun':(None,None,(.105,.056,.028),.55,.2),'cuir-vert':(None,None,(.030,.060,.040),.55,.2),'ceramique':(None,None,(.050,.125,.075),.2,.8),'terre-cuite':(None,None,(.33,.135,.065),.85,0),'roseau':(None,None,(.42,.29,.13),.7,0),'flamme':(None,None,(1,.6,.25),.9,0),'acier-blanc':(None,None,(.74,.75,.75),.45,.3),'verre':(None,None,(.8,.85,.85),.1,1),
- 'laiton':(T+'laiton.png',(.16,.16),(.34,.25,.10),.26,.9),'laiton-uni':(None,None,(.57,.43,.185),.20,.9),'laiton-vieux':(T+'laiton.png',(.16,.16),(.135,.115,.075),.4,.6),'patine':(None,None,(.12,.105,.075),.4,.6),'dorure':(None,None,(.62,.41,.135),.28,.9),
+ 'stele':(T+'stele.png',None,None,.78,0),'laiton':(T+'laiton.png',(.16,.16),(.34,.25,.10),.26,.9),'laiton-uni':(None,None,(.57,.43,.185),.20,.9),'laiton-vieux':(T+'laiton.png',(.16,.16),(.135,.115,.075),.4,.6),'patine':(None,None,(.12,.105,.075),.4,.6),'dorure':(None,None,(.62,.41,.135),.28,.9),
  'verre-lanterne':(None,None,(.25,.26,.225),.12,.8),'marbre-vasque':(T+'marbre-vasque.png',(1.2,.6),(.62,.595,.53),.25,.6),'bassin-fond':(T+'bassin-fond.png',None,None,.3,.8),
  'peint':(None,None,(1,1,1),.6,.1),'tissu':(None,None,(1,1,1),.95,0),'feuille':(None,None,(1,1,1),.7,.1),'tronc':(None,None,(.16,.12,.085),.95,0),'plaine':(None,None,(.24,.22,.15),.95,0),'eau':(None,None,(.045,.10,.12),.12,1),'panneau-bois':(None,None,(.085,.025,.022),.6,.2),
 }

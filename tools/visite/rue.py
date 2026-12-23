@@ -31,7 +31,7 @@ def facade():
     a,b=float(Xs(-12.22)),float(Xs(-10.38)); L.rect('pierre',A(a,-3.6,0),-Z_,Y_,9,3.4); L.rect('pierre',A(b,-3.6,-9),Z_,Y_,9,3.4)
     for i in range(18): L.poutre('bois-patine',A(a,-.42,-.25-i*.5),A(b,-.42,-.25-i*.5),.12,.16,lit='v')
     L.rect('bois-patine',A(a,-.33,0),X_,-Z_,b-a,9)
-    L.plan('marche',A(0,-2.79,0),X_,-Z_,R4(a,b,-.12,14)); L.rect('enduit',A(a,-3,-9),-Z_,Y_,5,4.6); L.rect('chaux-blanche',A(b,-3,-14),Z_,Y_,5,4.2); L.rect('creme',A(a,-3,-14),X_,Y_,b-a,5.4); L.rect('porte-maison',A(a+.62,-2.79,-13.97),X_,Y_,.95,2.05,uv=lambda P:P/[.95,2.05])
+    L.plan('marche',A(0,-2.79,0),X_,-Z_,R4(a,b,-.12,14)); L.rect('enduit',A(a,-3,-9),-Z_,Y_,5,4.6); L.plan('chaux-blanche',A(b,-3,-14),Z_,Y_,[[0,0],[5,0],[5,2.9],[4.5,2.9],[4.5,4.2],[0,4.2]]); L.rect('creme',A(a,-3,-14),X_,Y_,b-a,5.4); L.rect('porte-maison',A(a+.62,-2.79,-13.97),X_,Y_,.95,2.05,uv=lambda P:P/[.95,2.05])
     # corps haut : corbeaux, égout de tuiles, acrotère ; corps bas : égout et acrotère
     for x in np.arange(-9.9,3.2,.235): L.poutre('bois-patine',A(x,9.17,-.05),A(x,9.17,.2),.09,.12,lit='v')
     L.boite('bois-patine',-10,3.3,9.235,9.275,-.05,.25,'yZ',lit='v')
@@ -43,14 +43,18 @@ def facade():
     L.rect('enduit',A(-10,6.5,-.4),Z_,Y_,.4,3.5)
     P=cintre(4.42,1.5,1.75,-1.2); L.plan('pierre',A(0,0,0),X_,Y_,np.vstack([[[3.3,-1.2]],P,[[5.7,-1.2],[5.7,4.87],[3.3,4.87]]])); L.plan('enduit',A(0,0,0),X_,Y_,R4(3.3,5.7,4.87,9.6)); L.tranche('pierre',A(0,0,0),X_,Y_,Z_,P,-.5,0,ferme=False,ext=-1)
     # le passage mène au derb : quatre mètres couverts, puis la ruelle à ciel ouvert
-    a,b=3.545,5.295; L.nappe('marche',[[A(x,float(sol(x)),z) for x in (a,4.42,b)] for z in (.05,-2.2,-4.4,-9,-14)],lisse=False); L.rect('enduit',A(a,-1.3,-.5),-Z_,Y_,3.9,4.1); L.rect('chaux',A(b,-1.3,-4.4),Z_,Y_,3.9,4.1); L.plan('bois-patine',A(a,2.72,-4.4),X_,Z_,R4(0,b-a,0,3.9))
+    a,b=3.545,5.295; L.nappe('marche',[[A(x,float(sol(x))+.004,z) for x in (a,4.42,b)] for z in (.05,-2.2,-4.4,-9,-14)],lisse=False); L.rect('enduit',A(a,-1.3,-.5),-Z_,Y_,3.9,4.1); L.rect('chaux',A(b,-1.3,-4.4),Z_,Y_,3.9,4.1); L.plan('bois-patine',A(a,2.72,-4.4),X_,Z_,R4(0,b-a,0,3.9))
     for z in np.arange(-.85,-4.4,-.55): L.poutre('bois-patine',A(a,2.63,z),A(b,2.63,z),.10,.16,lit='v')
     L.rect('enduit',A(3.1,-1.3,-4.4),-Z_,Y_,9.6,5.75); L.rect('chaux-blanche',A(b,-1.3,-14),Z_,Y_,9.6,5.6); L.rect('creme',A(3.0,-1.3,-14),X_,Y_,2.4,4.7); L.rect('porte-maison',A(3.95,-.46,-13.97),X_,Y_,.95,2.05,uv=lambda P:P/[.95,2.05])
     # marches usées de la porte (plan de 1921)
     M=[([(-1.53,0),(-1.53,1.31),(.64,1.31),(2.45,.05),(2.45,0)],-.74),([(-1.16,0),(-1.16,.96),(.6,.96),(1.9,0)],-.41),([(-.80,0),(-.80,.62),(.62,.62),(1.32,0)],-.09)]; g=np.random.default_rng(4)
-    for P,y in M:
-        P=np.array(P,float); L.plan('marche',A(0,y,0),X_,Z_,P[::-1]) if 0 else L.plan('marche',A(0,y,0),X_,-Z_,P*[1,-1]); L.tranche('marche',A(0,0,0),X_,-Z_,Y_,(P*[1,-1])[::1],-1.6,y,ferme=False,ext=1)
-    L.plan('marche',A(0,.003,0),X_,-Z_,R4(-.86,.86,-.12,.45)); L.boite('marche',-.86,.86,-.12,.003,0,.12,'xXZ')
+    for P,y in M:   # blocs de pierre rongés : arêtes irrégulières, éclats, faces bosselées
+        P=np.array(P,float); d=np.linalg.norm(np.diff(P,axis=0),axis=1); k=[1+int(l/.07) for l in d]; Q=np.vstack([P[a]+(P[a+1]-P[a])*np.linspace(0,1,k[a])[:-1,None] for a in range(len(d))]+[P[-1:]]); m=len(Q); t=np.gradient(Q,axis=0); t/=np.linalg.norm(t,axis=1)[:,None]; nn=np.stack([-t[:,1],t[:,0]],1)
+        w=lambda s_,a:np.convolve(np.pad(g.normal(0,1,m),20,mode='reflect'),np.exp(-(np.arange(-15,16)/s_)**2/2)/np.sqrt(s_*1.77),'same')[20:-20]*a; ec=np.clip(w(1.3,1.)-1.5,0,1)*.045      # éclats
+        def tour(r,dy,b=0.): return np.c_[Q[:,0]+nn[:,0]*(r+b),np.full(m,y)+dy,Q[:,1]+nn[:,1]*(r+b)]
+        b0,b1,b2=w(3.,.007),w(2.,.009),w(2.5,.008); A0=tour(-.022-ec*1.6,0,b0); L.plan('seuil',A(0,y,0),X_,-Z_,np.vstack([A0[:1,[0,2]]*[1,0],A0[:,[0,2]],A0[-1:,[0,2]]*[1,0]])*[1,-1])
+        L.nappe('seuil-face',[tour(0,-1.1,0),tour(0,-.36,0),tour(0,-.20,b2),tour(0,-.09,b1),tour(-ec*1.2,-.022-ec*.5,b0),A0][::-1])
+    L.plan('seuil',A(0,.003,0),X_,-Z_,R4(-.86,.86,-.12,.45)); L.boite('seuil-face',-.86,.86,-.12,.003,0,.12,'xXZ')
     # muret qui ferme la venelle entre le pignon nord et la maison voisine
     L.boite('chaux-blanche',-16.42,-15.38,-4.3,-.35,-.36,-.10,'ZY')
     # panneau d'information
@@ -77,27 +81,53 @@ def sols():
     Xk=-1.75; y=float(sol(Xk)); L.nappe('pavage',[[A(x,float(sol(x)),z) for z in (18.6,6,-.1)] for x in (Xk,-.8,.2,2.2,4.2,5.7)][::-1],UV=[[(x/1.6,-z/2.4) for z in (18.6,6,-.1)] for x in (5.7,4.2,2.2,.2,-.8,Xk)],lisse=False)
     for k in range(30):
         x0=Xk-1.3*k; x1=x0-1.3; y0=y-.13; y1=y0-.052; L.boite('marche',x0-.17,x0+.02,y0-.1,y+.004,-.1,11.6,'xY'); L.nappe('pavage',[[A(x1+.02,y1,z) for z in (11.6,-.1)],[A(x0-.17,y0,z) for z in (11.6,-.1)]][::-1],UV=[[(x/1.6+k*.37,-z/2.4) for z in (11.6,-.1)] for x in (x0,x1)],lisse=False); y=y1
+    # plaque de fonte au pied de l'annexe blanche (photo 5639)
+    g=lambda a,b,d:(lambda x,z:A(x,float(sol(x))+d,z))(2.22-.231*a+.973*b,14.42+.973*a+.231*b); q=lambda m,a0,a1,b0,b1,d:L.tri(m,[g(a0,b0,d),g(a1,b0,d),g(a1,b1,d),g(a0,b1,d)],[[0,1,2],[0,2,3]],[[a0,b0],[a1,b0],[a1,b1],[a0,b1]],lit='v')
+    q('noir',-.26,.26,-.18,.18,.010); [q('fer',*c,.017) for c in ((-.29,-.24,-.21,.21),(.24,.29,-.21,.21),(-.24,.24,-.21,-.165),(-.24,.24,.165,.21))]; [q('fer',-.225+.066*k,-.190+.066*k,-.165,.165,.016) for k in range(7)]
     return L
-BAS=A([5.6,1.65],[1.86,2.7],[.2,5.1],[-.1,9.6],[.65,10.3],[1.0,11.0],[.83,11.75],[1.07,12.45],[1.93,12.87],[2.75,12.68],[3.54,12.1]); HAUT=A([5.6,3.4],[4.55,4.45],[3.95,5.75],[3.56,8.7],[3.72,9.5],[3.95,10.3],[4.08,10.9],[4.2,11.4],[4.4,11.75],[4.7,11.95],[5.0,12.04])
+# escalier de la mosquée : tracé du nez de la première et de la onzième marche, relevé sur les photos 31e4, 7cce et 5639 (contremarches de 16 cm)
+BAS=A([5.72,.55],[1.81,2.87],[.45,5.12],[-.2,9.6],[.3,10.2],[.68,10.75],[.88,11.35],[1.02,12.],[1.2,12.55],[1.6,13.05],[2.2,13.4],[3.3,13.5]); HAUT=A([5.72,3.65],[4.02,5.02],[3.41,6.01],[2.95,8.25],[3.2,8.6],[3.42,8.97],[3.66,9.45],[3.85,9.95],[3.98,10.5],[4.08,11.1],[4.15,11.6],[4.2,12.1])
+# portail : contour de l'ouverture sur l'image redressée (z, hauteur), puis en vraie hauteur
+PORTE=A([5.13,1.14],[5.145,3.10],[5.18,3.22],[5.33,3.31],[5.24,3.44],[5.19,3.575],[5.16,3.71],[5.155,3.85],[5.155,4.0],[5.17,4.15],[5.21,4.3],[5.27,4.45],[5.34,4.59],[5.43,4.72],[5.53,4.84],[5.64,4.95],[5.76,5.05],[5.89,5.14],[6.27,5.32],[6.64,5.14],[6.77,5.05],[6.89,4.95],[7.0,4.84],[7.10,4.72],[7.19,4.59],[7.26,4.45],[7.32,4.3],[7.36,4.15],[7.375,4.0],[7.375,3.85],[7.37,3.71],[7.34,3.575],[7.29,3.44],[7.2,3.31],[7.35,3.22],[7.385,3.10],[7.40,1.14]); PORTE[:,1]=1.011*PORTE[:,1]-.133
+def CLOUS(z0=6.265):   # vantail : rangs tous les 53 cm, double file au milieu, une file de chaque côté ; seuls les clous visibles dans l'ouverture
+    l=[(z0+s*(.0625+.10225*k),1.065+.53*r) for r in range(8) for s in (-1,1) for k in range(1,10)]+[(z0+s*e,1.065+.106*k) for k in range(40) for s in (-1,1) for e in (.0625,1.085)]; n=len(PORTE)
+    def dans(z,y): return sum((PORTE[i,1]>y)!=(PORTE[i-1,1]>y) and z<(PORTE[i-1,0]-PORTE[i,0])*(y-PORTE[i,1])/(PORTE[i-1,1]-PORTE[i,1])+PORTE[i,0] for i in range(n))%2
+    return [q for q in l if dans(q[0]-.02,q[1]) and dans(q[0]+.02,q[1]) and dans(q[0],q[1]+.02)]
 def mosquee():
-    L=Lot('mosquee').repere(fac); Xg,Xw=4.75,5.68; n=11; yb,yh=-1.09,.45
-    # escalier : onze marches, du tracé du bas à celui du palier
+    L=Lot('mosquee').repere(fac); Xg,Xw=4.75,5.68; n=10; yb,h=-1.09,.159; ys=yb+11*h
+    # onze marches de dalles, du tracé du bas à celui du palier ; nez débordant, joints qui se suivent du dessus à la contremarche
+    ks=[1+int(np.ceil(max(np.hypot(*(q[k+1]-q[k])) for q in (BAS,HAUT))/.4)) for k in range(3)]
+    def ligne(t):   # pans droits en petits tronçons, la suite en courbe
+        E=BAS*(1-t)+HAUT*t; Q=E[3:]
+        for _ in range(2): Q=np.vstack([Q[:1],np.stack([.75*Q[:-1]+.25*Q[1:],.25*Q[:-1]+.75*Q[1:]],1).reshape(-1,2),Q[-1:]])
+        return np.vstack([E[k]+(E[k+1]-E[k])*np.linspace(0,1,ks[k])[:-1,None] for k in range(3)]+[Q])
+    m=lambda P,y:np.c_[P[:,0],np.full(len(P),y),P[:,1]]
     for i in range(n+1):
-        t=i/n; P=BAS*(1-t)+HAUT*t; y=yb+(yh-yb)*(i+1)/(n+1); Q=np.vstack([P,[[5.7,12.04 if i>n*.8 else 12.04],[5.7,P[0,1]]]]); L.plan('marche-mosq',A(0,y,0),X_,-Z_,Q*[1,-1],uv=lambda P:P[:,::-1]); L.tranche('marche-mosq',A(0,0,0),X_,-Z_,Y_,P*[1,-1],y-.16,y,ferme=False,ext=-1)
-    L.boite('marbre',Xg-.62,Xg+.4,.45,.62,4.75,7.95,'xzZY'); L.boite('marbre',Xg-.28,Xg+.4,.62,.79,5.05,7.68,'xzZY')
-    # portail : photo redressée sur le relief ; porte en retrait
-    nx=-X_; z0,z1=3.0,9.7; uv=lambda P:np.stack([(P[:,0]-2.6)/7.5,(P[:,1]+.2)/9.2],1); r=.37
-    D=np.vstack([[[5.2,.79],[5.2,2.93]],[[5.33,3.02],[5.24,3.2],[5.19,3.5],[5.2,3.8],[5.27,4.1],[5.42,4.42],[5.65,4.74],[5.95,5.02],[6.3,5.25],[6.68,5.02],[6.98,4.74],[7.22,4.42],[7.38,4.1],[7.45,3.8],[7.47,3.5],[7.42,3.2],[7.33,3.02]],[[7.5,2.93],[7.5,.79]]])
-    eu,ev=Z_,Y_; L.plan('mosq-porte',A(Xg,0,0),eu,ev,np.vstack([[[z0,-.6]],[[5.2,-.6]],D,[[7.5,-.6]],[[z1,-.6],[z1,8.15],[z0,8.15]]]),uv=uv); L.tranche('pierre-mosq',A(Xg,0,0),eu,ev,nx,D,-r,0,ferme=False,ext=-1); L.plan('mosq-porte',A(Xg+r,0,0),eu,ev,D,uv=uv)
-    for z,e,o in ((z0,X_,A(Xg,-.6,z0)),(z1,-X_,A(Xw,-.6,z1))): L.rect('pierre-mosq',o,-e if 0 else e,Y_,Xw-Xg,8.8) if z==z1 else L.rect('pierre-mosq',A(Xw,-.6,z0),-X_,Y_,Xw-Xg,8.8)
-    # corniche de pierre en encorbellement, égout et toit à quatre pans
-    pr=[(0,8.15),(.10,8.17),(.12,8.27),(.3,8.42),(.5,8.52),(.62,8.6),(.66,8.72),(.72,8.76)]; G=[]
-    for d,y in pr: G.append([A(Xw,y,z0-d),A(Xg-d,y,z0-d),A(Xg-d,y,z1+d),A(Xw,y,z1+d)])
-    U=[[(0,y),((z0-d-2.6)/7.5,(y-.55*0+.2)/9.2),((z1+d-2.6)/7.5,(y+.2)/9.2),(1,y)] for d,y in pr]; q=np.array(G)[:,1:3]; L.nappe('mosq-porte',q[:, ::-1],UV=np.array(U)[:,1:3][:, ::-1],lisse=False); L.nappe('pierre-mosq',np.array(G)[:,[1,0]],lisse=False); L.nappe('pierre-mosq',np.array(G)[:,[3,2]],lisse=False)
-    e=.84; ye,yr=8.80,10.15; ze0,ze1,xe=z0-e,z1+e,Xg-e; zr0,zr1,xr=z0+1.72,z1-1.05,Xg+.72; pt=A(xr-xe,yr-ye); l=np.hypot(*pt); ev=A(pt[0],pt[1],0)/l
+        F,R=ligne((i-.07)/n),ligne(i/n); y=yb+h*(i+1); u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(R,axis=0),axis=1))]+i*1.37; v0=i%6*.32; uv=lambda *v:np.stack([np.stack([u,np.broadcast_to(v0+x,u.shape)],1) for x in v]); b=lambda P,ya,Q,yb_,*v:L.nappe('marche-mosq',[m(P,ya),m(Q,yb_)],UV=uv(*v),lisse=False)
+        b(F,y-.055,F,y,.08,.02); b(R,y-.055,F,y-.055,.10,.08); L.nappe('marche-mosq',[m(R,y-h-.03),m(R,y-.055)],UV=np.stack([np.stack([u,np.full(u.shape,1.92+i%4*.16+x)],1) for x in (.158,.012)]),lisse=False)
+        if i<n: B=ligne((i+1.1)/n); b(F,y,B,y,.012,.012+np.linalg.norm(B-F,axis=1))
+        else: L.plan('marche-mosq',A(0,y,0),X_,-Z_,np.vstack([F,[[5.72,12.1]]])*[1,-1],uv=lambda P:np.stack([-P[:,1],P[:,0]+.02],1))
+    # dalle de seuil aux angles arrondis, puis seuil dans l'ouverture
+    a=np.linspace(0,np.pi/2,7); e=lambda p,r,d:np.vstack([[[Xg,4.77+d]],np.stack([Xg-p+r-r*np.sin(a),4.77+d+r-r*np.cos(a)],1),np.stack([Xg-p+r-r*np.cos(a),7.80-d-r+r*np.sin(a)],1),[[Xg,7.80-d]]]); G=[(.31,.20,0,ys-.02),(.31,.20,0,ys+.125),(.305,.195,.005,ys+.15),(.29,.18,.02,ys+.16)]
+    L.nappe('seuil-mosq',[m(e(p,r,d),y) for p,r,d,y in G],lisse=False); L.plan('seuil-mosq',A(0,ys+.16,0),X_,-Z_,e(.29,.18,.02)*[1,-1]); L.boite('seuil-mosq',Xg-.045,Xg+.22,ys,1.02,5.10,7.43,'xzZY')
+    # portail : photo redressée sur le mur ; vantail clouté en retrait
+    nx=-X_; z0,z1=3.15,9.58; uv=lambda P:np.stack([(P[:,0]-2.8)/7.7,(P[:,1]+.133)/1.011/9.2],1); r=.22; D=PORTE; eu,ev=Z_,Y_
+    L.plan('mosq-porte',A(Xg,0,0),eu,ev,np.vstack([[[z0,-.6]],[[D[0,0],-.6]],D,[[D[-1,0],-.6]],[[z1,-.6],[z1,7.36],[z0,7.36]]]),uv=uv); L.tranche('pierre-mosq',A(Xg,0,0),eu,ev,nx,D,-r,0,ferme=False,ext=-1); L.plan('mosq-vantail',A(Xg+r,0,0),eu,ev,D,uv=lambda P:np.stack([(P[:,0]-5.095)/2.34,(P[:,1]-.98)/4.36],1))
+    a=np.linspace(0,2*np.pi,8)[:-1]
+    for z,y in CLOUS(): L.tri('clou',np.vstack([np.stack([np.full(7,Xg+r-.001),y+.0165*np.sin(a),z+.0165*np.cos(a)],1),np.stack([np.full(7,Xg+r-.0095),y+.0115*np.sin(a),z+.0115*np.cos(a)],1),[[Xg+r-.0135,y,z]]]),[t for j in range(7) for k in ((j+1)%7,) for t in ([j,k,7+k],[j,7+k,7+j],[7+j,7+k,14])],lit='v',lisse=True)
+    for z in (z0,z1): L.rect('pierre-mosq',A(Xw,-.6,z0),-X_,Y_,Xw-Xg,7.96) if z==z0 else L.rect('pierre-mosq',A(Xg,-.6,z1),X_,Y_,Xw-Xg,7.96)
+    # corniche à deux rangs d'arcs, saillie relevée par triangulation ; l'image suit le point de vue de la photo
+    pr=[(0,7.36),(.08,7.42),(.11,7.50),(.07,7.55),(.13,7.72),(.25,7.87),(.39,7.95),(.37,8.01),(.42,8.16),(.50,8.31),(.61,8.42),(.59,8.49),(.66,8.58),(.72,8.64),(.76,8.76)]; G=[]; U=[]; q=np.linspace(0,1,15)
+    for d,y in pr:
+        s=.03*min(1,d/.05)+(.07 if 7.4<y<7.53 else 0); t=(y+(y-6.85)*d/(10.09-d)+.133)/1.011; za,zb=np.interp(t,[7.4,7.6,8.9],[z0,3.33,3.40]),np.interp(t,[7.4,7.55,7.65,8.2,8.35,8.5,8.7,8.9],[z1,9.67,9.63,9.64,9.80,9.90,9.98,10.1]); G.append([A(Xg-d,y,z) for z in z0-s+(z1-z0+2*s)*q]); U.append([((z-2.8)/7.7,t/9.2) for z in za+(zb-za)*q])
+    G,U=np.array(G),np.array(U); L.nappe('mosq-porte',G,UV=U,lisse=False)
+    for j,sg in ((0,1),(-1,-1)): p=G[:,j]; w=p.copy(); w[:,0]=Xw; L.nappe('pierre-mosq',np.stack([w,p] if sg>0 else [p,w],1),lisse=False)
+    # égout et toit de tuiles : trois pans vus de la place, le quatrième se perd dans la nef
+    ye,yr=8.77,9.98; ze0,ze1,xe,xb=z0-.13,z1+.12,Xg-.87,Xw+.6; zr0,zr1,xr=4.52,8.2,5.02; pt=A(xr-xe,yr-ye); l=np.hypot(*pt); ev=A(pt[0],pt[1],0)/l
     tuiles(L,'tuile',A(xe,ye,ze0),Z_,ev,ze1-ze0,l,pas=.17,r=.077,long=.34,rec=.27,teintes=VERTS,coupe=lambda v:((zr0-ze0)*v/l,(ze1-ze0)-(ze1-zr1)*v/l),fond='enduit')
     for sg,z,zr in ((1,ze0,zr0),(-1,ze1,zr1)):
-        w=abs(zr-z); ll=np.hypot(w,yr-ye); ev2=A(0,yr-ye,sg*w)/ll; lg=Xw+.6-xe; o=A(Xw+.6,ye,z) if sg>0 else A(xe,ye,z); tuiles(L,'tuile',o,-X_*sg,ev2,lg,ll,pas=.17,r=.077,long=.34,rec=.27,teintes=VERTS,coupe=(lambda v:(0,lg-(xr-xe)*v/ll)) if sg>0 else (lambda v:((xr-xe)*v/ll,lg)),fond='enduit')
+        w=abs(zr-z); ll=np.hypot(w,yr-ye); ev2=A(0,yr-ye,sg*w)/ll; lg=xb-xe; o=A(xb,ye,z) if sg>0 else A(xe,ye,z); tuiles(L,'tuile',o,-X_*sg,ev2,lg,ll,pas=.17,r=.077,long=.34,rec=.27,teintes=VERTS,coupe=(lambda v:((xb-xr)*v/ll,lg-(xr-xe)*v/ll)) if sg>0 else (lambda v:((xr-xe)*v/ll,lg-(xb-xr)*v/ll)),fond='enduit')
+    lb=np.hypot(xb-xr,yr-ye); L.plan('toit-pale',A(xb,ye,ze1),-Z_,A(xr-xb,yr-ye,0)/lb,[[0,0],[ze1-ze0,0],[ze1-zr0,lb],[ze1-zr1,lb]])
     L.tube('faitage',[A(xr,yr+.05,zr0),A(xr,yr+.05,zr1)],.12,8,lit='v'); L.tube('faitage',[A(xe,ye+.08,ze0),A(xr,yr+.06,zr0)],.08,8,lit='v'); L.tube('faitage',[A(xe,ye+.08,ze1),A(xr,yr+.06,zr1)],.08,8,lit='v')
     # murs chaulés de part et d'autre, fenêtre grillée, annexe et sa coupole
     fg=(10.95,5.66,6.97); fz=R4(fg[0]-.2,fg[0]+.2,fg[1],fg[2]-.2); fz=np.vstack([fz[:2],[[fg[0]+.2,fg[2]-.2]],[[fg[0]+.1,fg[2]-.05],[fg[0],fg[2]],[fg[0]-.1,fg[2]-.05]],[[fg[0]-.2,fg[2]-.2]]])

@@ -442,7 +442,7 @@
     function porche(parent, mN) {
       var g = new THREE.Group(); g.position.z = -mN; add(g, parent);
       var arc = feston(sym(0, PORTE), 2.8, 46, 0.012), uv = [-1.3, 0, 2.6, 6.55];
-      plaque([[-1.25, 0]].concat(arc, [[1.25, 0], [1.25, 6.5], [-1.25, 6.5]]), 0, MM.porche(), uv, g, 'stuc'); tranche(arc, 0, -0.6, MM.platre(), g);
+      plaque([[-1.25, 0]].concat(arc, [[1.25, 0], [1.25, 6.5], [-1.25, 6.5]]), 0, MM.porche(), uv, g, 'stuc'); tranche(arc, 0, -0.63, MM.platre(), g);
       var h = 6.5 - PLAF, d = mN - FZ - EP;
       [-1, 1].forEach(function (s) { plan(d, h, MM.etoile(), s * 1.25, PLAF + h / 2, d / 2, 0, -s * Math.PI / 2, g); pave(0.09, 0.05, d, MM.cedre(), s * 1.22, PLAF - 0.03, d / 2, g); });
       ombrer(plan(2.5, d + 0.1, MAT.ceilPhoto(), 0, 6.5, d / 2, Math.PI / 2, 0, g), 0.3);

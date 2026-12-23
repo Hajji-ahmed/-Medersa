@@ -554,7 +554,7 @@ TALIB.I18N.ar = {
   "Six lieux à 360°, du parvis à la terrasse. Regardez autour de vous, avancez de salle en salle et écoutez les points d’information.": "ستة أماكن بزاوية 360°، من الساحة إلى السطح. انظر حولك، وتنقّل من قاعة إلى أخرى، واستمع إلى نقاط المعلومات.",
   "Visite guidée (audio)": "زيارة مُرشَدة (صوتية)",
   "Explorer librement": "استكشف بحرية",
-  "Maquette : décors stylisés en 3D temps réel. En production, des photos 360° et un relevé photogrammétrique du monument les remplaceront.": "نموذج أولي: ديكورات مبسّطة بتقنية ثلاثية الأبعاد في الزمن الحقيقي. في مرحلة الإنتاج، ستحل محلها صور بزاوية 360° ومسح فوتوغرامتري للمعلَمة.",
+  "Maquette : la terrasse et le portail de 1341 sont des images à 360° calculées. En production, des photos 360° et un relevé photogrammétrique du monument compléteront la visite.": "نموذج أولي: السطح وبوابة سنة 1341 صورتان محسوبتان بزاوية 360°. في مرحلة الإنتاج، ستُكمّل الزيارةَ صورٌ بزاوية 360° ومسحٌ فوتوغرامتري للمعلَمة.",
   "Jouer à la version Web": "العب نسخة الويب",
   "Votre navigateur ne permet pas l’affichage 3D (WebGL). Essayez la version Web ou la version mobile.": "متصفحك لا يدعم العرض ثلاثي الأبعاد (WebGL). جرّب نسخة الويب أو نسخة الهاتف.",
   // Jeu Web en 3D : histoire de la médersa (chronique, personnages)
@@ -710,7 +710,7 @@ TALIB.I18N.ar = {
   "Vue 3D : glissez pour regarder, touchez le sol pour marcher": "عرض ثلاثي الأبعاد: اسحب للنظر حولك، والمس الأرض للمشي",
   "Glissez pour regarder · touchez le sol pour y marcher · ZQSD ou flèches au clavier": "اسحب للنظر · المس الأرض للمشي إليها · مفاتيح الأسهم أو WASD",
   "Visite en photos": "جولة بالصور",
-  "Promenez-vous librement de la rue au portail, dans la cour, la salle de prière et jusqu’à l’étage des cellules, dans une reconstitution 3D réalisée d’après les photos réelles du monument.": "تجوّل بحرية من الزقاق إلى البوابة، ثم في الصحن وقاعة الصلاة وصولًا إلى طابق غرف الطلبة، في إعادة بناء ثلاثية الأبعاد أُنجزت انطلاقًا من صور حقيقية للمعلمة.",
+  "Promenez-vous librement de la rue au portail, dans la cour, la salle de prière et les étages des cellules, jusqu’à la terrasse, dans une reconstitution 3D réalisée d’après les photos réelles du monument.": "تجوّل بحرية من الزقاق إلى البوابة، ثم في الصحن وقاعة الصلاة وطوابق غرف الطلبة وصولًا إلى السطح، في إعادة بناء ثلاثية الأبعاد أُنجزت انطلاقًا من صور حقيقية للمعلمة.",
   "Reconstitution d’après des photos sous licences libres (Wikimedia Commons) ; dimensions estimées, sans relevé du monument.": "إعادة بناء انطلاقًا من صور بتراخيص حرة (ويكيميديا كومنز)؛ الأبعاد تقديرية، دون مسح للمعلمة.",
   "Glissez pour parcourir la photo · touchez les points i pour en savoir plus": "اسحب لتصفّح الصورة · المس نقاط i لمعرفة المزيد",
   "Vue 3D": "عرض ثلاثي الأبعاد",

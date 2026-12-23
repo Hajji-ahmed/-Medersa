@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path'); const { chromium } = require('
         for (let k = 0; k < 8; k++) {
           cam.position.set(x, y + 1.6, z); cam.rotation.set(-0.04, k * Math.PI / 4, 0); cam.updateMatrixWorld(); m.oeil(cam.position); r.setRenderTarget(rt); r.render(m.scene, cam); r.readRenderTargetPixels(rt, 0, 0, L, H, px); r.setRenderTarget(null);
           let s = 0, w = 0; for (let j = 0; j < H; j++) for (let q = 0; q < L; q++) { const o = (j * L + q) * 4, l = 0.2126 * px[o] + 0.7152 * px[o + 1] + 0.0722 * px[o + 2], dx = (q + 0.5) / L - 0.5, dy = (j + 0.5) / H - 0.5, p = 0.35 + Math.exp(-(dx * dx + dy * dy) * 7); s += p * Math.min(1.2, l); w += p; }
-          E.push(+Math.min(2 * a.e, Math.max(0.35 * a.e, Math.sqrt(a.e * 0.62 * Math.pow(Math.max(s / w, 1e-4) / 0.22, -0.622)))).toPrecision(3));
+          E.push(+Math.min(2.5 * a.e, Math.max(0.35 * a.e, Math.sqrt(a.e * 0.62 * Math.pow(Math.max(s / w, 1e-4) / 0.22, -0.622)))).toPrecision(3));
         }
         P.push([+x.toFixed(2), +z.toFixed(2), E]);
       }

@@ -53,7 +53,7 @@
     var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
     var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = MAXANI; return t;
   }
-  var DOSSIER = 'assets/visite/', world = new THREE.Group(), reflets = [], uT = { value: 0 }, uCam = { value: new THREE.Vector3() }; scene.add(world);
+  var DOSSIER = 'assets/visite/', world = new THREE.Group(), reflets = [], uT = { value: 0 }, uCam = { value: new THREE.Vector3() }; world.visible = false; scene.add(world);   // montré une fois ses images et sa lumière chargées
   var manager = new THREE.LoadingManager(), loader = new THREE.TextureLoader(manager), cartes = {};
   function image(url, o) {
     if (cartes[url]) return cartes[url];
@@ -78,7 +78,7 @@
   var LUX = renderer.physicallyCorrectLights ? Math.PI : 1;   // Three.js multiplie déjà par π dans son mode de lumière d'origine
   var ECLAT = 1.6;   // échelle de luminance des images d'horizon
   // Grain fin des enduits et des pierres, plaqué en mètres : les murs restent nets de près
-  var GRAIN = /^(fac-rue|enduit|enduit-pale|chaux|chaux-blanche|creme|pierre|pierre-ocre|pierre-mosq|mosq-porte|rue-fontaine|marche|marche-mosq|pavage|terrasse|acrotere|ocre-etage|marbre|crepi-rouge|brique|minaret|pierre-min|cadre-stuc|stuc-uni|mur-ville|toit-ville|ruelle)$|^reel:(platre|enduit|pierre|portail|porche|galerie2?|etoile2?|flanc|mihrab|nord|sud|long|stuc|filet|chapiteau)$/;
+  var GRAIN = /^(fac-rue|enduit|enduit-pale|chaux|chaux-blanche|creme|pierre|pierre-ocre|pierre-mosq|mosq-porte|rue-fontaine|marche|marche-mosq|seuil|seuil-face|seuil-mosq|pavage|terrasse|acrotere|ocre-etage|marbre|crepi-rouge|brique|minaret|pierre-min|cadre-stuc|stuc-uni|mur-ville|toit-ville|ruelle)$|^reel:(platre|enduit|pierre|portail|porche|galerie2?|etoile2?|flanc|mihrab|nord|sud|long|stuc|filet|chapiteau)$/;
   var uGrain = { value: null }; if (renderer.capabilities.isWebGL2) { uGrain.value = loader.load(DOSSIER + 'grain.webp'); uGrain.value.wrapS = uGrain.value.wrapT = THREE.RepeatWrapping; uGrain.value.anisotropy = MAXANI; }
   // De près, une photo agrandie devient floue : lecture bicubique et contours raffermis (seulement là où l'image est agrandie)
   var NETTE = ['#define LU(q) textureLod(t, q, 0.0).rgb', 'vec4 nette(sampler2D t, vec2 uv) {',
@@ -92,39 +92,62 @@
   // Reflets recalés sur les murs du lieu [mini, maxi, point de prise de vue] : ils restent à leur place quand on marche.
   var BOITES = { cour: [[-2.62, 0, -4.45], [2.62, 9.4, 4.45], [0, 1.6, 0.9]], salle: [[-4.8, 0, -11.3], [3.6, 6.0, -6.6], [0, 1.7, -8.9]] };
   var v3 = function (a) { return new THREE.Vector3(a[0], a[1], a[2]); };
+  // Carte de lumière en gris (tools/visite/paquet.py, planche) : la clarté en haut ; en bas, réduits, rouge/clarté puis bleu/clarté
+  var LUMIERE = ['vec3 lumiere(vec2 u) {', ' float l = texture2D(lightMap, vec2(u.x, 1.0 - (1.0 - u.y) * 2048.0 / 3088.0)).r; l *= l; l *= l;', ' vec2 q = vec2((8.0 + u.x * 1008.0) / 2048.0, 1.0 - (2072.0 + (1.0 - u.y) * 1008.0) / 3088.0);',
+    ' float r = exp2(texture2D(lightMap, q).r * 2.4 - 1.1), b = exp2(texture2D(lightMap, q + vec2(0.5, 0.0)).r * 4.4 - 3.2); return l * vec3(r, (1.0 - 0.2126 * r - 0.0722 * b) / 0.7152, b); }'].join('\n');
   function matiere(d, M, H) {
-    var def = M[d.m], o = { color: new THREE.Color(def.k[0], def.k[1], def.k[2]) }, br = def.br || 0, spec = d.lit === 's', grain = uGrain.value && d.lit !== 's' && GRAIN.test(d.m), net = !!def.carte && renderer.capabilities.isWebGL2, eau = /^(eau|reel:eauv)$/.test(d.m), metal = /^(bronze|cuivre|laiton|laiton-uni|laiton-vieux|patine|dorure)$/.test(d.m), boite = BOITES[d.z];
+    var def = M[d.m], o = { color: new THREE.Color(def.k[0], def.k[1], def.k[2]) }, br = def.br || 0, spec = d.lit === 's', grain = uGrain.value && d.lit !== 's' && GRAIN.test(d.m), net = !!def.carte && renderer.capabilities.isWebGL2, eau = /^(eau|reel:eauv)$/.test(d.m), metal = /^(bronze|cuivre|laiton|laiton-uni|laiton-vieux|patine|dorure)$/.test(d.m), sale = d.m === 'verre' && !!uGrain.value, boite = BOITES[d.z];
     if (def.carte) o.map = image(def.carte);
     if (d.c4) o.vertexColors = true;
     var m = new THREE.MeshBasicMaterial(o); m.name = d.m;
-    if (d.lit === 'l') { m.lightMap = image(DOSSIER + 'lum-' + d.c + (coarse ? '-m' : '') + '.webp', true); m.lightMapIntensity = LUX * H.maxi[d.c]; }
+    if (d.lit === 'l') { m.lightMap = image(DOSSIER + 'lum-' + d.c + (coarse ? '-m' : '') + '.webp', true); m.lightMap.encoding = THREE.LinearEncoding; if (renderer.capabilities.isWebGL2) m.lightMap.format = THREE.RedFormat; m.lightMapIntensity = LUX * H.maxi[d.c]; }
     if (d.lit === 'q') { m.lightMap = image(DOSSIER + 'lum-bois.webp', true); m.lightMap.minFilter = THREE.LinearFilter; m.lightMap.generateMipmaps = false; m.lightMap.anisotropy = 1; m.lightMapIntensity = LUX * H.maxi.bois; }
     if (d.m === 'verre') { m.transparent = true; m.side = THREE.DoubleSide; m.depthWrite = false; br = 1.5; }
     if (eau) { m.color.setRGB(0.020, 0.040, 0.037); m.transparent = true; m.opacity = d.m === 'eau' ? 0.42 : 0.15; m.depthWrite = false; br = 1.2; }
     if (d.m === 'flamme') m.color.setRGB(2.4, 1.25, 0.42);
-    var pos = br || grain, u = { uC: { value: d.c4 ? d.c4[1] : 1 }, uEnv: { value: null }, uBr: { value: br * (metal ? 1.35 : 1.6) }, uFlou: { value: 1 + 6 * Math.min(1, def.rug || 0.3) }, uOcc: { value: spec ? 1e3 : metal ? 10 : 5 }, uT: uT, uCam: uCam, uGrain: uGrain };
+    var pos = br || grain, u = { uC: { value: d.c4 ? d.c4[1] : 1 }, uEnv: { value: null }, uBr: { value: br * (metal ? 1.35 : 1.6) }, uFlou: { value: 1 + 6 * Math.min(1, def.rug || 0.3) }, uPoli: { value: def.rug >= 0.6 ? Math.max(0, 0.96 - def.rug) : 0.96 }, uOcc: { value: spec ? 1e3 : metal ? 10 : 5 }, uT: uT, uCam: uCam, uGrain: uGrain };
     if (br && boite) { u.uB0 = { value: v3(boite[0]) }; u.uB1 = { value: v3(boite[1]) }; u.uBc = { value: v3(boite[2]) }; }
     m.onBeforeCompile = function (sh) {
       for (var k in u) sh.uniforms[k] = u[k];
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uC;' + (pos ? '\nvarying vec3 vMP;' : '') + (br ? '\nvarying vec3 vMN;' : ''))
         .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n vColor.xyz = vColor.xyz * vColor.xyz * uC;\n#endif' + (pos ? '\n vMP = position;' : '') + (br ? '\n vMN = normal;' : ''));
+      if (d.vent) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 vent; uniform float uT;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xz += vent.xy * (0.6 + 0.4 * sin(uT * 0.41 + vent.z * 0.23)) * (0.05 + 0.07 * sin(uT * 1.7 + vent.z + vent.w) + 0.03 * sin(uT * 4.1 + vent.z * 2.1 + vent.w * 1.7));');
+      if (d.lit === 'l') sh.fragmentShader = sh.fragmentShader.replace('#include <lightmap_pars_fragment>', '#include <lightmap_pars_fragment>\n' + LUMIERE).replace('texture2D( lightMap, vUv2 )', 'vec4(lumiere(vUv2), 1.0)');
       if (net) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NETTE).replace('#include <map_fragment>', 'diffuseColor *= nette(map, vUv);');
       if (grain) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uGrain;' + (br ? '' : ' varying vec3 vMP;'))
-        .replace('#include <color_fragment>', '#include <color_fragment>\n vec3 gN = abs(cross(dFdx(vMP), dFdy(vMP))); vec2 gU = gN.x > max(gN.y, gN.z) ? vMP.zy : gN.y > gN.z ? vMP.xz : vMP.xy;\n diffuseColor.rgb *= 2.0 * texture2D(uGrain, gU * 1.35).g;');
+        .replace('#include <color_fragment>', '#include <color_fragment>\n vec3 gN = abs(cross(dFdx(vMP), dFdy(vMP))); vec2 gU = gN.x > max(gN.y, gN.z) ? vMP.zy : gN.y > gN.z ? vMP.xz : vMP.xy;\n diffuseColor.rgb *= 2.0 * texture2D(uGrain, gU * 1.35).g * (0.35 + 1.3 * texture2D(uGrain, gU * 0.043 + 0.31).g) * (0.25 + 1.5 * texture2D(uGrain, gU.yx * 6.1).g);   // de loin, des nuances qui cassent la répétition ; de près, le sable');
       if (!br) return;
       if (metal) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'vec3 rA = diffuseColor.rgb;\n#include <color_fragment>');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform samplerCube uEnv; uniform float uBr, uFlou, uOcc, uT; uniform vec3 uCam; varying vec3 vMP; varying vec3 vMN;' + (boite ? ' uniform vec3 uB0, uB1, uBc;' : ''))
-        .replace('#include <output_fragment>', ['vec3 rV = normalize(uCam - vMP), rN = normalize(vMN); ' + (d.m === 'verre' ? 'float dessous = step(uCam.y, vMP.y); outgoingLight = mix(vec3(0.34, 0.41, 0.47), vec3(0.46, 0.50, 0.55), dessous); diffuseColor.a = mix(0.80, 0.88, dessous); ' : '') + 'if (dot(rN, rV) < 0.0) rN = -rN;',
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform samplerCube uEnv; uniform float uBr, uFlou, uPoli, uOcc, uT; uniform vec3 uCam; varying vec3 vMP; varying vec3 vMN;' + (sale ? ' uniform sampler2D uGrain;' : '') + (boite ? ' uniform vec3 uB0, uB1, uBc;' : ''))
+        .replace('#include <output_fragment>', ['vec3 rV = normalize(uCam - vMP), rN = normalize(vMN); ' + (d.m === 'verre' ? 'float dessous = step(uCam.y, vMP.y); outgoingLight = mix(vec3(0.34, 0.41, 0.47), vec3(0.46, 0.50, 0.55), dessous); diffuseColor.a = mix(0.80, 0.88, dessous); ' + (sale ? 'vec2 sU = abs(vMN.z) > 0.6 ? vec2(vMP.x * 0.9, vMP.y * 0.12) : vec2(vMP.z * 0.9, vMP.x * 0.10); float sP = clamp(0.38 + 0.9 * (2.0 * texture2D(uGrain, sU).g - 1.0) + 1.5 * (2.0 * texture2D(uGrain, vMP.xz * 0.12).g - 1.0) + 0.25 * smoothstep(1.7, 2.6, abs(vMP.x)), 0.0, 1.0); outgoingLight = mix(outgoingLight * 0.92, outgoingLight * 0.62 + vec3(0.22, 0.205, 0.175), 0.45 * sP * (1.0 - 0.55 * dessous)); diffuseColor.a += (0.12 * sP - 0.06) * (1.0 - 0.5 * dessous); ' : '') : '') + 'if (dot(rN, rV) < 0.0) rN = -rN;',
           eau ? 'vec2 oP = vMP.xz' + (d.m === 'eau' ? ' * 0.05' : '') + '; float oR = length(oP), oV = sin(oR * 120.0 - uT * 11.0) * exp(-oR * 7.0) + 0.6 * sin(length(oP - vec2(0.13, 0.07)) * 150.0 - uT * 13.0) + 0.5 * sin(length(oP - vec2(-0.09, -0.14)) * 140.0 - uT * 12.0); rN = normalize(rN + 0.055 * vec3(sin(oP.x * 61.0 + uT * 3.1) + sin(oP.y * 47.0 - uT * 2.3 + oP.x * 22.0) + oV, 0.0, cos(oP.y * 58.0 + uT * 2.7) + sin(oP.x * 39.0 + uT * 1.9) + oV));' +
             (d.m === 'eau' ? '' : 'float oC = pow(clamp(1.0 - 0.75 * abs(sin(oP.x * 34.0 + uT * 1.3 + 1.4 * sin(oP.y * 27.0 - uT)) + sin(oP.y * 38.0 - uT * 1.1 + 1.5 * sin(oP.x * 25.0 + uT * 0.8))), 0.0, 1.0), 3.0); outgoingLight = mix(outgoingLight, vec3(0.20, 0.22, 0.22), oC); diffuseColor.a += 0.11 * oC;') : '',   // rides, lumière qui danse au fond de la vasque
-          metal && def.carte ? 'vec3 dX = dFdx(vMP), dY = dFdy(vMP), q1 = cross(dY, rN), q2 = cross(rN, dX); float dt = dot(dX, q1); rN = normalize(abs(dt) * rN - 0.0016 * sign(dt) * (dFdx(rA.g) * q1 + dFdy(rA.g) * q2));' : '',   // ciselure
+          metal && def.carte ? 'vec3 dX = dFdx(vMP), dY = dFdy(vMP), q1 = cross(dY, rN), q2 = cross(rN, dX); float dt = dot(dX, q1); rN = normalize(abs(dt) * rN - 0.0016 / (1.0 + dot(dX, dX) / 3.6e-6) * sign(dt) * (dFdx(rA.g) * q1 + dFdy(rA.g) * q2));' : '',   // ciselure
           'vec3 rR = reflect(-rV, rN);' + (boite ? ' vec3 bM = max((uB0 - vMP) / rR, (uB1 - vMP) / rR), bO = max(max(uB0 - vMP, vMP - uB1), 0.0); rR = mix(normalize(vMP + rR * max(min(min(bM.x, bM.y), bM.z), 0.0) - uBc), rR, clamp(3.0 * (bO.x + bO.y + bO.z), 0.0, 1.0));' : ''),
-          'float rF = ' + (metal ? '1.0' : '0.04 + 0.96 * pow(1.0 - max(dot(rN, rV), 0.0), 5.0)') + '; vec3 rE = textureCube(uEnv, rR, uFlou).rgb; ' + (metal ? 'rE *= pow(clamp(dot(rE, vec3(0.333)) / 0.035, 0.02, 40.0), 0.55) * min(rA * 1.75, vec3(1.0)); ' : '') + 'rE *= ' + 'rF * uBr * clamp(' + (d.lit === 'v' ? 'dot(vColor.rgb, vec3(0.333))' : 'dot(outgoingLight / max(diffuseColor.rgb, vec3(0.02)), vec3(0.333))') + ' * uOcc, 0.0, 1.0);',
+          'float rF = ' + (metal ? '1.0' : '0.04 + uPoli * pow(1.0 - max(dot(rN, rV), 0.0), 5.0)') + '; vec3 rE = textureCube(uEnv, rR, uFlou).rgb; ' + (metal ? 'float rL = dot(rE, vec3(0.333)); rE *= pow(clamp(rL / 0.035, 0.02, 1.4), 0.55) / (1.0 + max(rL - 0.05, 0.0) * 14.0) * min(rA * 1.6, vec3(1.0)); ' : '') + 'rE *= ' + 'rF * uBr * clamp(' + (d.lit === 'v' ? 'dot(vColor.rgb, vec3(0.333))' : 'dot(outgoingLight / max(diffuseColor.rgb, vec3(0.02)), vec3(0.333))') + ' * uOcc, 0.0, 1.0);',
           (metal ? 'outgoingLight *= 0.14; ' : '') + 'outgoingLight += min(rE, vec3(2.5))' + (d.m === 'verre' ? ' * (1.0 - 0.9 * dessous)' : '') + ';' + (m.transparent ? ' diffuseColor.a = clamp(diffuseColor.a + rF * ' + (d.m === 'verre' ? '0.75' : '0.6') + ', 0.0, 1.0);' : ''), '#include <output_fragment>'].join('\n'));
     };
-    m.customProgramCacheKey = function () { return 'v' + (net ? 1 : 0) + (grain ? 1 : 0) + (d.lit === 'v' ? 1 : 0) + (br ? 1 : 0) + (eau ? 1 : 0) + (d.m === 'verre' ? 1 : 0) + (m.transparent ? 1 : 0) + (metal ? def.carte ? 2 : 1 : 0) + (br && boite ? 1 : 0); };
+    m.customProgramCacheKey = function () { return 'v' + (net ? 1 : 0) + (grain ? 1 : 0) + (d.lit === 'v' ? 1 : d.lit === 'l' ? 2 : 0) + (br ? 1 : 0) + (eau ? 1 : 0) + (d.m === 'verre' ? 1 : 0) + (m.transparent ? 1 : 0) + (metal ? def.carte ? 2 : 1 : 0) + (br && boite ? 1 : 0) + (d.vent ? 1 : 0); };
     if (br) reflets.push({ u: u.uEnv, z: d.z });
     return m;
+  }
+  // Linge étendu sur les terrasses : chaque pièce, tenue par le haut, se balance un peu au vent
+  function vent(g) {
+    var p = g.attributes.position.array, t = g.index.array, n = p.length / 3, pere = new Int32Array(n), P = {}, v = new Float32Array(n * 4), i, k, q;
+    for (i = 0; i < n; i++) pere[i] = i;
+    function tete(a) { while (pere[a] !== a) a = pere[a] = pere[pere[a]]; return a; }
+    for (i = 0; i < t.length; i += 3) { k = tete(t[i]); pere[tete(t[i + 1])] = k; pere[tete(t[i + 2])] = k; }
+    for (i = 0; i < n; i++) { k = tete(i); q = P[k] || (P[k] = { y: -1e9, x: 0, z: 0, n: 0, nx: 0, nz: 0 }); q.y = Math.max(q.y, p[i * 3 + 1]); q.x += p[i * 3]; q.z += p[i * 3 + 2]; q.n++; }
+    for (i = 0; i < t.length; i += 3) {
+      var a = t[i] * 3, b = t[i + 1] * 3, c = t[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], wx = p[c] - p[a], wy = p[c + 1] - p[a + 1], wz = p[c + 2] - p[a + 2];
+      q = P[tete(t[i])]; q.nx += uy * wz - uz * wy; q.nz += ux * wy - uy * wx;
+    }
+    for (i = 0; i < n; i++) {
+      q = P[tete(i)]; var l = Math.hypot(q.nx, q.nz) || 1, sg = q.nx + 0.3 * q.nz < 0 ? -1 : 1, h = Math.min(1.3, q.y - p[i * 3 + 1]);   // les deux faces d'un linge bougent ensemble
+      v[i * 4] = sg * q.nx / l * h; v[i * 4 + 1] = sg * q.nz / l * h; v[i * 4 + 2] = q.x / q.n * 1.3 + q.z / q.n * 1.9; v[i * 4 + 3] = h * 2 + (p[i * 3] - p[i * 3 + 2]) * 1.5;
+    }
+    g.setAttribute('vent', new THREE.BufferAttribute(v, 4));
   }
   function construire(buf) {
     var n = new Uint32Array(buf, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n;
@@ -142,6 +165,7 @@
       if (d.n !== undefined) { q = new Int8Array(buf, B + d.n, nv * 3); r = new Int8Array(nv * 4); for (i = 0; i < nv; i++) for (c = 0; c < 3; c++) r[i * 4 + c] = q[c * nv + i]; g.setAttribute('normal', new THREE.BufferAttribute(r, 4, true)); }
       var ni = d.nt * 3, s = 0; if (d.i[1] === 2) { q = new Uint16Array(buf, B + d.i[0], ni); r = new Uint16Array(ni); for (i = 0; i < ni; i++) r[i] = s = (s + q[i]) & 65535; } else { q = new Uint32Array(buf, B + d.i[0], ni); r = new Uint32Array(ni); for (i = 0; i < ni; i++) r[i] = s = (s + q[i]) >>> 0; }
       g.setIndex(new THREE.BufferAttribute(r, 1));
+      if (d.m === 'tissu' && d.lit === 'v' && !reduce) { vent(g); d.vent = true; }
       var m = new THREE.Mesh(g, matiere(d, H.mat, H)); m.matrixAutoUpdate = false; if (m.material.transparent) { m.renderOrder = 2; m.raycast = function () {}; } world.add(m);
     });
   }
@@ -151,7 +175,7 @@
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: ['varying vec3 vD; void main() { vec3 d = normalize(vD); vec3 S = normalize(vec3(-0.281, 0.743, -0.609)); float y = clamp(d.y, 0.0, 1.0);',
       'float a = exp(-y * 9.0) * 0.86, b = exp(-y * 2.4), g = acos(clamp(dot(d, S), -1.0, 1.0));',
-      'vec3 c = mix(mix(vec3(0.050, 0.235, 0.92), vec3(0.150, 0.440, 1.14), b), vec3(0.70, 0.90, 1.08), a) + vec3(1.0, 0.93, 0.80) * (0.55 * exp(-g / 0.10) + 0.16 * exp(-g / 0.42)) + vec3(1.0, 0.95, 0.85) * 30.0 * smoothstep(0.011, 0.008, g);',
+      'vec3 c = mix(mix(vec3(0.050, 0.235, 0.92), vec3(0.150, 0.440, 1.14), b), vec3(0.70, 0.90, 1.08), a) + vec3(1.0, 0.93, 0.80) * (0.55 * exp(-g / 0.10) + 0.16 * exp(-g / 0.42)) + vec3(1.0, 0.95, 0.85) * (30.0 * smoothstep(0.011, 0.008, g) + 5.0 * exp(-g / 0.020) + 0.9 * exp(-g / 0.060));',
       'gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0; }'].join('\n') }));
   ciel.renderOrder = -3; ciel.raycast = function () {}; ciel.frustumCulled = false; scene.add(ciel);
   // Horizon : Salé, le Bou Regreg, Rabat et l'océan, rendus à 360° depuis la terrasse (de −26° à +13°)
@@ -204,13 +228,16 @@
   var XS = xE(SZ), VZ1 = 4.47;
   // la rue monte vers la mosquée ; X : distance à l'axe de la porte, Z : distance à la façade
   function solRue(z) { var X = z - DOORZ; return X < 0.2 ? -1.1 + 0.14 * X : -1.072 + 0.15 * (X - 0.2); }
-  // escalier de la mosquée : onze marches entre le tracé du bas et celui du palier
-  var BAS = [[5.6, 1.65], [1.86, 2.7], [0.2, 5.1], [-0.1, 9.6], [0.65, 10.3], [1.0, 11.0], [0.83, 11.75], [1.07, 12.45], [1.93, 12.87], [2.75, 12.68], [3.54, 12.1], [5.7, 12.04], [5.7, 1.65]];
-  var HAUT = [[5.6, 3.4], [4.55, 4.45], [3.95, 5.75], [3.56, 8.7], [3.72, 9.5], [3.95, 10.3], [4.08, 10.9], [4.2, 11.4], [4.4, 11.75], [4.7, 11.95], [5.0, 12.04], [5.7, 12.04], [5.7, 3.4]];
+  // escalier de la mosquée : nez de la première et de la onzième marche, mêmes tracés que tools/visite/rue.py
+  var BAS = [[5.72, 0.55], [1.81, 2.87], [0.45, 5.12], [-0.2, 9.6], [0.3, 10.2], [0.68, 10.75], [0.88, 11.35], [1.02, 12.0], [1.2, 12.55], [1.6, 13.05], [2.2, 13.4], [3.3, 13.5], [5.72, 13.5]];
+  var HAUT = [[5.72, 3.65], [4.02, 5.02], [3.41, 6.01], [2.95, 8.25], [3.2, 8.6], [3.42, 8.97], [3.66, 9.45], [3.85, 9.95], [3.98, 10.5], [4.08, 11.1], [4.15, 11.6], [4.2, 12.1], [5.72, 12.1]];
   function dans(X, Z, t) { var c = false, n = BAS.length; for (var i = 0, j = n - 1; i < n; j = i++) { var a = BAS[i][0] * (1 - t) + HAUT[i][0] * t, b = BAS[i][1] * (1 - t) + HAUT[i][1] * t, e = BAS[j][0] * (1 - t) + HAUT[j][0] * t, f = BAS[j][1] * (1 - t) + HAUT[j][1] * t; if ((b > Z) !== (f > Z) && X < (e - a) * (Z - b) / (f - b) + a) c = !c; } return c; }
+  // marches usées de la porte de la médersa : bord gauche, profondeur, début et fin du pan coupé, hauteur
+  var SEUIL = [[-1.53, 1.31, 0.64, 2.45, -0.74], [-1.16, 0.96, 0.6, 1.9, -0.41], [-0.8, 0.62, 0.62, 1.32, -0.09]];
   function solPlace(x, z) {
     var X = z - DOORZ, Z = FX - x, y = solRue(z);
-    if (X > -0.2 && Z > 1.5) for (var i = 11; i >= 0; i--) if (dans(X, Z, i / 11)) { y = Math.max(y, -1.09 + 1.54 * (i + 1) / 12); break; }
+    if (Z < 1.31) SEUIL.forEach(function (s) { if (X > s[0] && Z < s[1] * (1 - clamp((X - s[2]) / (s[3] - s[2]), 0, 1))) y = Math.max(y, s[4]); });
+    if (X > -0.3 && Z > 0.5) for (var i = 10; i >= 0; i--) if (dans(X, Z, i / 10)) { y = Math.max(y, -1.09 + 0.159 * (i + 1) + (X > 4.42 && Z > 4.75 && Z < 7.82 ? 0.16 : 0)); break; }
     return y;
   }
 
@@ -305,26 +332,27 @@
   }
   function fx(title, text) { return function () { return [_(title), _(text)]; }; }
   var LOIN = /minaret|regreg|rabat/;
+  // p : place du repère ; v : point de vue d'où l'objet se voit le mieux ; r : point regardé, s'il diffère du repère
   var INFO = [
-    { id: 'auvent', z: 'parvis', p: [FX - 1.5, 6.35, DOORZ], t: stHs('portail', 'auvent') },
-    { id: 'arc', z: 'parvis', p: [FX - 0.4, 2.7, DOORZ - 1.15], t: stHs('portail', 'arc') },
-    { id: 'frise', z: 'parvis', p: [FX - 0.4, 4.4, DOORZ + 1.2], t: stHs('portail', 'frise') },
-    { id: 'panneau', z: 'parvis', p: [FX - 0.34, 1.5, DOORZ + 2.68], t: fx(N_('Médersa Abou al-Hassan'), N_('Fondée par le sultan mérinide Abou al-Hassan (r. 1331-1348), la médersa logeait et formait les étudiants venus à Salé.')) },
-    { id: 'niche', z: 'parvis', p: [FX - 1.05, 0.9, -0.82], t: fx(N_('La fontaine de la rue'), N_("Coiffée de tuiles vertes et tapissée de zellige, cette fontaine est accolée à la façade, à côté du portail. Le plan de la médersa publié en 1921 la signale déjà.")) },
-    { id: 'mosquee', z: 'parvis', p: [FX - 6.3, 4.6, 8.6], t: fx(N_('La porte de la Grande Mosquée'), N_("La médersa et la Grande Mosquée de Salé ouvrent sur la même place. Un escalier mène à cette haute porte de pierre sculptée ; la mosquée, plus ancienne, remonte à l'époque almohade.")) },
-    { id: 'vasque', z: 'cour', p: [0, 0.8, 0], t: stHs('cour', 'vasque') },
-    { id: 'zellige', z: 'cour', p: [2.2, 1.3, -1.29], t: stHs('cour', 'zellige') },
-    { id: 'stuc', z: 'cour', p: [-2.15, 4.5, -2.06], t: stHs('cour', 'stuc') },
-    { id: 'cedre', z: 'cour', p: [0, 6.85, -3.95], t: stHs('cour', 'cedre') },
-    { id: 'plaque', z: 'cour', p: [WX + 0.35, 2.3, -4.9], t: fx(N_('La plaque de fondation'), N_("Une plaque de marbre, dans la galerie nord-ouest, date l'achèvement de la médersa en 1341-1342.")) },
-    { id: 'mihrab', z: 'oratoire', p: [0, 2.3, HN + 0.6], t: fx(N_('Le mihrab'), N_('La niche du mihrab indique la direction de la prière (qibla). Stuc, zellige et calligraphie y sont concentrés.')) },
-    { id: 'natte', z: 'cellule', p: [-4.3, UP + 0.55, -8.3], t: fx(N_('Une cellule de talib'), N_('Les tolba dormaient dans ces petites cellules, logés gratuitement grâce aux biens habous.')) },
-    { id: 'ecritoire', z: 'cellule', p: [-2.8, UP + 0.75, -8.5], t: fx(N_("L'écritoire"), N_('Calame, encrier, papier : on étudiait le Coran, le droit (fiqh) et la grammaire arabe.')) },
-    { id: 'galerie', z: 'etages', n: 2, p: [3.95, N2 + 1.25, -0.6], t: fx(N_('La galerie de bois'), N_("En haut de la médersa, un couloir étroit longe un puits de lumière, derrière une balustrade de bois. Il éclaire les étages, dont les chambres n'ont pas de fenêtres sur la cour.")) },
-    { id: 'cellules', z: 'etages', n: 1, p: [-3.5, UP + 1.5, -5.45], t: fx(N_('Des chambres sans vue'), N_("À Salé, les chambres des étudiants n'ont pas de fenêtres donnant sur la cour : une particularité parmi les médersas mérinides.")) },
-    { id: 'minaret', z: 'terrasse', p: [-49.4, 19.2, 23.6], t: stHs('terrasse', 'minaret') },
-    { id: 'regreg', z: 'terrasse', p: [386, 1.2, -110], t: stHs('terrasse', 'regreg') },
-    { id: 'rabat', z: 'terrasse', p: [262, 17, -302], t: stHs('terrasse', 'rabat') },
+    { id: 'auvent', v: [-13.6, 1], z: 'parvis', p: [FX - 1.5, 6.35, DOORZ], t: stHs('portail', 'auvent') },
+    { id: 'arc', v: [-10.4, 3], z: 'parvis', p: [FX - 0.4, 2.7, DOORZ - 1.15], t: stHs('portail', 'arc') },
+    { id: 'frise', v: [-10.6, 4.2], z: 'parvis', p: [FX - 0.4, 4.4, DOORZ + 1.2], t: stHs('portail', 'frise') },
+    { id: 'panneau', v: [-7.7, 5.5], z: 'parvis', p: [FX - 0.34, 1.5, DOORZ + 2.68], t: fx(N_('Médersa Abou al-Hassan'), N_('Fondée par le sultan mérinide Abou al-Hassan (r. 1331-1348), la médersa logeait et formait les étudiants venus à Salé.')) },
+    { id: 'niche', v: [-10.2, -0.6], z: 'parvis', p: [FX - 1.05, 0.9, -0.82], t: fx(N_('La fontaine de la rue'), N_("Coiffée de tuiles vertes et tapissée de zellige, cette fontaine est accolée à la façade, à côté du portail. Le plan de la médersa publié en 1921 la signale déjà.")) },
+    { id: 'mosquee', v: [-10.2, 1.2], z: 'parvis', p: [FX - 6.3, 4.6, 8.6], t: fx(N_('La porte de la Grande Mosquée'), N_("La médersa et la Grande Mosquée de Salé ouvrent sur la même place. Un escalier mène à cette haute porte de pierre sculptée ; la mosquée, plus ancienne, remonte à l'époque almohade.")) },
+    { id: 'vasque', v: [0.9, 3], z: 'cour', p: [0, 0.8, 0], t: stHs('cour', 'vasque') },
+    { id: 'zellige', v: [0.2, 0.9], z: 'cour', p: [2.2, 1.3, -1.29], t: stHs('cour', 'zellige') },
+    { id: 'stuc', v: [1.6, 0.6], z: 'cour', p: [-2.15, 4.5, -2.06], t: stHs('cour', 'stuc') },
+    { id: 'cedre', v: [0, 2.9], z: 'cour', p: [0, 6.85, -3.95], t: stHs('cour', 'cedre') },
+    { id: 'plaque', v: [-2.95, -3.1], z: 'cour', p: [WX + 0.12, 1.6, -3.3], r: [WX, 2.4, -3.3], t: fx(N_('La plaque de fondation'), N_("Une plaque de marbre, dans la galerie nord-ouest, date l'achèvement de la médersa en 1341-1342.")) },
+    { id: 'mihrab', v: [0.35, -7.7], z: 'oratoire', p: [0, 2.3, HN + 0.6], t: fx(N_('Le mihrab'), N_('La niche du mihrab indique la direction de la prière (qibla). Stuc, zellige et calligraphie y sont concentrés.')) },
+    { id: 'natte', v: [-3.1, -6.5], z: 'cellule', p: [-4.3, UP + 0.55, -8.3], t: fx(N_('Une cellule de talib'), N_('Les tolba dormaient dans ces petites cellules, logés gratuitement grâce aux biens habous.')) },
+    { id: 'ecritoire', v: [-3.4, -7.1], z: 'cellule', p: [-2.8, UP + 0.75, -8.5], t: fx(N_("L'écritoire"), N_('Calame, encrier, papier : on étudiait le Coran, le droit (fiqh) et la grammaire arabe.')) },
+    { id: 'galerie', v: [4.35, 2.9], z: 'etages', n: 2, p: [3.95, N2 + 1.25, -0.6], t: fx(N_('La galerie de bois'), N_("En haut de la médersa, un couloir étroit longe un puits de lumière, derrière une balustrade de bois. Il éclaire les étages, dont les chambres n'ont pas de fenêtres sur la cour.")) },
+    { id: 'cellules', v: [-3.5, -2.2], z: 'etages', n: 1, p: [-3.5, UP + 1.5, -5.45], t: fx(N_('Des chambres sans vue'), N_("À Salé, les chambres des étudiants n'ont pas de fenêtres donnant sur la cour : une particularité parmi les médersas mérinides.")) },
+    { id: 'minaret', v: [-3.9, -2], z: 'terrasse', p: [-49.4, 19.2, 23.6], t: stHs('terrasse', 'minaret') },
+    { id: 'regreg', v: [6.1, -1], z: 'terrasse', p: [386, 1.2, -110], t: stHs('terrasse', 'regreg') },
+    { id: 'rabat', v: [6.1, -4], z: 'terrasse', p: [262, 17, -302], t: stHs('terrasse', 'rabat') },
   ];
   var dotTex = canvasTex(128, 128, function (g, w, h) {
     g.clearRect(0, 0, w, h);
@@ -358,17 +386,17 @@
         g.fillStyle = '#FFFFFF'; g.font = '700 52px ' + (T.lang === 'ar' ? '"IBM Plex Sans Arabic",' : '') + 'Manrope, system-ui, sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, w / 2, h / 2 + 2, w - 40);
       });
-      if (!sg.sprite) { sg.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false })); sg.sprite.scale.set(1.05, 0.2625, 1); sg.sprite.renderOrder = 11; sg.sprite.position.set(sg.p[0], sg.p[1], sg.p[2]); scene.add(sg.sprite); if (post) post.overlay(sg.sprite); }
+      if (!sg.sprite) { sg.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, toneMapped: false })); sg.sprite.scale.set(1.05, 0.2625, 1); sg.sprite.renderOrder = 11; sg.sprite.position.set(sg.p[0], sg.p[1], sg.p[2]); scene.add(sg.sprite); if (post) post.overlay(sg.sprite); }
       if (sg.sprite.material.map) sg.sprite.material.map.dispose();
       sg.sprite.material.map = tx; sg.sprite.material.needsUpdate = true;
     });
   }
   drawSigns();
   INFO.forEach(function (h) {
-    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, depthTest: false, transparent: true }));
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, depthTest: false, transparent: true, toneMapped: false }));
     sp.position.set(h.p[0], h.p[1], h.p[2]); sp.scale.set(0.34, 0.34, 1); sp.renderOrder = 10;
     if (LOIN.test(h.id)) { sp.material.sizeAttenuation = false; sp.scale.set(0.05, 0.05, 1); }
-    sp.userData.info = h; h.sprite = sp; scene.add(sp); if (post) post.overlay(sp);
+    sp.userData.info = h; h.sprite = sp; sp.visible = false; scene.add(sp); if (post) post.overlay(sp);
   });
 
   /* ------------------------------------------------------------------ */
@@ -377,12 +405,12 @@
 
   // n : hauteur du sol au point d'arrivée
   var START = {
-    parvis: { p: [-12.4, -0.6], yaw: -2.07, pitch: 0.13 }, cour: { p: [-1.9, 3.7], yaw: -0.45 }, oratoire: { p: [0, -7.2], yaw: 0 },
+    parvis: { p: [-13, -2.2], n: -1.92, yaw: -2.2, pitch: 0.2 }, cour: { p: [-1.9, 3.7], yaw: -0.45 }, oratoire: { p: [0, -7.2], yaw: 0 },
     etages: { p: [4.3, -5.3], n: N2, yaw: Math.PI, pitch: -0.06 }, cellule: { p: [-3.5, -6.35], n: UP, yaw: 0.05, pitch: -0.16 }, terrasse: { p: [6.2, -5.5], n: ROOF, yaw: 1.9, pitch: -0.05 },
   };
   var NAMES = { parvis: N_('Le parvis'), cour: N_('La cour de lumière'), oratoire: N_('La salle de prière'), etages: N_('Les étages'), cellule: N_('Une cellule de talib'), terrasse: N_('La terrasse') };
   var ORDER = ['parvis', 'cour', 'oratoire', 'etages', 'cellule', 'terrasse'];
-  var me = { x: -12.4, z: -0.6, y: 0, yaw: 0, pitch: -0.02, zone: 'parvis', expo: 0.62 }, ici = { e: 0.62, i: 3 }, EXPO = null;
+  var me = { x: -13, z: -2.2, y: -1.92, yaw: 0, pitch: -0.02, zone: 'parvis', expo: 0.62 }, ici = { e: 0.62, i: 5 }, EXPO = null;
   var ySol = 0, keys = {}, target = null, lastInput = performance.now(), walkHold = 0;
   // Exposition, comme un appareil photo : mesurée d'avance par endroit et par direction (tools/visite/exposer.js) ; me.expo la rejoint peu à peu.
   function expose() {
@@ -395,7 +423,7 @@
   function place(id) {
     me.path = null;
     var s = START[id]; me.x = s.p[0]; me.z = s.p[1]; me.yaw = s.yaw; me.pitch = s.pitch || -0.02;
-    var st = standAt(me.x, me.z, s.n || 0); me.y = ySol = st ? st.y : s.n || 0; target = null; if (st) { ici = st; me.expo = expose(); }
+    var st = standAt(me.x, me.z, s.n || 0) || solAu(me.x, me.z, id); me.y = ySol = st ? st.y : s.n || 0; target = null; if (st) { ici = st; me.expo = expose(); }
     setZone(st ? st.zone : id, true);
   }
   function setZone(z, force) {
@@ -497,7 +525,7 @@
     var p = all.point, st = standAt(p.x, p.z, p.y) || standAt(p.x, p.z, ySol);
     if (st) { target = { x: p.x, z: p.z }; showRing(p); }
   }
-  var ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 32), new THREE.MeshBasicMaterial({ color: '#F2D58A', transparent: true, opacity: 0.9, depthWrite: false }));
+  var ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 32), new THREE.MeshBasicMaterial({ color: '#F2D58A', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
   ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring); if (post) post.overlay(ring);
   function showRing(p) { ring.position.set(p.x, p.y + 0.02, p.z); ring.visible = true; ring.userData.t = performance.now(); }
 
@@ -550,9 +578,10 @@
       fig.querySelector('figcaption').innerHTML = esc(_('Photo : {a}', { a: ph.author })) + ' · <a href="' + esc(ph.licUrl) + '" target="_blank" rel="noopener">' + esc(ph.lic) + '</a> · <a href="' + esc(ph.page) + '" target="_blank" rel="noopener">Wikimedia Commons</a>';
     }
     $('#card').hidden = false; setListen(false);
-    // regarder le point
-    var dx = h.p[0] - me.x, dz = h.p[2] - me.z, dy = h.p[1] - (me.y + EYE);
-    look = { y0: me.yaw, p0: me.pitch, y1: me.yaw + (((Math.atan2(-dx, -dz) - me.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI), p1: clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1.1, 1.1), t0: performance.now() };
+    // regarder le point, au centre de ce que la fiche laisse libre
+    var o = h.r || h.p, dx = o[0] - me.x, dz = o[2] - me.z, dy = o[1] - (me.y + EYE), q = $('#card').getBoundingClientRect(), tv = Math.tan(camera.fov * Math.PI / 360), cote = q.width < innerWidth * 0.6;
+    var y = Math.atan2(-dx, -dz) + (cote ? Math.atan((q.left + q.width / 2 > innerWidth / 2 ? -1 : 1) * q.width / innerWidth * tv * camera.aspect) : 0), i = Math.atan2(dy, Math.hypot(dx, dz)) - (cote ? 0 : Math.atan(q.height / innerHeight * tv));
+    look = { y0: me.yaw, p0: me.pitch, y1: me.yaw + (((y - me.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI), p1: clamp(i, -1.1, 1.1), t0: performance.now() };
     track('viewed', 'info:' + h.id);
   }
   var look = null;
@@ -581,18 +610,17 @@
     });
   };
   $('#list-close').onclick = closeList;
-  // aller près d'un point d'information puis l'ouvrir
+  // aller au point de vue d'un point d'information, puis l'ouvrir
+  function solAu(x, z, zone, n) {
+    if (zone !== 'parvis') return standAt(x, z, zone === 'terrasse' ? ROOF : n === 2 ? N2 : n === 1 || zone === 'cellule' ? UP : 0);
+    for (var y = 1, s; y > -6; y -= 0.6) if ((s = standAt(x, z, y)) && s.zone === zone) return s;   // la rue est en pente
+    return null;
+  }
   function goToInfo(h) {
-    var best = null;
-    var far = LOIN.test(h.id), cx = far ? 5.9 : h.p[0], cz = far ? (h.id === 'minaret' ? 5.9 : -1) : h.p[2];
-    for (var r = far ? 0.2 : h.z === 'parvis' ? 2.0 : 1.0, rmax = 5.2; r <= rmax && !best; r += 0.5) for (var a = 0; a < 16; a++) {
-      var x = cx + Math.cos(a / 16 * TAU) * r, z = cz + Math.sin(a / 16 * TAU) * r;
-      var lvl = far ? ROOF : h.n === 2 ? N2 : h.n === 1 || h.z === 'cellule' ? UP : h.id === 'mosquee' ? 0.4 : 0;
-      var st = standAt(x, z, lvl);
-      if (st && st.stair == null && st.zone === h.z) { best = { x: x, z: z, st: st }; break; }
-    }
-    if (best) { me.path = null; me.x = best.x; me.z = best.z; me.y = ySol = best.st.y; ici = best.st; me.expo = expose(); setZone(best.st.zone); target = null; }
+    var st = solAu(h.v[0], h.v[1], h.z, h.n);
+    if (st) { me.path = null; target = null; me.x = h.v[0]; me.z = h.v[1]; me.y = ySol = st.y; ici = st; setZone(st.zone); }
     openCard(h);
+    if (st) { me.yaw = look.y1; me.expo = expose(); me.yaw = look.y0 = look.y1 + 0.3; me.pitch = look.p0 = look.p1 * 0.6; }
   }
 
   function closeLang() { var m = $('.lang-menu'); if (m) m.remove(); }
@@ -627,7 +655,7 @@
   var pret = false, images = false;
   function avancer(k) { var e = $('#intro-pct'); if (e) e.textContent = Math.round(k * 100) + ' %'; }
   function ouvrir() {
-    if (!pret || !images) return; avancer(1); capturer(); $('#intro-go').disabled = false; $('#intro-status').hidden = true; document.body.classList.add('decor-pret');
+    if (!pret || !images) return; avancer(1); world.visible = true; INFO.concat(SIGNS).forEach(function (h) { h.sprite.visible = false; }); capturer(); $('#intro-go').disabled = false; $('#intro-status').hidden = true; document.body.classList.add('decor-pret');   // les repères, absents des reflets, reviennent ensuite un à un
   }
   manager.onProgress = function (u, n, total) { if (pret) avancer(0.6 + 0.4 * n / total); };
   manager.onLoad = function () { if (pret && !images) { images = true; ouvrir(); } };
@@ -671,12 +699,13 @@
   var tour = 0, dir = new THREE.Vector3();
   function reperes() {
     if (T.m3d.nu) { INFO.forEach(function (h) { h.sprite.visible = false; }); SIGNS.forEach(function (g) { if (g.sprite) g.sprite.visible = false; }); return; }   // captures sans repères
-    var ici = INFO.filter(function (h) { var ok = h.z === me.zone && (!h.n || Math.abs((h.n === 2 ? N2 : UP) - me.y) < 1.2); if (!ok) h.sprite.visible = false; return ok; });
+    var ici = INFO.filter(function (h) { var ok = h.z === me.zone && (!h.n || Math.abs((h.n === 2 ? N2 : UP) - me.y) < 1.2); if (!ok) h.sprite.visible = false; return ok; })
+      .concat(SIGNS.filter(function (g) { var ok = g.sprite && !me.path && g.z === me.zone && Math.abs(g.y - me.y) < 1.2 && (!g.si || g.si()); if (!ok && g.sprite) g.sprite.visible = false; return ok; }));
     if (ici.length && solide) {
       var h = ici[tour++ % ici.length], d = dir.copy(h.sprite.position).sub(camera.position).length(); dir.divideScalar(d);
-      ray.set(camera.position, dir); ray.far = d - 0.45; solide.material.side = THREE.DoubleSide; h.sprite.visible = !ray.intersectObject(solide).length;
+      ray.set(camera.position, dir); ray.far = d - (LOIN.test(h.id) ? 8 : 0.45); solide.material.side = THREE.DoubleSide;
+      h.sprite.visible = (!h.id && d < 4.5) || !ray.intersectObject(solide).length;   // au pied d'un escalier, son panneau reste toujours lisible
     }
-    SIGNS.forEach(function (sg) { if (sg.sprite) sg.sprite.visible = !me.path && sg.z === me.zone && Math.abs(sg.y - me.y) < 1.2 && (!sg.si || sg.si()); });
   }
   var bob = 0;
   function frame(now) {

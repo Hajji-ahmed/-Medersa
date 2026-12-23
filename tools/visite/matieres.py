@@ -1,6 +1,8 @@
 # Étape 2 : matières de la visite, tirées des photos redressées (dossier de travail de la mise en place, voir pose.py)
 import cv2, numpy as np, glob, os, sys
 from posecam import *
+from assemblage import assemble,flou,marche,tord,moyen,detail,teintes,peint,coulures,creux,bruit as bruite
+from rue import CLOUS
 W=sys.argv[1]; QUOI=sys.argv[2:]; T=W+'/tex/'; os.makedirs(T,exist_ok=True); rng=np.random.default_rng(5); ph=lambda k:cv2.imread(glob.glob(G+k+'*.jpg')[0])
 lin=lambda i:np.where(i<=.04045,i/12.92,((i+.055)/1.055)**2.4); srgb=lambda l:np.where(l<=.0031308,l*12.92,1.055*np.maximum(l,1e-9)**(1/2.4)-.055)
 def sharp(i,a=.5,r=1.2): i=i.astype(np.float32); return np.clip(i+a*(i-cv2.GaussianBlur(i,(0,0),r)),0,255)
@@ -30,23 +32,48 @@ def veut(n): return not QUOI or n in QUOI
 if veut('facade'):
     exec(open('facade2.py').read().split("# éclaircissement")[0].replace("cv2.erode(ok,np.ones((7,7),np.uint8))","cv2.erode(ok,np.ones((7,7),np.uint8)); ok[:,X(-4.3):X(2.42)]*=(z!=0); ok*=cv2.erode((cv2.GaussianBlur(o.mean(2),(0,0),1)>92).astype(np.uint8),np.ones((9,9),np.uint8))").replace("poly([(2.0,-2.8)","poly([(-3.2,4.9),(-3.2,-2.8),(-2.,-2.8),(-2.,4.9)]); poly([(1.9,5.),(1.9,7.6),(2.28,7.6),(2.28,5.)]); poly([(3.3,3.9),(3.3,-2.8),(4.2,-2.8),(4.2,3.9)]); poly([(2.0,-2.8)"))
     f=out[Y(9.1):Y(-2.7),X(-14.65):X(3.9)]; ecrit('fac-rue',sharp(cale(f,(.50,.385,.275)),.5))
-# --- portail de la mosquée : relief lu sur B, bas du mur sur A
+# --- portail de la mosquée : photo 7cce remise d'équerre, prolongée là où les marches, l'auvent voisin et le ciel la coupent ; le vantail est refait à part
 if veut('mosquee'):
-    Sg=90; z0,z1,y0,y1=2.6,10.1,-.2,9.0; Xg=s['Xg']; o=lambda k:ortho(k,(Xg,y1,z0),(0,0,1),(0,-1,0),z1-z0,y1-y0,Sg).astype(np.float32)
-    a,b=o('A'),o('B'); zz=lambda z:int((z-z0)*Sg); yy=lambda y:int((y1-y)*Sg); r=np.s_[yy(8.2):yy(1.6),zz(3.4):zz(9.4)]; ma,mb=a[r].reshape(-1,3),b[r].reshape(-1,3); a=(a-ma.mean(0))/ma.std(0).mean()*mb.std(0).mean()*.8+mb.mean(0)
-    k=np.zeros(a.shape[:2],np.float32); k[yy(1.35):,:zz(5.05)]=1; k=cv2.GaussianBlur(k,(0,0),12)[...,None]; g=b*(1-k)+a*k; mk=np.zeros(g.shape[:2],bool); mk[r]=1; mk[yy(5.3):yy(.8),zz(5.1):zz(7.6)]=0; ecrit('mosq-porte',sharp(cale(np.clip(g,0,255),(.40,.275,.145),mk),.5))
+    S=160; z0,z1,y0,y1=2.8,10.5,0.,9.2; w,h=int(round((z1-z0)*S)),int(round((y1-y0)*S)); K=cv2.getPerspectiveTransform(np.float32([[3.5,7.4896],[9.2,7.4896],[3.5,1.1785],[9.5,1.1785]]),np.float32([[3.5,7.55],[9.2,7.42],[3.5,1.47],[9.5,.81]]))
+    M=CAM['B'][0]@np.array([[0,0,s['Xg']],[0,1.,0],[1.,0,0],[0,0,1.]])@K@np.array([[1/S,0,z0],[0,-1/S,y1],[0,0,1.]]); f=cv2.warpPerspective(ph('7cce'),np.linalg.inv(M),(w,h),flags=cv2.INTER_CUBIC).astype(np.float32)
+    Z,Y=np.meshgrid(z0+(np.arange(w)+.5)/S,y1-(np.arange(h)+.5)/S); I=lambda x,*p:np.interp(x,*zip(*p)); prend=lambda a,b:cv2.remap(f,((a-z0)*S-.5).astype(np.float32),((y1-b)*S-.5).astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT)
+    zl=I(Y,(0,3.14),(1,3.17),(2,3.19),(3,3.22),(5,3.24),(6,3.26),(7,3.29),(7.45,3.31),(7.95,3.39),(8.0,3.53),(8.42,3.53),(8.46,3.33),(8.9,3.38)); zr=I(Y,(0,9.55),(3,9.56),(3.6,9.6),(3.95,9.54),(5,9.51),(6,9.48),(7,9.46),(7.35,9.48),(7.5,9.69),(7.6,9.65),(8.2,9.66),(8.35,9.83),(8.5,9.92),(8.7,10.01),(8.85,10.15))
+    D=np.float32([[5.13,1.0],[5.145,3.10],[5.18,3.22],[5.33,3.31],[5.19,3.575],[5.155,3.85],[5.17,4.15],[5.27,4.45],[5.43,4.72],[5.64,4.95],[5.89,5.14],[6.27,5.32],[6.64,5.14],[6.89,4.95],[7.10,4.72],[7.26,4.45],[7.36,4.15],[7.375,3.85],[7.34,3.575],[7.2,3.31],[7.35,3.22],[7.385,3.10],[7.40,1.0]])
+    bas=I(Z,(2.8,.24),(3.46,.24),(3.62,.46),(4.0,.63),(4.3,.70),(4.7,.92),(4.78,1.02),(7.8,1.02),(7.85,.82),(8.1,.80),(8.9,.76),(9.6,.72)); trou=cv2.fillPoly(np.zeros((h,w),np.uint8),[np.round((D-[z0,y1])*[S,-S]*16).astype(np.int32)],1,cv2.LINE_8,4); trou=cv2.dilate(trou,np.ones((7,7),np.uint8))>0
+    zs=np.where(Z<zl,2*zl-Z,np.where(Z>zr,2*zr-Z,Z)); zs=np.where(trou,np.where(Z<6.265,10.24-Z,14.8-Z),zs); ys=np.where(Y>8.84,17.68-Y,Y); d=1.05; k=marche(ys-bas,0,.10)[...,None]; g=prend(zs,ys)*k+prend(zs,ys+d)*(1-k)
+    sain=((Z>zl+.03)&(Z<zr-.03)&(Y>bas+.1)&(Y<8.8)&~trou).astype(np.float32); lo=moyen(g,np.ones((h,w)),95); e=(.62+.25*marche(Y,7.3,7.8))[...,None]; g=g*(g[sain>0].mean(0)/np.maximum(lo,1))**e
+    g=np.maximum(g,1); L=g.mean(2,keepdims=True); c=g[sain>0].mean(0); g=.6*g+.4*L*c/c.mean(); c=moyen(g,np.ones((h,w)),30); g=c*(g/c)**1.3      # reflets verts et bleus de la vieille photo ; joints un peu plus nets
+    q=np.random.default_rng(80); b=lambda s:bruite(q,1536,s,s*1.3); g=g*(np.exp(.026*b(.8)+.022*b(1.5)+.026*b(3.2)+.020*b(8))[...,None]*creux(q,1536,1.2,1500,.25,.32)*creux(q,1536,.8,5000,.12,.20))[:h,:w]      # grain et piqûres du grès, plus fins que la photo
+    g=cale(np.clip(g,0,255),(.475,.32,.145),sain>0); ecrit('mosq-porte',sharp(g,.75,1.3))
+    # vantail : seize planches, aux mesures de la photo ; les clous sont en relief (rue.py), seule leur ombre est peinte ici
+    g=np.random.default_rng(81); S=256; N=1152; h,w=1116,599; b=lambda sy,sx:bruite(g,N,sy,sx)[:h,:w]; x=(np.arange(w)+.5)/S; y=4.36-(np.arange(h)+.5)/S; p=.14625; i=(x//p).astype(int); d=np.minimum(x/p-i,1-x/p+i)*p; t=g.normal(0,1,(17,4))
+    v=.12*b(75,1.)+.07*b(210,2.8)+.05*b(45,14)+.05*b(1.,.8); v=np.stack([np.roll(v[:,j],int(977*t[i[j],3])) for j in range(w)],1); v+=.10*marche(b(120,30),.4,2.2)-.10*marche(b(90,40),.6,2.4)+(.20*marche(.45-y,0,.45)+.10*marche(.9-np.abs(y-1.15),0,.9))[:,None]*(1+.5*b(30,9))
+    a=np.exp(v[...,None]+t[i][None,:,:3]*[.045,.04,.04]+.07*t[i][None,:,:1])*np.array([.105,.054,.033]); a*=(1-.80*np.exp(-(d/np.where(np.abs(x-1.17)<.03,.0042,.0021))**2)+.16*np.exp(-((d-.0065)/.004)**2))[None,:,None]
+    o=np.zeros((h,w),np.float32)
+    for z_,y_ in CLOUS(): cv2.circle(o,(int((z_-5.095-.003)*S*16),int((4.36-(y_-.98)+.007)*S*16)),int(.0185*S*16),1.,-1,cv2.LINE_AA,4)
+    a*=(1-.62*flou(o,1.7))[...,None]; ecrit('mosq-vantail',srgb(np.clip(a[...,::-1],0,1))*255)
 # --- minaret
 if veut('minaret'):
     m=cv2.imread('minar.png').astype(np.float32); m[int(20.6*44):]=m[int(19.0*44):int(19.0*44)+m.shape[0]-int(20.6*44)]; m=plat(m,80,.6); ecrit('minaret',sharp(cv2.resize(cale(m,(.46,.335,.205)),None,fx=1.6,fy=1.6,interpolation=cv2.INTER_CUBIC),.6,1.5))
-# --- enduit de chaux patiné (mur aveugle de l'étage), blanc et crème
+# --- vieux enduits, sans répétition : chaux du mur aveugle de l'étage (photo redressée), enduit de la façade, dessus des parapets
+N=1024
+def chaux_photo():
+    M=cv2.getPerspectiveTransform(np.float32([[497,209],[620,5],[700.5,169.5],[514,372.5]]),np.float32([[0,0],[442,0],[442,306],[0,306]])); f=cv2.warpPerspective(ph('b5f3'),M,(442,306),flags=cv2.INTER_CUBIC)[4:-14,6:-4].astype(np.float32); S=np.ones(f.shape[:2]); return f*f.mean((0,1))/moyen(f,S,70),S
 if veut('chaux'):
-    p=ph('b5f3'); q=p[4:196,566:798]; q=cv2.resize(q,None,fx=1.7,fy=1.7,interpolation=cv2.INTER_CUBIC); q=raccord(plat(q,60),60); ecrit('chaux',sharp(cale(q,(.66,.62,.555)),.4))
+    g=np.random.default_rng(71); f,S=chaux_photo(); ecrit('chaux',cale(peint(coulures(g,N),teintes(moyen(f,S,5),S))*detail(f,S,5,N,g,96,32),(.66,.615,.54)))
+if veut('enduit'):   # d'après fac-rue.png, donc après la façade
+    g=np.random.default_rng(72); i=cv2.imread(T+'fac-rue.png').astype(np.float32); S=np.zeros(i.shape[:2],np.uint8); S[40:590,490:1105]=1
+    for x0,y0,x1,y1 in ((535,78,578,142),(545,276,606,362),(676,266,740,366),(928,263,992,354),(724,0,770,56),(894,0,940,52)): S[y0:y1,x0:x1]=0
+    r=np.s_[40:590,490:1105]; f=cv2.resize(i[r],None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); f=np.clip(f+.3*(f-flou(f,1.6)),0,255); S=cv2.resize(cv2.erode(S,np.ones((5,5),np.uint8))[r],(f.shape[1],f.shape[0]),interpolation=cv2.INTER_NEAREST)
+    ecrit('enduit',cale(peint(coulures(g,N,1.25),teintes(moyen(f,S,9),S))*detail(f,S,9,N,g,160,32)*creux(g,N,1.1,900,.15,.30)*np.exp(.035*bruite(g,N,.8,.8))[...,None],(.50,.385,.275)))
 # --- enduit ocre des étages
 if veut('ocre'):
     p=ph('539f'); q=p[128:238,14:178]; q=cv2.resize(plat(q,14),None,fx=2.6,fy=2.6,interpolation=cv2.INTER_CUBIC); q=raccord(q,70); gr=rng.normal(0,1,q.shape[:2]).astype(np.float32); gr=cv2.GaussianBlur(gr,(0,0),1.1)*9; ecrit('ocre-etage',cale(q+gr[...,None],(.50,.355,.175)))
-# --- crépi très patiné de l'acrotère (premier plan de la photo prise de la terrasse)
+# --- dessus des parapets, rongé et piqué, d'après le premier plan de la photo prise de la terrasse (5639)
 if veut('acrotere'):
-    c=ph('5639'); q=c[545:640,2:62]; q=cv2.resize(plat(q,22),None,fx=1.6,fy=1.6,interpolation=cv2.INTER_CUBIC); q=quilt(q,420,420,56,18,80); q=raccord(q,60); ecrit('acrotere',cale(sharp(q,.4),(.47,.385,.29)))
+    g=np.random.default_rng(73); f,S=chaux_photo(); D=detail(f,S,4,N,g,96,32); T_=np.array([[.235,.19,.145],[.33,.275,.21],[.40,.335,.26],[.45,.38,.295],[.50,.43,.335],[.56,.495,.395],[.66,.61,.52]])[:, ::-1]
+    n=.6*tord(g,bruite(g,N,52,52),9,8)+.55*tord(g,bruite(g,N,17,17),5,5)+.35*bruite(g,N,6,6)+.3*bruite(g,N,2,2)+.35*bruite(g,N,130,130); o=tord(g,bruite(g,N,60,60),10,9)
+    c=peint(n,T_); c=c.mean((0,1))*(c/c.mean((0,1)))**.6; q=c*np.exp(np.stack([-.045*o,-.010*o,.016*o],-1))*(D**1.5)*creux(g,N,2.0,4200,.35,.50)*creux(g,N,1.0,9000,.20,.38)*np.exp(.07*bruite(g,N,.9,.9))[...,None]; ecrit('acrotere',cale(srgb(np.clip(q,0,1))*255,(.47,.39,.30)))
 # --- bois de cèdre grisé par le temps : fil du bois, fentes, nœuds (teinte relevée sur la galerie)
 def bruit(h,w,sy,sx,g=rng):
     n=g.normal(0,1,(h,w)).astype(np.float32); n=cv2.GaussianBlur(np.tile(n,(3,3)),(0,0),sigmaX=sx,sigmaY=sy)[h:2*h,w:2*w]; return (n-n.mean())/n.std()
@@ -62,11 +89,32 @@ if veut('pavage'):
             v=1+g.normal(0,.085); col=np.array([.175,.200,.250] if lisse else [.165,.235,.360])*v*(1+g.normal(0,.03,3)); base[j*c:(j+1)*c,i*c:(i+1)*c]=col
         if not lisse: k=np.sin((yy_[j*c:(j+1)*c]%c)/c*2*np.pi*7); base[j*c:(j+1)*c]*=(1-.34*np.clip(k,0,1)[...,None])
     e=np.minimum(np.minimum(yy_%c,c-1-yy_%c),np.minimum(xx_%c,c-1-xx_%c)); jt=np.clip(1-e/1.8,0,1)[...,None]; base=base*(1-.66*jt); w1=bruit(H,Wd,40,40,g); w2=bruit(H,Wd,5,5,g); base*=np.exp(.16*w1+.10*w2+.07*bruit(H,Wd,.8,.8,g))[...,None]; ecrit('pavage',srgb(np.clip(base,0,1))*255)
-# --- sol de la terrasse : enduit de chaux et brique pilée, taches de pluie, mousses, reprises
-if veut('terrasse'):
-    H=Wd=1024; g=np.random.default_rng(21); a=np.exp(.17*bruit(H,Wd,70,70,g)+.13*bruit(H,Wd,18,18,g)+.08*bruit(H,Wd,4,4,g)+.07*bruit(H,Wd,1,1,g)); col=np.array([.285,.355,.415],np.float32)*a[...,None]
-    t=np.clip(bruit(H,Wd,45,45,g)-.55,0,2)/2; col*=1-.45*t[...,None]; mo=np.clip(bruit(H,Wd,30,30,g)+.35*bruit(H,Wd,5,5,g)-1.25,0,1)[...,None]; col=col*(1-.55*mo)+np.array([.085,.135,.115],np.float32)*.55*mo
-    fi=np.abs(bruit(H,Wd,26,26,g)); fi=np.clip(1-fi/.012,0,1)*(bruit(H,Wd,60,60,g)>.35); fi=cv2.GaussianBlur(fi.astype(np.float32),(0,0),.8)[...,None]; col*=1-.5*fi; ecrit('terrasse',srgb(np.clip(col,0,1))*255)
+# --- sol de la terrasse : enduit de chaux et brique pilée, taches de pluie, fissures, un peu de mousse ; pierre usée des marches (sans fissures)
+for nom_,gr_ in (('terrasse',74),('pierre-usee',75)):
+    if not veut(nom_): continue
+    g=np.random.default_rng(gr_); f,S=chaux_photo(); D=detail(f,S,4,N,g,96,32); D=np.sqrt(np.clip(D*np.rot90(D),.2,4)); T_=np.array([[.235,.20,.16],[.295,.253,.203],[.345,.297,.24],[.385,.333,.27],[.425,.37,.302],[.475,.42,.348],[.56,.51,.435]])[:, ::-1]
+    n=.62*tord(g,bruite(g,N,85,85),14,12)+.5*tord(g,bruite(g,N,30,30),8,7)+.30*tord(g,bruite(g,N,10,10),4,4)+.22*bruite(g,N,3,3); c=peint(n,T_); fi=np.zeros((N,N),np.float32)
+    if nom_=='terrasse':
+        c=c*np.exp(np.stack([-.025*bruite(g,N,70,70)]+[np.zeros((N,N))]*2,-1))
+        for _ in range(9):      # fissures : marches au hasard qui gardent leur direction
+            y,x,a=g.uniform(0,N),g.uniform(0,N),g.uniform(0,6.28); l=int(g.uniform(120,420)); e=g.uniform(.45,1)
+            for k in range(l): a+=g.normal(0,.16); y+=np.sin(a); x+=np.cos(a); fi[int(y)%N,int(x)%N]=max(fi[int(y)%N,int(x)%N],e*min(1,(l-k)/60,k/20+.2))
+        mo=marche(tord(g,bruite(g,N,11,11),5,4)+.8*bruite(g,N,60,60)+.5*bruite(g,N,3,3),1.9,3.4)[...,None]*.30; c=c*(1-mo)+np.array([.12,.185,.165])*mo
+    else: c=c.mean((0,1))*(c/c.mean((0,1)))**.62      # pierre : nuances plus calmes
+    F=np.clip(flou(np.pad(fi,12,mode='wrap'),.75)[12:-12,12:-12]*2.3,0,1)
+    ecrit(nom_,cale(srgb(np.clip(c*(D**1.25)*creux(g,N,1.2,2600,.2,.34)*(1-.62*F+.25*np.roll(F,(1,1),(0,1)))[...,None]*np.exp(.06*bruite(g,N,.9,.9))[...,None],0,1))*255,(.3965,.3402,.2722)))
+# --- escalier de la mosquée : rangs de dalles de 32 cm, brun rouge et gris mêlés, joints creux, nez usé, crasse au fond (d'après la photo 5639)
+if veut('dalles'):   # après pierre-usee
+    g=np.random.default_rng(77); H,Wd,r=512,1024,64; c=np.zeros((H,Wd,3),np.float32); j=np.zeros((H,Wd),np.float32); pal=np.array([[.41,.275,.19],[.365,.255,.18],[.335,.275,.22],[.42,.315,.23]])
+    for k in range(H//r):
+        w=g.uniform(.42,.78,60); w=np.cumsum(w[:int(np.searchsorted(np.cumsum(w),5.0))]); x=np.r_[0,np.round(w/w[-1]*Wd)].astype(int); x=(x+0)
+        for a_,b_ in zip(x[:-1],x[1:]): c[k*r:(k+1)*r,a_:b_]=pal[g.choice(4,p=[.40,.35,.11,.14])][::-1]*np.exp(g.normal(0,.075)); j[k*r:(k+1)*r,a_]=g.uniform(.6,1)
+        j[k*r]=np.maximum(j[k*r],.8)
+    for k in range(4):   # les deux derniers rangs : quatre contremarches de 16 cm, coulures de chaux et traces d'eau
+        z=np.s_[384+k*32:416+k*32]; c[z]=np.array([.385,.27,.19])[::-1]*np.exp(.10*cv2.resize(bruite(g,N,200,26)[:32],(Wd,32)))[...,None]; e=marche(cv2.resize(bruite(g,N,60,3.2)[:32],(Wd,32)),1.0,2.2)*np.linspace(1,.35,32)[:,None]; c[z]=c[z]*(1-.55*e[...,None])+np.array([.62,.56,.48])[::-1]*.55*e[...,None]; j[z]=0; j[z][:,::97]=.7*g.uniform(.5,1,len(range(0,Wd,97)))[None]
+    wrap=lambda a_,s_:flou(np.pad(a_,12,mode='wrap'),s_)[12:-12,12:-12]; J=np.clip(wrap(j,.8)*1.9*(.8+.25*cv2.resize(bruite(g,N,6,6),(Wd,H),interpolation=cv2.INTER_AREA)),0,1); bord=np.clip(wrap(j,3.2)*5,0,1); q=(np.arange(H)%r)/r
+    p_=cv2.resize(cv2.imread(T+'pierre-usee.png'),(1024,1024)).astype(np.float32); p_=p_/p_.mean((0,1)); d=p_[:H]*np.where(np.arange(H)[:,None,None]<24,np.linspace(0,1,24)[np.minimum(np.arange(H),23)][:,None,None],1)+p_[H:]*np.where(np.arange(H)[:,None,None]<24,1-np.linspace(0,1,24)[np.minimum(np.arange(H),23)][:,None,None],0)
+    ecrit('dalles',cale(srgb(np.clip(c*d**1.5*(1-.62*J-.10*bord)[...,None]*np.where(np.arange(H)<384,1+.16*np.exp(-((q-.10)/.06)**2)-.16*marche(q,.72,1.)*(q<.985),.86+.14*marche((np.arange(H)%32)/32,.0,.45))[:,None,None]*np.exp(.05*bruite(g,N,.9,.9)[:H])[...,None],0,1))*255,(.37,.255,.185))[::-1])      # v = 0 en bas de l'image
 # --- volets, fenêtre grillée et porte d'une maison de Salé (Derb Jamaâ)
 if veut('maison'):
     from PIL import Image,ImageOps
@@ -87,4 +135,3 @@ if veut('tissus'):
 # --- vieilles tuiles pâles des nefs éloignées (relief peint) ; dessus d'acrotère adouci
 if veut('tuiles'):
     g=np.random.default_rng(51); H,Wd=640,512; yy_,xx_=np.mgrid[0:H,0:Wd].astype(np.float32); u=(xx_%128)/128; v=(yy_%(H/3))/(H/3); r=np.sqrt(np.clip(1-((u-.5)/.42)**2,0,1)); l=np.where(r>0,.42+.62*r,.20)*(1-.16*(u-.5)); l*=.72+.28*np.clip(v*6,0,1); te=np.repeat(np.repeat(g.normal(1,.14,(3,4)),128,1),H//3+1,0)[:H]; q=np.array([.36,.45,.50],np.float32)*(l*te*np.exp(.12*bruit(H,Wd,9,9,g)+.10*bruit(H,Wd,2,2,g)))[...,None]; ecrit('toit-pale',srgb(np.clip(q,0,1))*255)
-    i=cv2.imread(T+'acrotere.png').astype(np.float32); n=bruit(*i.shape[:2],22,22,g); m_=cv2.GaussianBlur(i,(0,0),.9); m_=m_.mean((0,1))+(m_-m_.mean((0,1)))*.55; ecrit('acrotere-doux',m_*(1+.055*n[...,None]))

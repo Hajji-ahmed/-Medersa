@@ -36,7 +36,7 @@ def tout(W):
     """tous les lieux : {lot: morceaux}"""
     import rue, etages, ville, objets; from bati import Lot, mat4; R=reelle(W); port={}
     for k in ('porteOuverte','porteFermee'): q=Lot(k); q.m=R[k]; port[k]=q
-    for k,o in (('cour',(objets.fontaine,objets.veilleuse)),('salle',(objets.lustre,))): R[k]=[m for m in R[k] if m['mat'] not in objets.REMPLACE]+[m for f in o for m in f().m]
+    for k,o in (('cour',(objets.fontaine,objets.veilleuse,objets.stele)),('salle',(objets.lustre,))): R[k]=[m for m in R[k] if m['mat'] not in objets.REMPLACE]+[m for f in o for m in f().m]
     L={'cour':R['cour'],'salle':R['salle'],'portail':[dict(m,V=rue.fac(m['V']),N=rue.fac(m['N'])-rue.fac(np.zeros((1,3)))) for m in R['portail']]}
     # vantail de la porte : rabattu à plat contre le mur du vestibule
     a=.208; R2=np.array([[np.cos(a),0,-np.sin(a)],[0,1,0],[np.sin(a),0,np.cos(a)]])

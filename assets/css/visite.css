@@ -204,7 +204,7 @@ html[dir="rtl"] .gal-nav svg { transform: scaleX(-1); }
 @keyframes vInX { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 /* ---------- Accueil ---------- */
-body.intro-open .hotspots, body.intro-open .vmap, body.intro-open .vactions, body.intro-open .chips { visibility: hidden; }
+body.intro-open .hotspots, body.intro-open .pv-hs, body.intro-open .vmap, body.intro-open .vactions, body.intro-open .chips { visibility: hidden; }
 .intro, .fallback { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; padding: clamp(20px, 5vw, 64px); background: linear-gradient(to top, rgba(18, 13, 9, .94) 0%, rgba(18, 13, 9, .7) 45%, rgba(18, 13, 9, .15) 100%); }
 .fallback { align-items: center; background: #120D09; }
 .intro-card { max-width: 640px; }

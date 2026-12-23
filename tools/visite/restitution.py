@@ -26,11 +26,11 @@ def rive(W): a=lit('rue-rive.webp',2); y=np.mgrid[0:a.shape[0],0:a.shape[1]][0]/
 # matières changées ou retirées pour cette vue
 T='tex/'; NEUF={'enduit-1341':(T+'chaux-fine.png',(3.1,3.1),(.64,.53,.40),.95,0),'terre-1341':(T+'terrasse.png',(2.4,2.4),(.42,.315,.205),.97,0),'bois-1341':(T+'bois-patine.png',(1.7,.85),(.29,.16,.08),.8,0),'pierre-1341':('assets/img/tex/rue-pierre.webp',(3.2,2.6),(.54,.41,.255),.95,0)}
 RETIRE={'panneau','panneau-bois','fer','fer-gris','metal-blanc','noir-peint','gris','bronze'}
-CHANGE={'fac-rue':'enduit-1341','enduit':'enduit-1341','acrotere':'enduit-1341','enduit-pale':'enduit-1341','pavage':'terre-1341','marche':'pierre-1341','pierre':'pierre-1341','bois-patine':'bois-1341','porte-maison':'bois-1341','volet':'bois-1341','volet-gris':'bois-1341','crepi-rouge':'enduit-1341','vitre':'noir','menuis-blanc':'bois-1341','menuis-bleu':'bois-1341','menuis-brun':'bois-1341','menuis-vert':'bois-1341','reel:enduit':'enduit-1341'}
+CHANGE={'fac-rue':'enduit-1341','enduit':'enduit-1341','acrotere':'enduit-1341','enduit-pale':'enduit-1341','pavage':'terre-1341','marche':'pierre-1341','seuil':'pierre-1341','seuil-face':'pierre-1341','pierre':'pierre-1341','bois-patine':'bois-1341','porte-maison':'bois-1341','volet':'bois-1341','volet-gris':'bois-1341','crepi-rouge':'enduit-1341','vitre':'noir','menuis-blanc':'bois-1341','menuis-bleu':'bois-1341','menuis-brun':'bois-1341','menuis-vert':'bois-1341','reel:enduit':'enduit-1341'}
 def en1341(L):
     from materiaux import MAT; MAT.update(NEUF); D={'portail':(T+'portail-1341.png',None,None,.9,0),'auvent':(T+'portail-1341.png',None,None,.85,0),'vantail':(T+'portail-1341.png',None,(.13,.075,.042),.6,.2),'cedreGris':(T+'cedre-1341.png',None,(.24,.135,.075),.85,0),'riveAuvent':(T+'rive-1341.png',None,(.27,.17,.10),.85,0),'cedre':(None,None,(.27,.14,.065),.8,0),'caissons':(MAT['reel:caissons'][0],None,(.24,.12,.055),.8,0),'pierre':(MAT['reel:pierre'][0],None,(.54,.41,.255),.95,0)}
     for k,v in D.items(): MAT['reel:'+k]=v
     R={n:L[n] for n in L}
-    for n in ('portail','facade','fontaine','sols','mosquee','en-face'): R[n]=[dict(m,mat=CHANGE.get(m['mat'],m['mat']) if n!='mosquee' else m['mat']) for m in L[n] if m['mat'] not in RETIRE and not(m['mat']=='noir' and n=='en-face')]
+    for n in ('portail','facade','fontaine','sols','mosquee','en-face'): R[n]=[dict(m,mat=CHANGE.get(m['mat'],m['mat']) if n!='mosquee' else m['mat']) for m in L[n] if m['mat'] not in RETIRE and not(m['mat']=='noir' and n in('en-face','sols'))]
     return R
 if __name__=='__main__': W=sys.argv[1]; [f(W) for f in (portail,frise,rive)]

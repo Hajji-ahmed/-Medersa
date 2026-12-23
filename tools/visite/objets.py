@@ -1,4 +1,4 @@
-# Objets refaits d'après les photos, à la place de ceux du jeu : fontaine de la cour, lustre de laiton de la salle, lanterne du porche.
+# Objets refaits d'après les photos, à la place de ceux du jeu : fontaine de la cour, lustre de laiton de la salle, lanterne du porche ; et stèle inscrite de la galerie.
 import numpy as np; from bati import *
 REMPLACE={'reel:eau','reel:eauv','reel:gerbe','reel:laiton','reel:verre','reel:vasque','reel:margelle','bronze','iron','gold'}      # pièces du jeu à retirer de la cour et de la salle
 LUSTRE=(0,2.15,-8.94); VEILLEUSE=(0,5.55,-5.244)
@@ -32,6 +32,11 @@ def veilleuse():
     for i in range(8): a=np.pi/8+np.pi/4*i; p=A(np.cos(a),0,-np.sin(a))*r; L.poutre('patine',c+p*.96+A(0,.058,0),c+p+A(0,.385,0),.011,.011,haut=(np.cos(a),0,-np.sin(a)),**k)
     pans(L,'patine',c,[(r+.002,.200),(r+.006,.207),(r+.002,.214)],k=1,**k); pans(L,'patine',c,[(.152,.375),(.162,.383),(.158,.397),(.140,.402)],k=1,**k); pans(L,'laiton-vieux',c,[(.140,.402),(.132,.440),(.105,.482),(.066,.512),(.036,.528)],k=1,**k); L.tour('patine',c,[(.040,.526),(.024,.545),(.030,.560),(.012,.580)],10,**k)
     chaine(L,'patine',c[0],c[2],c[1]+.575,6.47); return L
+STELE=(-4.825,1.70,-3.3)      # milieu du pied du panneau, sur le mur ouest de la galerie nord-ouest
+def stele():
+    """stèle de marbre inscrite, son cadre mouluré et le plâtre ciselé qui l'entoure (photo « Stèle médersa salé »)"""
+    L=Lot('cour'); x,y,z=STELE; l,h=1.075,1.475; U=np.array([0,.005,.1625,.172,.198,.2075,.8675,.880,.908,.9195,l-.005,l]); V=np.array([0,.005,.085,.094,.118,.127,1.347,1.356,1.380,1.390,h-.005,h]); p=np.array([0,0,0,.25,.75,1,1,.75,.25,0,0,0]); bord=np.array([1,0,0,0,0,0,0,0,0,0,0,1])
+    e=np.interp(np.minimum(p[:,None],p[None]),[0,.25,.75,1],[.012,.026,.023,.007]); e=np.where(np.maximum(bord[:,None],bord[None])>0,-.002,e); vv,uu=np.meshgrid(V,U,indexing='ij'); return L.nappe('stele',np.stack([x+e,y+vv,z+l/2-uu],-1),UV=np.stack([uu/l,vv/h],-1),lisse=False)
 def fontaine():
     """bassin de la cour : margelle de marbre encaissée, zellige en couronnes, vasque godronnée, fleur de bronze (photo de la fontaine)"""
     L=Lot('cour'); c=A(0,0,0); y0,yr=-.080,.013; g=np.random.default_rng(12); n=15

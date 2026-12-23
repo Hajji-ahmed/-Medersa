@@ -1,6 +1,6 @@
-# Étape 2 bis : images vues de près, tirées de celles du dépôt (assets/img/tex) : python details.py <dossier de travail> [cadre galerie etoile grain]
+# Étape 2 bis : images vues de près, tirées de celles du dépôt (assets/img/tex) : python details.py <dossier de travail> [cadre galerie stele etoile grain tapis laiton fontaine | facade]
 # Agrandies, contours raffermis, taches de couleur de la compression retirées (la teinte est refaite d'après la clarté).
-import cv2, numpy as np, os, sys, warnings; warnings.filterwarnings('ignore')
+import cv2, numpy as np, os, sys, warnings; warnings.filterwarnings('ignore'); from assemblage import coupe
 W=sys.argv[1]; QUOI=sys.argv[2:]; T=W+'/tex/'; os.makedirs(T,exist_ok=True); RAC=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')); IMG=RAC+'/assets/img/tex/'
 veut=lambda n:not QUOI or n in QUOI
 def ecrit(n,i): cv2.imwrite(T+n+'.png',np.clip(np.round(i),0,255).astype(np.uint8)); print(n,i.shape[1::-1],i.reshape(-1,3).mean(0)[::-1].round())
@@ -14,7 +14,12 @@ def lisse(i,h): y=i.mean(2); d=cv2.fastNlMeansDenoising(np.clip(y,0,255).astype(
 def net(i,k,force=1.1,boucle=False):   # agrandit k fois et raffermit les reliefs
     h,w=i.shape[:2]; b=8 if boucle else 0; j=cv2.copyMakeBorder(i.astype(np.float32),b,b,b,b,cv2.BORDER_WRAP) if boucle else i.astype(np.float32); j=cv2.resize(j,None,fx=k,fy=k,interpolation=cv2.INTER_CUBIC); j=j+force*(j-flou(j,k*.95))+.35*(j-flou(j,k*2.6)); return np.clip(j[b*k:b*k+h*k,b*k:b*k+w*k],0,255)
 if veut('galerie'):
-    i=cv2.imread(IMG+'cour-galerie.webp'); g=np.random.default_rng(61); q=net(lisse(teinte(i,garde=.12),5),2,1.5); ecrit('galerie',q*(1+.030*bruit(g,*q.shape[:2],1.)+.03*bruit(g,*q.shape[:2],3.))[...,None])
+    i=cv2.imread(IMG+'cour-galerie.webp'); h,w=i.shape[:2]; Y,X=np.mgrid[0:h,0:w].astype(np.float32); b=(.0085+.0215*X/w)*h; i=cv2.remap(i,X,np.where(Y<b,2*b-Y,Y),cv2.INTER_LINEAR)      # une poutre passe en biais en haut de la photo : remplacée par le mur juste dessous
+    g=np.random.default_rng(61); q=net(lisse(teinte(i,garde=.12),5),2,1.5); ecrit('galerie',q*(1+.030*bruit(g,*q.shape[:2],1.)+.03*bruit(g,*q.shape[:2],3.))[...,None])
+if veut('stele'):   # stèle inscrite de la galerie : vraie photo, redressée d'après les quatre coins du marbre (proportions tirées de la perspective), avec son cadre et le plâtre ciselé voisin ; la frise du haut, hors champ, reprend les palmettes de celle du bas
+    D=800; i=cv2.imread(RAC+'/assets/img/photos/stele-medersa-sale.jpg'); q=cv2.warpPerspective(i,cv2.getPerspectiveTransform(np.float32([(439,45),(899,33),(969,909),(306,911)]),np.float32([(.2075,.128),(.8675,.128),(.8675,1.348),(.2075,1.348)])*D),(860,1180),flags=cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_REFLECT)
+    b=q[-68:].copy(); b[:,433:730]=b[:,136:433][:,::-1]; q[:68]=b; q=np.clip(teinte(q,garde=.45),1,254); q=q+.55*(q-flou(q,1.1)); q=np.clip(q,1,254)/255; q=np.where(q<=.04045,q/12.92,((q+.055)/1.055)**2.4); m=np.zeros(q.shape[:2],np.float32); m[66:1114,132:737]=1; mb=np.zeros_like(m); mb[110:1070,175:685]=1
+    k=lambda s,c:np.array(c[::-1])/q[s>.5].mean(0); k0,k1=k(1-m,(.54,.462,.365)),k(mb,(.62,.60,.50)); f=flou(m,2)[...,None]; q=q*(k0*(1-f)+k1*f); lo=flou(q,9); q=np.maximum(lo+(q-lo)*(1+1.3*flou(mb,3)[...,None]),.01); q=np.where(q<=.0031308,q*12.92,1.055*np.maximum(q,1e-9)**(1/2.4)-.055)*255; ecrit('stele',q)
 if veut('etoile'):
     i=cv2.imread(IMG+'salle-etoile.webp'); g=np.random.default_rng(62); q=net(teinte(i,garde=.25),3,.9,True); ecrit('etoile',q*(1+.022*bruit(g,*q.shape[:2],1.)+.022*bruit(g,*q.shape[:2],3.))[...,None])
 if veut('cadre'):   # cadre de stuc des portes de cellule : bandeau sculpté de la photo, champ uni, rosaces ; 1,15 × 1,30 m, le relief de l'arc est en volume (etages.py)
@@ -26,6 +31,27 @@ if veut('cadre'):   # cadre de stuc des portes de cellule : bandeau sculpté de 
         dx,dy=x-sx*.343,y-1.862; r=np.hypot(dx,dy); a=np.arctan2(dy,dx); R=.060; p=np.abs(np.cos(4*a)); h=np.maximum(h,np.where(r<R,.55*np.clip((R-r)/.006,0,1),0)+np.where(r<R*.82,.75*np.sqrt(np.clip(p-(r/(R*.86))**3,0,1))*np.clip((r-.010)/.008,0,1),0)+np.where(r<.012,1.2*np.sqrt(np.clip(1-(r/.012)**2,0,1)),0))
     h=flou(h,1.3); gy=np.gradient(h,axis=0); gx=np.gradient(h,axis=1); cr=flou(h,6)-h; q*=np.clip(1+2.6*gy+1.0*gx-.55*np.clip(cr,0,1),.35,1.35)[...,None]
     q*=(1+.03*bruit(g,H,L,1.)+.025*bruit(g,H,L,3.5)+.035*bruit(g,H,L,40))[...,None]; ecrit('cadre-stuc',q)
+if 'facade' in QUOI:   # une seule fois, sur l'image sortie de matieres.py, donc seulement si on la demande. Mur caché par la fontaine et le portail : refait en morceaux du vrai mur de la photo, assemblés par le chemin de moindre écart ; teinte prolongée depuis la photo, pied de mur sali
+    i=cv2.imread(T+'fac-rue.png').astype(np.float32); H,L=i.shape[:2]; g=np.random.default_rng(67); R=np.zeros((H,L),np.uint8); cv2.fillPoly(R,[np.int32([[1120,0],[1696,0],[1696,424],[1668,424],[1668,H],[690,H],[704,1010],[716,940],[724,860],[740,760],[800,640],[845,596],[1110,590],[1120,560]])],1)
+    S=np.zeros((H,L),np.uint8); S[40:590,490:1105]=1; S[620:890,300:690]=1
+    for x0,y0,x1,y1 in ((535,78,578,142),(545,276,606,362),(676,266,740,366),(928,263,992,354),(724,0,770,56),(894,0,940,52),(410,520,450,556),(408,640,444,680),(404,742,442,782),(280,852,310,886),(225,640,260,676),(455,850,490,890)): S[y0:y1,x0:x1]=0   # fenêtres et trous de boulin
+    S=cv2.erode(S,np.ones((5,5),np.uint8)); m=S.astype(np.float32); lo=flou(i*m[...,None],48)/np.maximum(flou(m,48),.02)[...,None]; det=np.clip(i/np.maximum(lo,1),.5,1.6); b,o=172,46; st=b-o; ys,xs=np.nonzero(cv2.erode(S,np.ones((b,b),np.uint8),anchor=(0,0),borderValue=0)); X0,X1=660,1720; Q=np.zeros((H+b,X1-X0+b,3),np.float32)
+    for y in range(0,H,st):
+        for x in range(0,X1-X0,st):
+            best=None
+            for k in g.integers(0,len(ys),140):
+                p=det[ys[k]:ys[k]+b,xs[k]:xs[k]+b]; e=(((p[:o]-Q[y:y+o,x:x+b])**2).mean() if y else 0)+(((p[:,:o]-Q[y:y+b,x:x+o])**2).mean() if x else 0)
+                if best is None or e<best[0]: best=(e,p)
+            p=best[1]; m=np.ones((b,b),np.float32)
+            if x: m[:,:o]*=coupe(((p[:,:o]-Q[y:y+b,x:x+o])**2).sum(2))
+            if y: m[:o]*=coupe(((p[:o]-Q[y:y+o,x:x+b])**2).sum(2).T).T
+            if x or y: m=np.clip(flou(m,1.6),0,1)
+            if x: m[:,0]=0
+            if y: m[0]=0
+            Q[y:y+b,x:x+b]=Q[y:y+b,x:x+b]*(1-m[...,None])+p*m[...,None]
+    D=det; D[:,X0:X1]=Q[:H,:X1-X0]; k=12; inc=cv2.dilate(R,np.ones((25,25),np.uint8)); inc[:,1640:]=1; pt=(L//k,H//k); mq=np.uint8(cv2.resize(inc*255,pt,interpolation=cv2.INTER_AREA)>8); mq[930//k:,180//k:450//k]=1; e=cv2.inpaint(np.uint8(np.clip(cv2.resize(flou(i,22),pt,interpolation=cv2.INTER_AREA),0,255)),mq,4,cv2.INPAINT_TELEA).astype(np.float32); e=cv2.resize(flou(e,3.),(L,H),interpolation=cv2.INTER_CUBIC)
+    w=np.clip(cv2.distanceTransform(inc,cv2.DIST_L2,5)/420,0,1)[...,None]; w=w*w*(3-2*w); E=(e*(1-w)+lo[S>0].mean(0)*w)*np.exp(bruit(g,H,L,110)*.022+bruit(g,H,L,34)*.012)[...,None]; yy,xx=np.mgrid[0:H,0:L].astype(np.float32); hs=9.1-yy/100-np.interp(np.arange(L)/100-14.65,[-14.65,-10,-7.4,-5,-2,3.9],[-2.65,-2.05,-1.65,-1.12,-.55,-.15])[None]      # hauteur au-dessus de la rue
+    v=np.clip(2.2*np.clip(1-hs/(.50+.13*bruit(g,H,L,34)+.07*bruit(g,H,L,9)),0,1),0,1); v=v*v*(3-2*v)*np.clip(.72+.25*bruit(g,H,L,20),.2,1.1); E=E*(1-v[...,None]*np.array([.20,.145,.10])); f=np.clip(cv2.distanceTransform(R,cv2.DIST_L2,5)/26,0,1)[...,None]; f=f*f*(3-2*f); ecrit('fac-rue',i*(1-f)+np.clip(D*E,0,255)*f)
 if veut('grain'):   # grain d'enduit et de pierre, plaqué en mètres par la visite : raclures de taloche, sable, petits trous ; moyenne exacte 0,5
     from PIL import Image; N=512; g=np.random.default_rng(8); br=lambda s:bruit(g,N,N,s); tuile=lambda:np.tile(g.normal(0,1,(N,N)).astype(np.float32),(3,3)); a=.55*br(1.1)+.45*br(2.4)+.40*br(6)+.28*br(16)
     for ang in (22,-38,71):

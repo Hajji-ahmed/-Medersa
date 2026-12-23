@@ -5,6 +5,7 @@ W=sys.argv[1]; RAC=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(
 srgb=lambda l:np.where(l<=.0031308,l*12.92,1.055*np.maximum(l,1e-9)**(1/2.4)-.055); lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4); g=np.random.default_rng(3)
 # luminance maximale gardée dans chaque carte (au-delà : blanc éclatant)
 MAXI=dict(rdc=1.0,etages=.75,rue=2.0,toits=2.0,bois=2.0)
+TEINTE=((-1.1,2.4),(-3.2,4.4))      # rouge/clarté et bleu/clarté : plus petite valeur et étendue, en puissances de deux (mêmes nombres dans LUMIERE, medersa3d.js)
 # à l'intérieur, l'écart entre clair et sombre est resserré, comme sur les photos au téléphone : puissance, luminance qui reste inchangée
 SERRE=dict(rdc=(.66,.22),etages=(.82,.08))
 def serre(a,c):
@@ -19,12 +20,18 @@ def remplir(a,al,n=24):   # prolonge les bords des îlots, pour que rien de noir
         if m.all(): break
         s=cv2.filter2D(m,-1,k,borderType=cv2.BORDER_CONSTANT); b=np.stack([cv2.filter2D(a[...,c]*m,-1,k,borderType=cv2.BORDER_CONSTANT) for c in range(3)],-1); n_=(m==0)&(s>0); a[n_]=b[n_]/s[n_][:,None]; m[n_]=1
     a[m==0]=a[m>0].mean(0); return a
-def cartes(q=88):
+def calme(v):   # lumière prête à débruiter ; les surfaces cachées, où ne tombent que quelques rayons égarés, deviennent unies
+    import cv2; ok=v[...,:3].mean(2)>2e-4; a=remplir(v[...,:3],v[...,3]*ok); w=np.clip((cv2.blur(ok.astype(np.float32),(33,33))-.1)/.15,0,1)[...,None]; return (a*w+cv2.GaussianBlur(v[...,:3],(0,0),12)*(1-w)).astype(np.float32)      # cases sans lumière du tout : noyées dans un mur
+def planche(a,c,n):
+    """image grise d'une carte de lumière : la clarté en grand (racine quatrième), puis, réduits et côte à côte, rouge/clarté et bleu/clarté en puissances de deux. Les couleurs d'un WebP sont trop grossières pour les pièces sombres."""
+    import cv2; d=lambda x,s:cv2.resize(x.astype(np.float32),(s,s),interpolation=cv2.INTER_AREA) if x.shape[0]!=s else x; k=np.array([.2126,.7152,.0722]); m=n//256; s=n//2-2*m; l=np.clip(np.hypot(d(a,n)@k,.0012)/MAXI[c],0,1)**.25*255+g.uniform(-.5,.5,(n,n)); p=np.maximum(d(a,s),1e-5); y=p@k; w=np.clip((y-.0015)/.0045,0,1); f=cv2.GaussianBlur(p,(0,0),n/170); z=f@k      # presque sans lumière : ni bruit ni teinte propre, celle des environs
+    T=[np.pad(np.clip((w*np.log2(p[...,i]/y)+(1-w)*np.log2(f[...,i]/z)-o)/e,0,1)*255,m,mode='edge') for i,o,e in ((0,*TEINTE[0]),(2,*TEINTE[1]))]; return Image.fromarray(np.clip(np.round(np.concatenate([l,np.repeat(l[-1:],2*m,0),np.concatenate(T,1)])),0,255).astype(np.uint8))
+def cartes(q=84):
     for c in CARTES:
         f=W+'/lum-'+c+'.npy'
         if not os.path.exists(f): continue
-        t=time.time(); v=np.load(f); a=remplir(v[...,:3],v[...,3]*(v[...,:3].mean(2)>2e-4)); a=serre(debruite(a),c);      # cases sans lumière du tout : noyées dans un mur
-        e=MAXI[c]; b=srgb(np.clip(a/e,0,1))*255+g.uniform(-.5,.5,a.shape); im=Image.fromarray(np.clip(np.round(b),0,255).astype(np.uint8)); im.save(S+'/lum-'+c+'.webp',quality=q,method=6); im.resize((1024,1024),Image.LANCZOS).save(S+'/lum-'+c+'-m.webp',quality=q+2,method=6); print(c,'moy',a.mean((0,1)).round(3),'p99',np.percentile(a,99.7).round(2),os.path.getsize(S+'/lum-'+c+'.webp')//1024,'Ko',round(time.time()-t,1),'s',flush=True)
+        t=time.time(); v=np.load(f); a=serre(debruite(calme(v)),c)
+        planche(a,c,2048).save(S+'/lum-'+c+'.webp',quality=q,method=6); planche(a,c,1024).save(S+'/lum-'+c+'-m.webp',quality=q+2,method=6); print(c,'moy',a.mean((0,1)).round(3),'p99',np.percentile(a,99.7).round(2),os.path.getsize(S+'/lum-'+c+'.webp')//1024,'Ko',round(time.time()-t,1),'s',flush=True)
 def bois():
     v=np.load(W+'/lum-bois.npy')[...,:3].copy()
     for q in pickle.load(open(W+'/prep.pkl','rb'))['R']:

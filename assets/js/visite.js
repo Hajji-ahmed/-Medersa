@@ -2,8 +2,8 @@
  * Talib 1341 — visite virtuelle 3D de la médersa (maquette).
  * Six lieux reliés, regard à 360° (souris, doigt, clavier, gyroscope),
  * points d'information trilingues lus à voix haute, visite guidée, plan.
- * Rendu WebGL (three.js, MIT) ; décors stylisés générés en SVG (visite-art.js).
- * « Voir en vrai » : photos réelles sous licences libres (visite-photos.js), avec leurs crédits.
+ * Chaque lieu est une photo réelle sous licence libre (visite-photos.js), avec son crédit ; la terrasse et le portail
+ * vers 1341, sans photo, sont des images à 360° calculées (assets/visite/, voir tools/visite/). Rendu : three.js (MIT).
  */
 (function () {
   'use strict';

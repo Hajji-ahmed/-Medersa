@@ -7,7 +7,7 @@ W=sys.argv[1]; QUOI=sys.argv[2]; CARTES=['rdc','etages','rue','toits']; TAILLE=2
 SPEC={'verre','flamme','reel:eauv'}
 LOTS=dict(cour='rdc',salle='rdc',murs='rdc',etages='etages',facade='rue',fontaine='rue',sols='rue',portail='rue',mosquee='rue',terrasse='toits',proche='toits'); LOTS['en-face']='rue'
 ECH=dict(cour=1.,salle=.8,murs=.75,etages=1.,facade=1.15,fontaine=1.6,sols=1.,portail=1.3,mosquee=.5,terrasse=1.,proche=.20); ECH['en-face']=.75
-FINS={'mosq-porte':1.9,'marche-mosq':1.7,'marche':1.4}      # matières plus finement éclairées
+FINS={'mosq-porte':1.9,'mosq-vantail':1.9,'marche-mosq':1.7,'marche':1.4,'seuil':1.8,'seuil-face':1.8}      # matières plus finement éclairées
 SOMMET={'reel:chapiteau','reel:volute','reel:torsade','reel:anneaux','reel:couronne','marbre-vasque','laiton','laiton-uni','laiton-vieux','patine','verre-lanterne','dorure','reel:cedre','reel:rivecedre','reel:tuile','reel:colonnette','bronze','iron','gold'}
 def points_de_vue():
     g=np.random.default_rng(1); from rue import sol; P=[]
@@ -22,6 +22,13 @@ def groupes(V,T):   # triangles voisins d'un même plan : même numéro
     n=len(T); _,h=np.unique(np.round(V*5e3).astype(np.int64),axis=0,return_inverse=True); t=h.reshape(-1)[T]; f=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); f/=np.maximum(np.linalg.norm(f,axis=1),1e-12)[:,None]
     e=np.concatenate([np.sort(t[:,[a,b]],1) for a,b in ((0,1),(1,2),(2,0))]); k=np.tile(np.arange(n),3); o=np.lexsort((e[:,1],e[:,0])); e,k=e[o],k[o]; m=(e[1:]==e[:-1]).all(1); a,b=k[1:][m],k[:-1][m]; d=(f[a]*f[b]).sum(1)>.9995; a,b=a[d],b[d]
     return connected_components(coo_matrix((np.ones(len(a)),(a,b)),shape=(n,n)),directed=False)[1]
+def bouche(V,T,vu,tours=4):   # surfaces courbes : une face oubliée entre deux voisines visibles est reprise (petits trous dans le linge, les tuiles, les paraboles)
+    n=len(T); _,h=np.unique(np.round(V*5e3).astype(np.int64),axis=0,return_inverse=True); t=h.reshape(-1)[T]; e=np.concatenate([np.sort(t[:,[a,b]],1) for a,b in ((0,1),(1,2),(2,0))]); k=np.tile(np.arange(n),3); o=np.lexsort((e[:,1],e[:,0])); e,k=e[o],k[o]; m=(e[1:]==e[:-1]).all(1); a,b=k[1:][m],k[:-1][m]
+    for _ in range(tours):
+        c=np.zeros((n,2),int); [(np.add.at(c[:,j],a,vu[b,j]),np.add.at(c[:,j],b,vu[a,j])) for j in (0,1)]; w=vu|(c>=2)
+        if (w==vu).all(): break
+        vu=w
+    return vu
 def paves(V,T):   # triangles consécutifs formant un parallélogramme isolé : (indice, quatre coins dans l'ordre)
     n=len(T); L=[]; C=[]
     if n<2: return np.zeros(0,int),np.zeros((0,4),int)
@@ -49,14 +56,17 @@ def preparer():
         dd=d[k]/l[k,None]; q=sc.run((X[k]+dd*.004).astype(np.float32),dd.astype(np.float32),dists=(l[k]-.02).astype(np.float32),query='OCCLUDED'); ok=k[q==-1]; vu[it[ok],cote[ok]]=True
     n1=int(vu.sum())
     # b) des points de vue vers tout l'espace
-    for b in range(12):
-        o=vp[g.integers(0,len(vp),1000000)]+g.uniform(-.12,.12,(1000000,3))*[1,.6,1]; d=g.normal(size=(1000000,3)); d/=np.linalg.norm(d,axis=1)[:,None]; q=sc.run(o.astype(np.float32),d.astype(np.float32),query='INTERSECT'); k=q>=0; i=vrai[q[k]]; vu[i,((d[k]*n[i]).sum(1)>0).astype(int)]=True
+    haut=np.nonzero(vp[:,1]>10.2)[0]      # vues de la terrasse : beaucoup de petites pièces au loin
+    for b in range(48):
+        o=vp[haut[g.integers(0,len(haut),1000000)] if b%2 else g.integers(0,len(vp),1000000)]+g.uniform(-.12,.12,(1000000,3))*[1,.6,1]; d=g.normal(size=(1000000,3)); d/=np.linalg.norm(d,axis=1)[:,None]; q=sc.run(o.astype(np.float32),d.astype(np.float32),query='INTERSECT'); k=q>=0; i=vrai[q[k]]; vu[i,((d[k]*n[i]).sum(1)>0).astype(int)]=True
     n2=int(vu.sum()); o=0
     # c) un pan de mur ou de sol est gardé entier
     for m in Q:
         k=len(m['T']); s=vu[o:o+k]
         if s.any() and k>1: c=groupes(m['V'],m['T']); z=np.zeros((c.max()+1,2),bool); [np.logical_or.at(z[:,j],c,s[:,j]) for j in (0,1)]; vu[o:o+k]=z[c]
+        if m['lisse'] and s.any(): vu[o:o+k]=bouche(m['V'],m['T'],vu[o:o+k])
         o+=k
+    vu[a<1e-9]=False      # triangles réduits à un segment (pôles des solides de révolution)
     vu[sp]=[True,False]; print('visibilité',round(time.time()-t0,1),'s ; faces',len(P),'vues',n1,n2,int(vu.sum()),'les deux',int(vu.all(1).sum()),'cachées',int((~vu.any(1)).sum()),flush=True)
     R=[]; cache=[]; o=0; B=[]; petits=0
     for m in Q:
@@ -125,6 +135,7 @@ def cuire(e1,e2,seules=None):
             p=o.data.type=='AREA' and o.data.cycles.is_portal; sien='ciel' if p or o.data.type=='SUN' else o.data.get('jeu','lampes'); o.hide_render=sien!=jeu or ('cartes' in o.data and carte not in o.data['cartes'].split())
     def choisir(o): [x.select_set(False) for x in bpy.data.objects]; o.select_set(True); bpy.context.view_layer.objects.active=o
     def points(P,N,ech):   # lumière reçue en des points donnés : de minuscules triangles, invisibles pour le reste de la scène
+        N=np.where(np.linalg.norm(N,axis=1)[:,None]<.5,[[0.,1.,0.]],N)
         t=np.cross(N,np.where(np.abs(N[:,1:2])<.9,[[0,1,0]],[[1,0,0]])); t/=np.linalg.norm(t,axis=1)[:,None]; b=np.cross(N,t); V=np.stack([P+N*.0015+4e-4*(np.cos(a)*t+np.sin(a)*b) for a in (0,2.0944,4.1888)],1).reshape(-1,3); T=np.arange(len(V)).reshape(-1,3); o=obj('points',[dict(mat='lin',V=V,T=T)]); at=o.data.color_attributes.new('lum','FLOAT_COLOR','POINT'); o.data.color_attributes.active_color=at
         for x in ('visible_camera','visible_diffuse','visible_glossy','visible_transmission','visible_shadow','visible_volume_scatter'): setattr(o,x,False)
         c.samples=ech; choisir(o); bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},target='VERTEX_COLORS'); v=np.empty(len(V)*4,np.float32); o.data.color_attributes['lum'].data.foreach_get('color',v); bpy.data.objects.remove(o); return v.reshape(-1,3,4)[...,:3].mean(1)
